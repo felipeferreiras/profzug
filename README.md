@@ -1,0 +1,69 @@
+# Fortaleza do Prof. Zug ♞
+
+Plataforma web de **análise e treino de xadrez** do canal Prof. Zug. É um MVP completo que roda 100% no navegador: o Stockfish 18 em WebAssembly fica no computador do aluno, então o MVP não precisa de servidor de análise.
+
+> "Aqui ninguém passa vergonha sozinho: a gente erra junto e aprende junto." — Prof. Zug
+
+## Como rodar
+
+```bash
+npm install
+npm run dev        # desenvolvimento em http://localhost:5173
+npm run build      # gera dist/ (site estático, publica em qualquer hospedagem)
+npm run preview    # serve o build em http://localhost:4173
+```
+
+O build usa caminhos relativos (`base: './'`): dá para publicar `dist/` em GitHub Pages, Netlify, Cloudflare Pages ou numa subpasta qualquer.
+
+## O que tem no MVP
+
+| Módulo | Destaques |
+|---|---|
+| **Fortaleza** (início) | XP e níveis (Peão → Grande Mestre), ofensiva diária, missões do dia, mapa de calor de atividade, puzzle do dia, plano de estudo do Raio-X |
+| **Raio-X do perfil** | Lê Chess.com + Lichess (APIs públicas). Mostra resultados por cor, ritmo, abertura (nomes em português), como as partidas terminam, apuros no relógio, *tilt* (desempenho depois de derrota), horário, adversários mais fortes e mais fracos, radar de habilidades e um diagnóstico com plano. O **Raio-X profundo** passa o Stockfish nas partidas e transforma cada erro grave em puzzle pessoal. Inclui perfil de demonstração. |
+| **Táticas** | Trilha temática com 27 puzzles conferidos pelo motor, Corrida (3 min, 3 vidas), Revisão com repetição espaçada, **Seus erros** (puzzles das suas partidas), puzzle diário do Lichess e estatística por tema. Rating de puzzle estilo Elo. |
+| **Estratégia** | Lições "encontre o plano" inspiradas em clássicos de domínio público (Capablanca, Nimzowitsch, Réti, Philidor). Aceita os planos certos e usa o motor como juiz para lances alternativos. |
+| **Finais** | 11 finais essenciais (Lucena, Philidor, oposição, mate de D/T…) jogados **contra o Stockfish**, com objetivo (mate, promover, empatar) e desfazer lance. |
+| **Repertório** | Treino de linhas com repetição espaçada, por cor (tags `[Treino "w"]`/`"b"` no PGN). |
+| **Estudos do Zug** | Biblioteca de estudos com capítulos, comentários, setas e casas coloridas; editor completo; importação de estudos do Lichess; **compartilhar por link, QR Code, iframe ou PGN**. O estudo inteiro vai dentro do link, sem banco de dados. Modo "praticar" (adivinhe o lance). |
+| **Análise** | Tabuleiro com variantes, NAGs, setas (clique direito), Stockfish MultiPV, barra e gráfico de avaliação, **revisão de partida** com precisão no estilo Lichess e classificação dos lances (Brilhante, Ótimo, Melhor… Capivarada, Chance perdida), explorador de aberturas (mestres e Lichess), importação e exportação PGN, "Treinar meus erros". |
+| **Planos** | Vitrine de assinatura: Peão (grátis), Aluno do Zug, Turma (para professores e escolas). |
+| **Configurações** | Temas de tabuleiro, som, animação, login com Lichess (OAuth PKCE), proxy do Chess.com, backup e restauração. |
+
+Todo o progresso fica no `localStorage`. Exporte o backup em Configurações.
+
+## Estrutura
+
+```
+src/lib/         motor (engine.ts), PGN, revisão, Raio-X (profile.ts), estado/SRS/XP (store.ts), Lichess OAuth, compartilhamento
+src/components/  Board (SVG próprio), EvalBar, EvalGraph, MoveTree, PuzzlePlayer, StudyBoard, Explorer, Charts, Zug (mascote)
+src/pages/       uma página por módulo
+src/data/        puzzles.json, endgames.json, lessons.json, studies.ts, openings.ts, demo.ts
+public/engine/   Stockfish 18 lite (WASM, single-thread, GPLv3)
+tools/           verificadores de conteúdo com Stockfish nativo (python-chess)
+server/          proxy-worker.js (Cloudflare Worker com cache para Chess.com e Lichess)
+docs/            PESQUISA.md (mercado, concorrentes, diferenciais) e ARQUITETURA.md (produção e roadmap)
+```
+
+## Conferir o conteúdo
+
+Todo puzzle, final e lição passa por um Stockfish nativo antes de entrar no app:
+
+```bash
+pip install chess && sudo apt install stockfish
+python3 tools/verify_puzzles.py tools/puzzles_src.json src/data/puzzles.json
+python3 tools/verify_content.py
+```
+
+Um puzzle só é aprovado com solução **única**: o melhor lance precisa ser pelo menos 120 cp melhor que o segundo, ou ser mate.
+
+## Créditos e licenças
+
+- **Stockfish 18** (GPLv3): o motor vai como arquivo separado em `public/engine/`, com o texto da licença em `COPYING-stockfish.txt`. Fonte: https://github.com/official-stockfish/Stockfish e https://github.com/nmrugg/stockfish.js
+- **Peças cburnett** (GPLv2+), de Colin M.L. Burnett, via Lichess.
+- **chess.js** (BSD-2), **lz-string** (MIT), **qrcode** (MIT), **React** (MIT).
+- APIs: Chess.com Published-Data API e Lichess API. O puzzle diário vem do Lichess; a base de puzzles do Lichess é CC0.
+- Textos das lições: autoria própria, com ideias de clássicos em domínio público.
+- Mascote, marca e textos: © Prof. Zug.
+
+Como o app distribui o Stockfish (GPLv3), publique o código-fonte do front-end junto com o site, ou mantenha o motor como download separado. Mais detalhes em `docs/ARQUITETURA.md`.

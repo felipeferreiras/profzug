@@ -1,0 +1,145 @@
+[
+ {
+  "id": "l01",
+  "title": "Desenvolva, centralize, proteja o rei",
+  "book": "Inspirado em Capablanca, Chess Fundamentals (1921), parte 1",
+  "concept": "Nas primeiras jogadas, cada lance deve tirar uma peça de casa, disputar o centro ou preparar o roque. Lances de peão na borda e a dama passeando cedo custam tempo.",
+  "steps": [
+   {
+    "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+    "prompt": "Brancas jogam. Escolha um lance que siga os princípios.",
+    "accept": [
+     "Bc4",
+     "Bb5",
+     "d4",
+     "Nc3"
+    ],
+    "explain": "Bc4 (Italiana), Bb5 (Espanhola), d4 (Escocesa) e Cc3 (Quatro Cavalos) desenvolvem ou disputam o centro. Qualquer um deles é lance de professor.",
+    "arrows": [
+     "Gf1c4",
+     "Gf1b5",
+     "Gd2d4"
+    ]
+   },
+   {
+    "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+    "prompt": "Pretas jogam. A dama branca saiu cedo e ameaça mate em f7. Defenda.",
+    "accept": [
+     "g6",
+     "Qe7",
+     "Qf6"
+    ],
+    "explain": "...g6 expulsa a dama com ganho de tempo; ...De7 e ...Df6 também defendem f7. Nunca ...Cf6?? — Dxf7 é mate.",
+    "arrows": [
+     "Rh5f7",
+     "Gg7g6"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "l02",
+  "title": "Torres nas colunas abertas",
+  "book": "Inspirado em Nimzowitsch, Meu Sistema (1925), cap. 'A coluna aberta'",
+  "concept": "Uma coluna sem peões é uma avenida. A torre que chega primeiro domina a coluna e ameaça invadir a 7ª/8ª fileira.",
+  "steps": [
+   {
+    "fen": "2r3k1/pp3ppp/8/8/8/7P/PP3PP1/3R2K1 w - - 0 1",
+    "prompt": "Brancas jogam. Onde a torre fica mais ativa?",
+    "accept": [
+     "Rd7"
+    ],
+    "explain": "Td7! invade a 7ª fileira: ataca b7 e f7 e prende o rei preto. Repare no 'luft' em h3: sem ele, ...Tc1 seria mate! Nimzowitsch chamava as torres na 7ª de 'porcos': comem tudo.",
+    "arrows": [
+     "Gd1d7"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "l03",
+  "title": "O rei é uma peça de ataque no final",
+  "book": "Inspirado em Capablanca, Chess Fundamentals (1921), finais",
+  "concept": "Com as damas fora, o rei deixa de ser alvo e vira peça forte. Centralize-o antes de qualquer outra coisa.",
+  "steps": [
+   {
+    "fen": "8/pp2k1pp/8/8/8/8/PP3PPP/6K1 w - - 0 1",
+    "prompt": "Brancas jogam, com um peão a mais. Antes de empurrar peões, qual é o plano?",
+    "accept": [
+     "Kf1"
+    ],
+    "explain": "Rf1! a caminho de e2–d3: o rei que chega primeiro ao centro decide finais de peões.",
+    "arrows": [
+     "Gg1f1",
+     "Of1e2",
+     "Oe2d3"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "l04",
+  "title": "Peão passado deve avançar",
+  "book": "Inspirado em Nimzowitsch, Meu Sistema (1925): 'o desejo de expansão do peão passado'",
+  "concept": "Um peão passado é um criminoso que deve ser mantido sob vigilância — e, se for seu, empurrado. Cada casa que ele avança custa mais ao adversário.",
+  "steps": [
+   {
+    "fen": "8/5pk1/6p1/1P6/8/6P1/5PK1/8 w - - 0 1",
+    "prompt": "Brancas jogam. Vocês têm um peão passado em b5.",
+    "accept": [
+     "b6"
+    ],
+    "explain": "b6! O rei preto precisa correr para o lado da dama e abandona a ala do rei.",
+    "arrows": [
+     "Gb5b6",
+     "Ob6b8"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "l05",
+  "title": "Bloqueie o peão passado",
+  "book": "Inspirado em Nimzowitsch, Meu Sistema (1925), cap. 'O bloqueio'",
+  "concept": "Contra um peão passado, coloque uma peça NA FRENTE dele. O cavalo é o bloqueador ideal: não perde força nessa casa.",
+  "steps": [
+   {
+    "fen": "6k1/5ppp/8/8/3p1N2/8/5PPP/6K1 w - - 0 1",
+    "prompt": "Brancas jogam. O peão d4 das pretas quer correr. Qual a casa de bloqueio?",
+    "accept": [
+     "Nd3"
+    ],
+    "explain": "Cd3! O cavalo bloqueia o peão e ainda controla c5, e5, b4, f4. Peão bloqueado é peão morto.",
+    "arrows": [
+     "Gf4d3",
+     "Rd4d1"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "l06",
+  "title": "Posto avançado para o cavalo",
+  "book": "Inspirado em Nimzowitsch, Meu Sistema (1925), cap. 'Postos avançados'",
+  "concept": "Posto avançado é uma casa no campo inimigo que nenhum peão adversário pode atacar. Um cavalo ali vale mais que uma torre passiva. Aqui ainda há um bônus: o bispo preto de e7 é 'ruim' — os próprios peões (c5, d6, e5) estão em casas escuras e travam sua diagonal.",
+  "steps": [
+   {
+    "fen": "r4rk1/1p2bppp/3p4/2p1p3/4P3/2PN4/PP3PPP/R4RK1 w - - 0 1",
+    "prompt": "Brancas jogam. A casa d5 é um posto avançado eterno: nenhum peão preto pode atacá-la. Comece a manobra do cavalo (ou prepare a coluna d).",
+    "accept": [
+     "c4",
+     "Ne1",
+     "Rfd1"
+    ],
+    "explain": "c4! fixa a estrutura: agora d5 é seu para sempre. Depois o cavalo vai de d3 para e1–c2–e3–d5, onde nenhum peão o expulsa. Cuidado com Tad1?: abandona o peão a2 (…Txa2).",
+    "arrows": [
+     "Gc3c4",
+     "Od3e1",
+     "Oe1c2",
+     "Oc2e3",
+     "Oe3d5"
+    ]
+   }
+  ]
+ }
+]

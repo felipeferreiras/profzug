@@ -1,0 +1,83 @@
+/** Gráficos SVG leves (sem dependências). */
+export function Radar({ data, size = 300 }: { data: Record<string, number>; size?: number }) {
+  const keys = Object.keys(data)
+  const c = size / 2
+  const R = size / 2 - 46
+  const pt = (i: number, v: number) => {
+    const a = (Math.PI * 2 * i) / keys.length - Math.PI / 2
+    return [c + Math.cos(a) * R * (v / 100), c + Math.sin(a) * R * (v / 100)]
+  }
+  const poly = keys.map((k, i) => pt(i, data[k]).join(',')).join(' ')
+  return (
+    <svg className="radar" viewBox={`0 0 ${size} ${size}`} width="100%" style={{ maxWidth: size }}>
+      {[25, 50, 75, 100].map((r) => (
+        <polygon key={r} points={keys.map((_, i) => pt(i, r).join(',')).join(' ')} fill="none" stroke="#2b4d44" />
+      ))}
+      {keys.map((_, i) => {
+        const [x, y] = pt(i, 100)
+        return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="#2b4d44" />
+      })}
+      <polygon points={poly} fill="rgba(122,75,194,.35)" stroke="#BD995B" strokeWidth={2} />
+      {keys.map((k, i) => {
+        const [x, y] = pt(i, 100)
+        const [px, py] = pt(i, data[k])
+        return (
+          <g key={k}>
+            <circle cx={px} cy={py} r={4} fill="#BD995B" />
+            <text x={x} y={y} dy={y < c ? -8 : 16} textAnchor={Math.abs(x - c) < 5 ? 'middle' : x < c ? 'end' : 'start'}>
+              {k} {data[k]}
+            </text>
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
+export function LineChart({ series, height = 140 }: { series: { name: string; pts: { t: number; r: number }[]; color: string }[]; height?: number }) {
+  const all = series.flatMap((s) => s.pts)
+  if (all.length < 2) return <div className="muted small">Dados insuficientes.</div>
+  const W = 600
+  const t0 = Math.min(...all.map((p) => p.t)), t1 = Math.max(...all.map((p) => p.t))
+  const r0 = Math.min(...all.map((p) => p.r)) - 20, r1 = Math.max(...all.map((p) => p.r)) + 20
+  const x = (t: number) => ((t - t0) / Math.max(1, t1 - t0)) * (W - 50) + 40
+  const y = (r: number) => height - 20 - ((r - r0) / Math.max(1, r1 - r0)) * (height - 30)
+  return (
+    <svg viewBox={`0 0 ${W} ${height}`} className="spark" style={{ height }}>
+      {[r0, (r0 + r1) / 2, r1].map((r) => (
+        <g key={r}>
+          <line x1={40} x2={W} y1={y(r)} y2={y(r)} stroke="#2b4d44" strokeDasharray="3 4" />
+          <text x={0} y={y(r) + 4} fill="#a6b3ad" fontSize={11}>{Math.round(r)}</text>
+        </g>
+      ))}
+      {series.map((s) => (
+        <polyline key={s.name} fill="none" stroke={s.color} strokeWidth={2.2} points={s.pts.map((p) => `${x(p.t)},${y(p.r)}`).join(' ')} />
+      ))}
+    </svg>
+  )
+}
+
+export function WdlBar({ w, d, l }: { w: number; d: number; l: number }) {
+  const n = w + d + l || 1
+  return (
+    <div className="pill-bar" title={`${w}V ${d}E ${l}D`}>
+      <i style={{ width: `${(w / n) * 100}%`, background: '#81b64c' }} />
+      <i style={{ width: `${(d / n) * 100}%`, background: '#9a9a9a' }} />
+      <i style={{ width: `${(l / n) * 100}%`, background: '#ca3431' }} />
+    </div>
+  )
+}
+
+export function Bars({ rows, max = 100, unit = '%', color }: { rows: { label: string; value: number; sub?: string }[]; max?: number; unit?: string; color?: (v: number) => string }) {
+  return (
+    <div className="bars">
+      {rows.map((r) => (
+        <div className="b" key={r.label}>
+          <span title={r.label} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.label}</span>
+          <div className="track"><i style={{ width: `${Math.min(100, (r.value / max) * 100)}%`, background: color ? color(r.value) : 'linear-gradient(90deg,#7a4bc2,#BD995B)' }} /></div>
+          <span className="small">{r.value}{unit}{r.sub ? <span className="muted"> {r.sub}</span> : null}</span>
+        </div>
+      ))}
+    </div>
+  )
+}

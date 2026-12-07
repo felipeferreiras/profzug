@@ -1,0 +1,247 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import StudyBoard from '../components/StudyBoard'
+import ZugCoach from '../components/Zug'
+import { STUDIES, type StudySeed } from '../data/studies'
+import { useStore, setState, gainXp, type StudyRef } from '../lib/store'
+import { encodeStudy, decodeStudy, baseUrl, qrDataUrl, type SharedStudy } from '../lib/share'
+import { splitPgn, parsePgn } from '../lib/pgn'
+import { fetchLichessStudy } from '../lib/lichessAuth'
+import { go, toast } from '../lib/router'
+
+interface Study { id: string; title: string; subtitle?: string; tags: string[]; chapters: { title: string; pgn: string }[]; video?: string; own?: boolean }
+
+const fromRef = (r: StudyRef): Study => {
+  const parts = splitPgn(r.pgn)
+  return { id: r.id, title: r.title, tags: r.tags, video: r.video, own: true, chapters: parts.map((p, i) => ({ title: parsePgn(p).headers.ChapterName || `Capítulo ${i + 1}`, pgn: p })) }
+}
+const fromSeed = (s: StudySeed): Study => ({ ...s })
+const fromShared = (s: SharedStudy, id: string): Study => ({ id, title: s.t, tags: ['Compartilhado'], video: s.v, chapters: s.c.map((c) => ({ title: c.t, pgn: c.p })) })
+
+export default function Studies({ args }: { args: string[] }) {
+  const own = useStore((s) => s.studies)
+  if (args[0] === 'novo') return <Editor />
+  if (args[0] === 'editar' && args[1]) {
+    const r = own.find((x) => x.id === args[1])
+    return r ? <Editor existing={r} /> : <Editor />
+  }
+  if (args[0] === 'x' && args[1]) {
+    const s = decodeStudy(args[1])
+    return s ? <Viewer study={fromShared(s, 'x')} shareCode={args[1]} /> : <div className="notice err">Link de estudo inválido.</div>
+  }
+  if (args[0]) {
+    const seed = STUDIES.find((s) => s.id === args[0])
+    const mine = own.find((s) => s.id === args[0])
+    const study = seed ? fromSeed(seed) : mine ? fromRef(mine) : null
+    if (study) return <Viewer study={study} chapter={Number(args[1] ?? 0)} />
+  }
+  return <Library />
+}
+
+function Library() {
+  const own = useStore((s) => s.studies)
+  const [q, setQ] = useState('')
+  const [imp, setImp] = useState('')
+  const [busy, setBusy] = useState(false)
+  const all: Study[] = [...STUDIES.map(fromSeed), ...own.map(fromRef)]
+  const list = all.filter((s) => !q || (s.title + s.tags.join(' ')).toLowerCase().includes(q.toLowerCase()))
+  const importLichess = async () => {
+    setBusy(true)
+    try {
+      const pgn = await fetchLichessStudy(imp.trim())
+      const parts = splitPgn(pgn)
+      const h = parsePgn(parts[0]).headers
+      const title = (h.StudyName || h.Event || 'Estudo importado').replace(/:.*$/, '')
+      const id = 's' + Date.now().toString(36)
+      setState((s) => s.studies.unshift({ id, title, pgn, author: 'Lichess', updated: Date.now(), tags: ['Importado'], video: '' }))
+      toast(`Importado: ${parts.length} capítulo(s)`)
+      go('/estudos/' + id)
+    } catch (e) {
+      toast((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div>
+      <div className="page-head">
+        <div>
+          <h1>Estudos do Zug</h1>
+          <p>Os complementos dos vídeos: aberturas, planos e partidas clássicas, interativos. Mande o link ou o QR no vídeo.</p>
+        </div>
+        <div className="spacer" />
+        <a className="btn gold" href="#/estudos/novo">＋ Criar estudo</a>
+      </div>
+      <div className="grid g2 mb">
+        <input className="input" placeholder="Buscar estudos…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="row" style={{ flexWrap: 'nowrap' }}>
+          <input className="input" placeholder="Importar do Lichess: cole o link do estudo" value={imp} onChange={(e) => setImp(e.target.value)} />
+          <button className="btn pri" disabled={busy || !imp} onClick={importLichess}>{busy ? '…' : 'Importar'}</button>
+        </div>
+      </div>
+      <div className="grid g3">
+        {list.map((s) => (
+          <a key={s.id} className="card click" href={'#/estudos/' + s.id}>
+            <div className="row">{s.tags.map((t) => <span key={t} className="tag">{t}</span>)}{s.own && <span className="tag roxo">Meu</span>}</div>
+            <h3 style={{ marginTop: 10 }}>{s.title}</h3>
+            {s.subtitle && <p className="small muted" style={{ margin: 0 }}>{s.subtitle}</p>}
+            <p className="tiny muted" style={{ marginTop: 8 }}>{s.chapters.length} capítulo(s)</p>
+          </a>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function SharePanel({ study, code }: { study: Study; code?: string }) {
+  const [qr, setQr] = useState('')
+  const url = useMemo(() => {
+    const isSeed = STUDIES.some((s) => s.id === study.id)
+    const z = code ?? encodeStudy({ t: study.title, v: study.video, c: study.chapters.map((c) => ({ t: c.title, p: c.pgn })) })
+    return baseUrl() + (isSeed ? '#/estudos/' + study.id : '#/estudo/x/' + z)
+  }, [study, code])
+  const embed = useMemo(() => {
+    const z = encodeStudy({ t: study.title, c: study.chapters.slice(0, 1).map((c) => ({ t: c.title, p: c.pgn })) })
+    return `<iframe src="${baseUrl()}#/embed/${z}" width="720" height="440" style="border:0;border-radius:12px" title="${study.title.replace(/"/g, '')}"></iframe>`
+  }, [study])
+  useEffect(() => {
+    qrDataUrl(url).then(setQr).catch(() => setQr(''))
+  }, [url])
+  return (
+    <div className="card">
+      <h3>📣 Compartilhar no vídeo</h3>
+      <div className="row" style={{ alignItems: 'flex-start' }}>
+        {qr && <div className="qr"><img src={qr} alt="QR code do estudo" /></div>}
+        <div className="grow col" style={{ gap: 8 }}>
+          <input className="input" readOnly value={url} onFocus={(e) => e.target.select()} />
+          <div className="row">
+            <button className="btn sm" onClick={() => { navigator.clipboard?.writeText(url); toast('Link copiado') }}>Copiar link</button>
+            {qr && <a className="btn sm" href={qr} download={`qr-${study.id}.png`}>Baixar QR (PNG)</a>}
+            <button className="btn sm" onClick={() => { navigator.clipboard?.writeText(embed); toast('Código de incorporação copiado') }}>Copiar &lt;iframe&gt;</button>
+            <button className="btn sm" onClick={() => { navigator.clipboard?.writeText(study.chapters.map((c) => c.pgn).join('\n\n')); toast('PGN copiado (cole no Lichess → Estudo → Importar)') }}>PGN p/ Lichess</button>
+          </div>
+          <p className="tiny muted" style={{ margin: 0 }}>Estudos próprios vão inteiros dentro do link (comprimidos) — funcionam sem servidor. No produto final, o link fica curto (zug.app/e/abc123) e com estatísticas de acesso por vídeo.</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Viewer({ study, chapter = 0, shareCode }: { study: Study; chapter?: number; shareCode?: string }) {
+  const [ch, setCh] = useState(Math.min(chapter, study.chapters.length - 1))
+  const seen = useRef(false)
+  useEffect(() => {
+    if (!seen.current) {
+      seen.current = true
+      setState((s) => (s.studyProgress[study.id] = Math.max(s.studyProgress[study.id] ?? 0, ch + 1)))
+      gainXp(10, 'study')
+    }
+  }, [study.id, ch])
+  const saveCopy = () => {
+    const id = 's' + Date.now().toString(36)
+    setState((s) => s.studies.unshift({ id, title: study.title, pgn: study.chapters.map((c) => c.pgn).join('\n\n'), author: 'eu', updated: Date.now(), tags: study.tags.filter((t) => t !== 'Compartilhado'), video: study.video }))
+    toast('Cópia salva nos seus estudos')
+    go('/estudos/editar/' + id)
+  }
+  return (
+    <div>
+      <div className="page-head">
+        <div>
+          <a className="small" href="#/estudos">← Estudos</a>
+          <h1>{study.title}</h1>
+          {study.subtitle && <p>{study.subtitle}</p>}
+        </div>
+        <div className="spacer" />
+        {study.video && <a className="btn" href={study.video} target="_blank" rel="noreferrer">▶ Ver o vídeo</a>}
+        {study.own ? <a className="btn" href={'#/estudos/editar/' + study.id}>✏️ Editar</a> : <button className="btn" onClick={saveCopy}>✏️ Copiar e editar</button>}
+      </div>
+      {study.chapters.length > 1 && (
+        <div className="tabs mb">
+          {study.chapters.map((c, i) => <button key={i} className={i === ch ? 'on' : ''} onClick={() => setCh(i)}>{i + 1}. {c.title}</button>)}
+        </div>
+      )}
+      <StudyBoard key={study.id + ch} pgn={study.chapters[ch].pgn} />
+      <div className="mt"><SharePanel study={study} code={shareCode} /></div>
+    </div>
+  )
+}
+
+function Editor({ existing }: { existing?: StudyRef }) {
+  const initial = existing ? fromRef(existing) : null
+  const [title, setTitle] = useState(initial?.title ?? '')
+  const [video, setVideo] = useState(initial?.video ?? '')
+  const [tags, setTags] = useState((initial?.tags ?? ['Vídeo']).join(', '))
+  const [chapters, setChapters] = useState<{ title: string; pgn: string }[]>(initial?.chapters ?? [{ title: 'Capítulo 1', pgn: '[Event "Estudo do Zug"]\n\n*' }])
+  const latest = useRef(chapters.map((c) => c.pgn))
+  const [cur, setCur] = useState(0)
+  const [ver, setVer] = useState(0) // força remontar o tabuleiro ao trocar/colar capítulo
+  const [paste, setPaste] = useState('')
+  const id = useRef(existing?.id ?? 's' + Date.now().toString(36))
+
+  const withChapterName = (pgn: string, name: string) => (/\[ChapterName /.test(pgn) ? pgn.replace(/\[ChapterName "[^"]*"\]/, `[ChapterName "${name}"]`) : `[ChapterName "${name}"]\n` + pgn)
+  const save = () => {
+    const pgns = chapters.map((c, i) => withChapterName(latest.current[i] ?? c.pgn, c.title))
+    setState((s) => {
+      const ref: StudyRef = { id: id.current, title: title || 'Estudo sem título', pgn: pgns.join('\n\n'), author: 'eu', updated: Date.now(), tags: tags.split(',').map((t) => t.trim()).filter(Boolean), video }
+      const i = s.studies.findIndex((x) => x.id === id.current)
+      if (i >= 0) s.studies[i] = ref
+      else s.studies.unshift(ref)
+    })
+    toast('Estudo salvo')
+    go('/estudos/' + id.current)
+  }
+  const addChapter = () => {
+    latest.current.push('[Event "Estudo do Zug"]\n\n*')
+    setChapters((c) => [...c, { title: `Capítulo ${c.length + 1}`, pgn: '[Event "Estudo do Zug"]\n\n*' }])
+    setCur(chapters.length)
+    setVer((v) => v + 1)
+  }
+  const usePaste = () => {
+    const parts = splitPgn(paste)
+    if (!parts.length) return
+    const isFen = /^\s*([rnbqkpRNBQKP1-8]+\/){7}/.test(paste.trim())
+    const pgn = isFen ? `[FEN "${paste.trim()}"]\n[SetUp "1"]\n\n*` : parts[0]
+    latest.current[cur] = pgn
+    setChapters((c) => c.map((x, i) => (i === cur ? { ...x, pgn } : x)))
+    setVer((v) => v + 1)
+    setPaste('')
+  }
+  const del = () => {
+    if (!existing) return go('/estudos')
+    if (!confirm('Apagar este estudo?')) return
+    setState((s) => (s.studies = s.studies.filter((x) => x.id !== existing.id)))
+    go('/estudos')
+  }
+  return (
+    <div>
+      <div className="page-head">
+        <div>
+          <a className="small" href="#/estudos">← Estudos</a>
+          <h1>{existing ? 'Editar estudo' : 'Novo estudo'}</h1>
+          <p>Monte o complemento do vídeo: jogue os lances, comente, desenhe setas e compartilhe.</p>
+        </div>
+        <div className="spacer" />
+        <button className="btn ghost" onClick={del}>{existing ? '🗑 Apagar' : 'Cancelar'}</button>
+        <button className="btn gold" onClick={save}>💾 Salvar</button>
+      </div>
+      <div className="grid g3 mb">
+        <div><label className="lbl">Título</label><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: O plano da Italiana (vídeo #12)" /></div>
+        <div><label className="lbl">Link do vídeo (YouTube/Instagram)</label><input className="input" value={video} onChange={(e) => setVideo(e.target.value)} placeholder="https://…" /></div>
+        <div><label className="lbl">Tags (vírgula)</label><input className="input" value={tags} onChange={(e) => setTags(e.target.value)} /></div>
+      </div>
+      <div className="row mb">
+        <div className="tabs">
+          {chapters.map((c, i) => <button key={i} className={i === cur ? 'on' : ''} onClick={() => { setCur(i); setVer((v) => v + 1) }}>{i + 1}. {c.title}</button>)}
+        </div>
+        <button className="btn sm" onClick={addChapter}>＋ Capítulo</button>
+        <input className="input" style={{ maxWidth: 240 }} value={chapters[cur]?.title ?? ''} onChange={(e) => setChapters((c) => c.map((x, i) => (i === cur ? { ...x, title: e.target.value } : x)))} />
+      </div>
+      <StudyBoard key={cur + ':' + ver} pgn={chapters[cur].pgn} editable onChange={(p) => (latest.current[cur] = p)} />
+      <div className="card mt">
+        <label className="lbl">Começar este capítulo a partir de um PGN ou FEN (substitui o capítulo)</label>
+        <textarea className="input" value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="Cole aqui um PGN (com comentários e [%cal]) ou um FEN" />
+        <button className="btn mt" onClick={usePaste}>Usar</button>
+      </div>
+      <div className="mt"><ZugCoach compact expr="bemHumorado" text="Dica de professor: um estudo bom tem uma pergunta por capítulo. Comente o PORQUÊ, não só o lance." /></div>
+    </div>
+  )
+}

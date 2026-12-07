@@ -1,0 +1,87 @@
+# Arquitetura — do MVP à produção
+
+## 1. Hoje: MVP estático (este repositório)
+
+```
+Navegador do aluno
+ ├─ React 19 + Vite (SPA, roteamento por hash)
+ ├─ Web Worker: Stockfish 18 lite WASM (análise, revisão, finais, Raio-X profundo)
+ ├─ localStorage: progresso, XP, SRS, estudos, puzzles próprios
+ ├─ fetch → api.chess.com (público) ── opcional via proxy-worker (cache)
+ └─ fetch → lichess.org / explorer.lichess.ovh (OAuth PKCE)
+```
+
+- **Custo: zero.** Qualquer hospedagem estática serve (Cloudflare Pages, Netlify, GitHub Pages).
+- **Limite: sem conta, sem sincronização entre aparelhos, sem painel de turma.** Esses são os pontos da fase 2.
+
+## 2. Produção recomendada
+
+| Camada | Escolha | Por quê |
+|---|---|---|
+| Front-end | Este app (React + Vite), em Cloudflare Pages | Já pronto. Com os cabeçalhos COOP/COEP liberamos o Stockfish **multi-thread** (2–4× mais rápido). |
+| API | Node 22 + Fastify (ou Hono) em TypeScript | Mesmo idioma do front. Tipos compartilhados (`GameTree`, `Report`, `OwnPuzzle`). |
+| Banco | **PostgreSQL** (Neon ou Supabase) | Tabelas: users, progress (JSONB), studies, own_puzzles, srs_items, reports, classes, class_members, subscriptions. Precisamos de consultas relacionais para turmas e rankings. |
+| Autenticação | E-mail mágico + "Entrar com Lichess" (OAuth) + Google | O Lichess já tem PKCE pronto no front. O Chess.com não oferece OAuth público, então o vínculo é pelo nome de usuário, com verificação opcional por código no perfil. |
+| Fila | Redis + BullMQ | Para o Raio-X profundo no servidor (alunos com celular fraco), a sincronização noturna de partidas e o envio de e-mail. |
+| Workers de análise | Stockfish **nativo** em contêiner (Fly.io ou Hetzner), 1 núcleo por job | É de 10 a 20× mais rápido que o WASM. Guarde o resultado em cache por FEN+profundidade (tabela `evals`, chave = hash da FEN). |
+| Puzzles | Importar a **base de puzzles do Lichess** (CC0, ~5 milhões) | Filtrar por popularidade e número de jogadas, mapear os temas para o português e indexar por tema e rating. A trilha atual vira o "currículo do Zug" por cima dela. |
+| Pagamentos | **Mercado Pago** (Pix + cartão recorrente) ou Stripe (já aceita Pix) | Pix é obrigatório no Brasil. Use webhooks para ativar e cancelar o plano. |
+| Vídeos ↔ estudos | Tabela `videos` (URL do Instagram/YouTube, estudo vinculado, UTM) | Medir quantos alunos cada vídeo traz e converte. |
+| Observabilidade | Sentry (front e API) + PostHog (funil) | Funil: vídeo → estudo → cadastro → Raio-X → assinatura. |
+
+### Migração do estado local
+
+O `store.ts` já tem um formato único (`State`) e funções de exportar e importar backup. No primeiro login:
+
+1. enviar o JSON local para `POST /me/import`;
+2. a partir daí, gravar no `localStorage` (offline primeiro) e sincronizar com `PATCH /me/progress` com *debounce*;
+3. em conflito, ganha o maior XP e o SRS é mesclado por item, ficando com o `due` mais recente.
+
+## 3. Roadmap
+
+**Fase 1: MVP (pronto)**
+- Raio-X, táticas, estratégia, finais, repertório, estudos com link/QR/iframe, análise com revisão, gamificação.
+
+**Fase 2: contas e dinheiro (4–6 semanas)**
+- Login, sincronização, planos com Pix, limites do plano grátis.
+- Proxy do Chess.com em produção; importação da base de puzzles do Lichess.
+- Página pública de estudo com prévia (Open Graph) para o link ficar bonito no Instagram.
+
+**Fase 3: professor e turma (4 semanas)**
+- Painel do professor: criar turma por código, atribuir estudos e lições, ver o Raio-X de cada aluno.
+- Ranking semanal e "desafio do vídeo" (puzzle do vídeo com placar).
+
+**Fase 4: inteligência (contínuo)**
+- Explicações em linguagem natural dos erros: um LLM recebe as linhas do Stockfish e as características da posição e responde na voz do Zug. O LLM só explica o que o motor provou, nunca inventa lances.
+- Adversário "humano" para treinar aberturas: o motor com nível limitado mais a árvore de partidas do Lichess no rating do aluno.
+- Treino de cálculo às cegas e visualização.
+- App instalável (PWA) com notificação da ofensiva diária.
+
+## 4. Licenças: cuidados
+
+- **Stockfish (GPLv3).** O motor está como arquivo separado (`public/engine/`), junto com a licença. Se o código do front for distribuído junto com ele num único pacote, publique o código-fonte do front (este repositório). Alternativa: mantenha o motor como componente separado, com download e licença próprios. Rodar o Stockfish **no servidor** não obriga a abrir o código da API.
+- **Peças cburnett (GPLv2+).** Mantenha o crédito. Para uma identidade 100% própria, encomende um conjunto de peças da marca Zug.
+- **Puzzles do Lichess (CC0).** Uso livre. Recomenda-se dar o crédito mesmo assim.
+- **Livros.** Use só obras em domínio público (autor morto há mais de 70 anos, como Capablanca, Nimzowitsch, Réti e Philidor) e textos próprios. Livros modernos podem ser **recomendados**, mas não reproduzidos.
+
+## 5. LGPD
+
+- **Base legal:** execução de contrato (conta e assinatura) e consentimento (e-mails de marketing).
+- **Dados de terceiros.** As partidas do Chess.com e do Lichess são públicas, mas o Raio-X é feito **a pedido do próprio usuário**. Não ofereça "Raio-X de qualquer pessoa" em massa.
+- **Menores de idade** (muitos alunos de xadrez): exija consentimento dos responsáveis no plano Turma e colete o mínimo de dados.
+- **Direitos do titular:** exportar dados (já existe: backup) e excluir a conta (implementar na fase 2).
+- **Segurança:** tokens do Lichess só no navegador (hoje) ou criptografados no banco (depois). Nunca registre tokens em log.
+
+## 6. Qualidade do conteúdo
+
+Todo conteúdo novo passa pelos verificadores em `tools/`, que usam Stockfish nativo:
+
+- `verify_puzzles.py`:
+  - a posição precisa ser válida;
+  - cada lance do aluno precisa ser **único** (≥ 120 cp à frente do segundo, ou mate);
+  - o ganho final precisa ser real.
+- `verify_content.py`:
+  - a avaliação do final precisa ser compatível com o objetivo (mate, promover, empatar);
+  - os lances aceitos nas lições precisam estar entre os melhores do motor.
+
+Rode os dois no CI antes de cada publicação de conteúdo.

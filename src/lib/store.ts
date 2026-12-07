@@ -1,0 +1,225 @@
+/**
+ * Estado do aluno (MVP: localStorage). Em produção: Postgres via API (ver docs/ARQUITETURA.md).
+ */
+import { useSyncExternalStore } from 'react'
+
+export interface SrsItem {
+  ease: number
+  interval: number // dias
+  due: number // timestamp
+  reps: number
+  lapses: number
+}
+export interface OwnPuzzle {
+  id: string
+  fen: string
+  best: string // uci
+  played: string // san jogado na partida
+  bestSan: string
+  loss: number
+  gameUrl?: string
+  opening?: string
+  phase: string
+  date: number
+}
+export interface Mission {
+  id: string
+  label: string
+  target: number
+  progress: number
+  xp: number
+  kind: 'puzzles' | 'review' | 'endgame' | 'lesson' | 'study'
+}
+export interface StudyRef {
+  id: string
+  title: string
+  pgn: string
+  author: string
+  updated: number
+  video?: string
+  tags: string[]
+}
+export interface State {
+  version: 1
+  name: string
+  xp: number
+  streak: { days: number; last: string }
+  activity: Record<string, number> // AAAA-MM-DD → xp do dia
+  missions: { day: string; list: Mission[] }
+  puzzle: { rating: number; attempts: number; solved: number; byTheme: Record<string, { ok: number; total: number }>; seen: Record<string, number>; best: { rush: number } }
+  srs: Record<string, SrsItem>
+  own: OwnPuzzle[]
+  endgames: Record<string, { done: boolean; tries: number }>
+  lessons: Record<string, { done: boolean; score: number }>
+  studies: StudyRef[]
+  studyProgress: Record<string, number> // capítulos vistos
+  repertoire: Record<string, SrsItem>
+  profile: { chesscom: string; lichess: string; report?: unknown; scannedAt?: number }
+  settings: { sound: boolean; coords: boolean; boardTheme: 'zug' | 'madeira' | 'azul'; lichessToken?: string; pieceAnim: boolean; proxy?: string }
+}
+
+const KEY = 'zug-fortaleza-v1'
+export const today = () => new Date().toISOString().slice(0, 10)
+
+const DEFAULT: State = {
+  version: 1,
+  name: '',
+  xp: 0,
+  streak: { days: 0, last: '' },
+  activity: {},
+  missions: { day: '', list: [] },
+  puzzle: { rating: 1200, attempts: 0, solved: 0, byTheme: {}, seen: {}, best: { rush: 0 } },
+  srs: {},
+  own: [],
+  endgames: {},
+  lessons: {},
+  studies: [],
+  studyProgress: {},
+  repertoire: {},
+  profile: { chesscom: '', lichess: '' },
+  settings: { sound: true, coords: true, boardTheme: 'zug', pieceAnim: true },
+}
+
+function load(): State {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (!raw) return structuredClone(DEFAULT)
+    const s = JSON.parse(raw)
+    return { ...structuredClone(DEFAULT), ...s, settings: { ...DEFAULT.settings, ...s.settings }, puzzle: { ...DEFAULT.puzzle, ...s.puzzle } }
+  } catch {
+    return structuredClone(DEFAULT)
+  }
+}
+
+let state: State = load()
+const subs = new Set<() => void>()
+let saveTimer = 0
+
+export function getState() {
+  return state
+}
+export function setState(fn: (s: State) => void) {
+  const next = structuredClone(state)
+  fn(next)
+  state = next
+  subs.forEach((f) => f())
+  clearTimeout(saveTimer)
+  saveTimer = window.setTimeout(() => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state))
+    } catch {
+      /* cota cheia: ignora */
+    }
+  }, 200)
+}
+export function useStore<T>(sel: (s: State) => T): T {
+  return useSyncExternalStore(
+    (cb) => {
+      subs.add(cb)
+      return () => subs.delete(cb)
+    },
+    () => sel(state),
+  )
+}
+export function resetAll() {
+  localStorage.removeItem(KEY)
+  state = structuredClone(DEFAULT)
+  subs.forEach((f) => f())
+}
+export function exportBackup(): string {
+  return JSON.stringify(state)
+}
+export function importBackup(json: string) {
+  const s = JSON.parse(json)
+  setState((st) => Object.assign(st, s))
+}
+
+/* ───────────── níveis e XP ───────────── */
+export const LEVELS = [
+  { xp: 0, name: 'Potro', icon: '🐴' },
+  { xp: 150, name: 'Peão aplicado', icon: '♙' },
+  { xp: 500, name: 'Cavaleiro', icon: '♘' },
+  { xp: 1200, name: 'Bispo estrategista', icon: '♗' },
+  { xp: 2500, name: 'Torre de aço', icon: '♖' },
+  { xp: 5000, name: 'Dama tática', icon: '♕' },
+  { xp: 9000, name: 'Rei da Fortaleza', icon: '♔' },
+  { xp: 15000, name: 'Lenda do Zug', icon: '🏆' },
+]
+export function levelOf(xp: number) {
+  let i = 0
+  while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1].xp) i++
+  const cur = LEVELS[i]
+  const next = LEVELS[i + 1]
+  return { index: i, ...cur, next, progress: next ? (xp - cur.xp) / (next.xp - cur.xp) : 1 }
+}
+
+export function gainXp(amount: number, kind?: Mission['kind']) {
+  setState((s) => {
+    s.xp += amount
+    const d = today()
+    s.activity[d] = (s.activity[d] ?? 0) + amount
+    // ofensiva (streak)
+    if (s.streak.last !== d) {
+      const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10)
+      s.streak.days = s.streak.last === y ? s.streak.days + 1 : 1
+      s.streak.last = d
+    }
+    if (kind && s.missions.day === d) {
+      for (const m of s.missions.list) if (m.kind === kind && m.progress < m.target) {
+        m.progress++
+        if (m.progress === m.target) s.xp += m.xp
+      }
+    }
+  })
+}
+
+export function ensureMissions() {
+  const d = today()
+  if (state.missions.day === d) return
+  const pool: Omit<Mission, 'progress'>[] = [
+    { id: 'p5', label: 'Resolva 5 puzzles', target: 5, xp: 40, kind: 'puzzles' },
+    { id: 'p10', label: 'Resolva 10 puzzles', target: 10, xp: 70, kind: 'puzzles' },
+    { id: 'rv', label: 'Revise 1 partida com o motor', target: 1, xp: 50, kind: 'review' },
+    { id: 'eg', label: 'Complete 1 final teórico', target: 1, xp: 50, kind: 'endgame' },
+    { id: 'ls', label: 'Faça 1 lição de estratégia', target: 1, xp: 40, kind: 'lesson' },
+    { id: 'st', label: 'Estude 1 capítulo do Zug', target: 1, xp: 30, kind: 'study' },
+  ]
+  // sorteio determinístico pelo dia
+  const seed = [...d].reduce((a, c) => a * 31 + c.charCodeAt(0), 7)
+  const pick = [pool[seed % 2], pool[2 + (seed % 2)], pool[4 + ((seed >> 2) % 2)]]
+  setState((s) => {
+    s.missions = { day: d, list: pick.map((m) => ({ ...m, progress: 0 })) }
+  })
+}
+
+/* ───────────── repetição espaçada (SM-2 simplificado) ───────────── */
+export function srsReview(item: SrsItem | undefined, quality: 0 | 1 | 2 | 3): SrsItem {
+  // quality: 0 = errou, 1 = difícil, 2 = bom, 3 = fácil
+  const it: SrsItem = item ? { ...item } : { ease: 2.5, interval: 0, due: 0, reps: 0, lapses: 0 }
+  if (quality === 0) {
+    it.reps = 0
+    it.lapses++
+    it.interval = 0.0007 // ~1 min: volta ainda nesta sessão
+    it.ease = Math.max(1.3, it.ease - 0.2)
+  } else {
+    it.reps++
+    it.interval = it.reps === 1 ? 1 : it.reps === 2 ? 3 : Math.round(it.interval * it.ease * (quality === 1 ? 0.8 : quality === 3 ? 1.3 : 1))
+    it.ease = Math.max(1.3, it.ease + (quality === 3 ? 0.15 : quality === 1 ? -0.15 : 0))
+  }
+  it.due = Date.now() + it.interval * 864e5
+  return it
+}
+export function dueItems(map: Record<string, SrsItem>): string[] {
+  const now = Date.now()
+  return Object.entries(map)
+    .filter(([, v]) => v.due <= now)
+    .sort((a, b) => a[1].due - b[1].due)
+    .map(([k]) => k)
+}
+
+/* ───────────── rating de puzzles (Elo com K adaptativo) ───────────── */
+export function updatePuzzleRating(user: number, puzzle: number, win: boolean, attempts: number): number {
+  const k = attempts < 20 ? 40 : attempts < 100 ? 24 : 16
+  const exp = 1 / (1 + 10 ** ((puzzle - user) / 400))
+  return Math.round(user + k * ((win ? 1 : 0) - exp))
+}

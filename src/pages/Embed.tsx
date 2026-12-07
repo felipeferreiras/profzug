@@ -1,0 +1,20 @@
+/** Visualizador mínimo para incorporar em sites/blogs (iframe). */
+import StudyBoard from '../components/StudyBoard'
+import { ZugLogo } from '../components/Zug'
+import { decodeStudy, baseUrl } from '../lib/share'
+
+export default function Embed({ args }: { args: string[] }) {
+  const s = args[0] ? decodeStudy(args[0]) : null
+  if (!s) return <div className="embed-body notice err">Estudo inválido.</div>
+  return (
+    <div className="embed-body">
+      <div className="row" style={{ marginBottom: 8 }}>
+        <ZugLogo size={28} />
+        <b>{s.t}</b>
+        <div className="spacer" />
+        <a className="small" href={baseUrl() + '#/estudo/x/' + args[0]} target="_blank" rel="noreferrer">Abrir na Fortaleza do Zug ↗</a>
+      </div>
+      <StudyBoard pgn={s.c[0]?.p ?? ''} compact />
+    </div>
+  )
+}

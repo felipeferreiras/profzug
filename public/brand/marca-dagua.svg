@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150" width="150" height="150"><g transform="scale(1.5)"><g class="zug-badge"><circle cx="50" cy="50" r="50" fill="#3A1A34"/><circle cx="50" cy="50" r="46" fill="none" stroke="#C9954A" stroke-width="1.2" opacity=".6"/>
+      <g transform="translate(22 14) scale(.58)"><g class="zug-knight" transform="translate(100 0) scale(-1 1)"><path d="M 22 98 C 8 70 10 38 34 16 L 40 2 L 50 12 L 58 0 L 64 14 C 82 24 94 42 98 60 C 100 68 94 74 86 72 C 80 70 78 66 74 66 C 66 68 58 64 54 58 C 52 70 64 84 78 98 Z" fill="#E9B866"/><path d="M 12 112 L 16 100 H 84 L 88 112 Z" fill="#E9B866"/><clipPath id="k26"><path d="M 22 98 C 8 70 10 38 34 16 L 40 2 L 50 12 L 58 0 L 64 14 C 82 24 94 42 98 60 C 100 68 94 74 86 72 C 80 70 78 66 74 66 C 66 68 58 64 54 58 C 52 70 64 84 78 98 Z"/></clipPath><g clip-path="url(#k26)">
+        <path d="M 54 58 C 52 70 64 84 78 98 L 60 98 C 44 84 40 66 46 50 Z" fill="#8F6226" opacity=".55"/>
+        <path d="M 64 14 C 82 24 94 42 98 60 C 90 46 78 34 62 30 Z" fill="#FBE3A6" opacity=".7"/>
+        <g fill="none" stroke="#3A1A34" stroke-width="2.6" stroke-linecap="round">
+          <path d="M 30 18 L 40 26"/><path d="M 20 30 L 34 36"/><path d="M 13 44 L 30 47"/><path d="M 10 58 L 28 59"/><path d="M 11 72 L 29 70"/><path d="M 15 86 L 32 82"/>
+          <path d="M 34 16 C 28 40 28 70 40 98" stroke-width="2"/>
+        </g></g>
+        <path d="M 12 112 L 13.500 107.500 H 86.500 L 88 112 Z" fill="#8F6226" opacity=".6"/><path d="M 66 32 C 71 30 76 32 78 36 C 73 37 69 36 66 32 Z" fill="#3A1A34"/>
+      <path d="M 92 62 l 3 3" stroke="#3A1A34" stroke-width="2" stroke-linecap="round"/></g></g></g></g></svg>

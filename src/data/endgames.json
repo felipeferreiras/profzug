@@ -1,0 +1,189 @@
+[
+ {
+  "id": "e01",
+  "cat": "Mates elementares",
+  "title": "Mate de dama",
+  "fen": "8/8/8/4k3/8/8/8/3QK3 w - - 0 1",
+  "goal": "mate",
+  "maxMoves": 10,
+  "side": "w",
+  "level": 1,
+  "book": "Capablanca, Chess Fundamentals (1921), cap. 1 — domínio público",
+  "ideas": [
+   "A dama faz um 'cerco' a um salto de cavalo do rei inimigo, encolhendo a caixa.",
+   "Quando o rei preto estiver na borda, traga o SEU rei para ajudar.",
+   "Cuidado com o afogamento: sempre deixe uma casa livre até o último lance."
+  ],
+  "zug": "Dez lances, no máximo. Se passar disso, eu vou relinchar."
+ },
+ {
+  "id": "e02",
+  "cat": "Mates elementares",
+  "title": "Mate de torre",
+  "fen": "8/8/8/4k3/8/8/8/R3K3 w - - 0 1",
+  "goal": "mate",
+  "maxMoves": 25,
+  "side": "w",
+  "level": 1,
+  "book": "Capablanca, Chess Fundamentals (1921), cap. 1 — domínio público",
+  "ideas": [
+   "A torre corta o rei numa fileira ou coluna.",
+   "Use a oposição dos reis: quando estiverem frente a frente, a torre dá xeque e empurra.",
+   "Lance de espera com a torre quando precisar passar a vez."
+  ],
+  "zug": "Torre + rei contra rei: todo aluno do Zug precisa fazer isso de olhos fechados."
+ },
+ {
+  "id": "e03",
+  "cat": "Finais de peões",
+  "title": "Rei na 6ª à frente do peão",
+  "fen": "4k3/8/4K3/4P3/8/8/8/8 w - - 0 1",
+  "goal": "promote",
+  "maxMoves": 12,
+  "side": "w",
+  "level": 1,
+  "book": "Princípio clássico; ver Capablanca, Chess Fundamentals (1921)",
+  "ideas": [
+   "Rei na 6ª fileira à frente do peão (não sendo peão de torre) vence sempre, de quem for a vez.",
+   "Ganhe a oposição ou contorne pelo lado.",
+   "Avance o peão só quando o rei já controla a casa de coroação."
+  ],
+  "zug": "Rei na frente, peão atrás. Rei é escolta, não espectador."
+ },
+ {
+  "id": "e04",
+  "cat": "Finais de peões",
+  "title": "Casas-chave",
+  "fen": "8/8/4k3/8/8/4K3/4P3/8 w - - 0 1",
+  "goal": "promote",
+  "maxMoves": 20,
+  "side": "w",
+  "level": 2,
+  "book": "Teoria das casas-chave (Averbakh, Dvoretsky) — explicação original do Zug",
+  "ideas": [
+   "Para um peão na 2ª–4ª fileira, as casas-chave estão duas fileiras à frente dele (aqui d4, e4, f4).",
+   "Se o seu rei chega a uma casa-chave, o final está ganho.",
+   "Não empurre o peão cedo: ele tira casas do seu próprio rei."
+  ],
+  "zug": "Primeiro o rei, depois o peão. Quem empurra o peão cedo, empata."
+ },
+ {
+  "id": "e05",
+  "cat": "Finais de peões",
+  "title": "Segure o empate (oposição)",
+  "fen": "4k3/8/8/8/8/8/4P3/4K3 b - - 0 1",
+  "goal": "draw",
+  "maxMoves": 25,
+  "side": "b",
+  "level": 2,
+  "book": "Oposição — Philidor (1749) / Capablanca (1921)",
+  "ideas": [
+   "Fique na frente do peão.",
+   "Quando o rei branco avançar, tome a oposição (reis frente a frente, com uma casa entre eles, e a vez é dele).",
+   "Se o rei for empurrado para a 8ª, vá para a frente do peão, nunca para o lado."
+  ],
+  "zug": "Defender também é arte. A oposição é o seu escudo."
+ },
+ {
+  "id": "e06",
+  "cat": "Finais de peões",
+  "title": "Regra do quadrado",
+  "fen": "8/8/8/8/1p6/8/8/4K2k w - - 0 1",
+  "goal": "stop",
+  "maxMoves": 12,
+  "side": "w",
+  "level": 1,
+  "book": "Regra do quadrado — conhecimento clássico",
+  "ideas": [
+   "Desenhe o quadrado do peão até a casa de promoção.",
+   "Se o seu rei entra no quadrado, ele alcança o peão.",
+   "Ande na diagonal: ela cobre fileira e coluna ao mesmo tempo."
+  ],
+  "zug": "Conte casas, não esperança."
+ },
+ {
+  "id": "e07",
+  "cat": "Finais de peões",
+  "title": "A manobra de Réti (1921)",
+  "fen": "7K/8/k1P5/7p/8/8/8/8 w - - 0 1",
+  "goal": "draw",
+  "maxMoves": 12,
+  "side": "w",
+  "level": 3,
+  "book": "Richard Réti, estudo de 1921 — domínio público",
+  "ideas": [
+   "O rei branco parece longe dos dois peões…",
+   "Andando na diagonal ele persegue o peão preto E se aproxima do próprio peão.",
+   "Duas ameaças com um caminho só: geometria do tabuleiro."
+  ],
+  "zug": "O estudo mais famoso da história. Parece impossível — até você ver."
+ },
+ {
+  "id": "e08",
+  "cat": "Finais de torres",
+  "title": "Posição de Lucena: construir a ponte",
+  "fen": "1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1",
+  "goal": "promote",
+  "maxMoves": 20,
+  "side": "w",
+  "level": 3,
+  "book": "Salvio (1634), atribuída a Lucena (1497) — domínio público",
+  "ideas": [
+   "Primeiro afaste o rei preto com um xeque lateral.",
+   "Leve a torre para a 4ª fileira (Td4!): ela vai virar a 'ponte'.",
+   "Saia com o rei; quando a torre preta der xeques, a sua torre interpõe."
+  ],
+  "zug": "Lucena se ganha construindo uma ponte. Engenharia de cavalaria."
+ },
+ {
+  "id": "e09",
+  "cat": "Finais de torres",
+  "title": "Posição de Philidor: defesa na 3ª",
+  "fen": "4k3/R7/8/3KP3/8/8/8/1r6 b - - 0 1",
+  "goal": "draw",
+  "maxMoves": 25,
+  "side": "b",
+  "level": 3,
+  "book": "Philidor, Analyse du jeu des Échecs (1749) — domínio público",
+  "ideas": [
+   "Coloque a torre na 3ª fileira (Tb6!) para impedir o rei branco de avançar — xeques laterais também seguram, mas a 3ª fileira é o método.",
+   "Quando o peão avançar para a 6ª, a torre vai para trás e dá xeques por trás.",
+   "Rei preto fica na casa de coroação."
+  ],
+  "zug": "Philidor descobriu isso em 1749. Você não tem desculpa."
+ },
+ {
+  "id": "e10",
+  "cat": "Fortalezas",
+  "title": "A Fortaleza do canto (bispo errado)",
+  "fen": "7k/8/8/7P/8/8/8/5BK1 b - - 0 1",
+  "goal": "draw",
+  "maxMoves": 25,
+  "side": "b",
+  "level": 2,
+  "book": "Bispo de cor errada com peão de torre — conhecimento clássico",
+  "ideas": [
+   "O bispo branco não controla h8 (casa escura).",
+   "Rei preto no canto: ninguém o tira de lá.",
+   "Cuidado só com o afogamento… para o lado certo: afogar você mesmo é empate!"
+  ],
+  "zug": "Uma fortaleza de verdade — combina com o nome da casa."
+ },
+ {
+  "id": "e11",
+  "cat": "Mates elementares",
+  "title": "Mate com dois bispos (desafio)",
+  "fen": "8/8/8/4k3/8/8/8/2B1KB2 w - - 0 1",
+  "goal": "mate",
+  "maxMoves": 25,
+  "side": "w",
+  "level": 3,
+  "book": "Técnica clássica — ver Capablanca (1921)",
+  "ideas": [
+   "Bispos lado a lado formam uma 'parede' diagonal.",
+   "Empurre o rei para a borda e depois para o canto.",
+   "O seu rei precisa participar."
+  ],
+  "zug": "Desafio para quem já domina dama e torre."
+ }
+]

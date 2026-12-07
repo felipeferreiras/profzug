@@ -1,0 +1,354 @@
+[
+ {
+  "id": "z001",
+  "fen": "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+  "n": 1,
+  "themes": [
+   "mateEm1",
+   "primeiraFileira"
+  ],
+  "rating": 600,
+  "title": "Corredor fatal",
+  "hint": "O rei preto está preso pelos próprios peões.",
+  "zug": "Peões na frente do rei sem 'luft' = corredor sem saída."
+ },
+ {
+  "id": "z002",
+  "fen": "6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1",
+  "n": 1,
+  "themes": [
+   "mateEm1",
+   "mateAbafado"
+  ],
+  "rating": 700,
+  "title": "Abafado de bolso",
+  "hint": "Quem pula por cima de tudo?",
+  "zug": "Mate abafado: o rei morre sufocado pelas próprias peças. Especialidade da casa — eu sou um cavalo."
+ },
+ {
+  "id": "z003",
+  "fen": "r6k/6pp/7N/8/8/1Q6/8/6K1 w - - 0 1",
+  "n": 2,
+  "themes": [
+   "mateEm2",
+   "mateAbafado",
+   "sacrificio"
+  ],
+  "rating": 1300,
+  "title": "O mate de Philidor",
+  "hint": "Entregue a dama numa casa que a torre é obrigada a tomar.",
+  "zug": "Clássico do séc. XVIII: sacrifício de dama em g8 e cavalo em f7."
+ },
+ {
+  "id": "z004",
+  "fen": "6k1/5ppp/2q5/3N4/8/8/5PPP/6K1 w - - 0 1",
+  "n": 2,
+  "themes": [
+   "garfo"
+  ],
+  "rating": 900,
+  "title": "Garfo real",
+  "hint": "Um xeque que também ataca a dama.",
+  "zug": "Rei e dama na mesma 'pata' do cavalo: é garfo real."
+ },
+ {
+  "id": "z005",
+  "fen": "2q5/8/4k3/8/8/8/PP3PPP/3BK3 w - - 0 1",
+  "n": 2,
+  "themes": [
+   "espeto"
+  ],
+  "rating": 1000,
+  "title": "Espeto na diagonal",
+  "hint": "Dê xeque na diagonal em que a dama está atrás do rei.",
+  "zug": "Espeto é a cravada ao contrário: a peça mais valiosa está na frente."
+ },
+ {
+  "id": "z006",
+  "fen": "3q2k1/r4ppp/5n2/8/8/3B4/5PPP/3Q1RK1 w - - 0 1",
+  "n": 2,
+  "themes": [
+   "ataqueDescoberto"
+  ],
+  "rating": 1200,
+  "title": "A cortina se abre",
+  "hint": "O bispo esconde a dama branca. Tire-o com ameaça.",
+  "zug": "Ataque descoberto: uma peça sai e outra ataca. Duas ameaças, um lance."
+ },
+ {
+  "id": "z007",
+  "fen": "2kr3r/pp1n1ppp/2n5/8/4QB2/8/4BPPP/6K1 w - - 0 1",
+  "n": 2,
+  "themes": [
+   "mateEm2",
+   "sacrificio",
+   "mateBoden"
+  ],
+  "rating": 1500,
+  "title": "Os bispos cruzados",
+  "hint": "Abra a coluna b à força.",
+  "zug": "Mate de Boden: dois bispos em X matam o rei grande-roque."
+ },
+ {
+  "id": "z008",
+  "fen": "7k/1R6/5N2/p7/8/8/8/6K1 w - - 0 1",
+  "n": 1,
+  "themes": [
+   "mateEm1",
+   "mateArabe"
+  ],
+  "rating": 700,
+  "title": "Mate árabe",
+  "hint": "Torre e cavalo: a dupla mais antiga do xadrez.",
+  "zug": "O mate árabe já aparecia em manuscritos de mais de mil anos."
+ },
+ {
+  "id": "z009",
+  "fen": "7k/ppp5/8/PPP5/8/8/8/7K w - - 0 1",
+  "n": 3,
+  "themes": [
+   "rupturaPeoes",
+   "final",
+   "promocao"
+  ],
+  "rating": 1400,
+  "title": "A ruptura",
+  "hint": "Sacrifique o peão do meio.",
+  "zug": "Três contra três e os reis longe? O peão do meio abre caminho."
+ },
+ {
+  "id": "z010",
+  "fen": "8/3q1P2/6k1/8/8/8/5PP1/6K1 w - - 0 1",
+  "n": 1,
+  "themes": [
+   "subpromocao",
+   "garfo"
+  ],
+  "rating": 1600,
+  "title": "Nem toda promoção é dama",
+  "hint": "Promova para a peça que dá xeque.",
+  "zug": "Subpromoção para cavalo: raro, lindo e mortal."
+ },
+ {
+  "id": "z011",
+  "fen": "r3k2r/ppp2ppp/2n5/1B6/3P4/8/PPP2PPP/R3K2R w KQkq - 0 1",
+  "n": 1,
+  "themes": [
+   "cravada"
+  ],
+  "rating": 900,
+  "title": "Peça cravada não foge",
+  "hint": "Ataque a peça que não pode se mexer.",
+  "zug": "Cravada absoluta: atrás do cavalo está o rei. Ataque com o menor valor possível — um peão!"
+ },
+ {
+  "id": "z012",
+  "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+  "n": 1,
+  "themes": [
+   "mateEm1",
+   "abertura"
+  ],
+  "rating": 500,
+  "title": "O mate pastor",
+  "hint": "f7 só é defendido pelo rei.",
+  "zug": "Todo mundo já levou ou deu esse mate. O segredo para se defender é ...g6 ou ...De7 antes."
+ },
+ {
+  "id": "z013",
+  "fen": "r2qkbnr/ppp2ppp/2np4/4N3/2B1P1b1/2N5/PPPP1PPP/R1BbK2R w KQkq - 0 1",
+  "n": 2,
+  "themes": [
+   "mateEm2",
+   "abertura",
+   "sacrificio",
+   "mateLegal"
+  ],
+  "rating": 1200,
+  "title": "O mate de Légal",
+  "hint": "Ignore a dama perdida. Ataque f7.",
+  "zug": "Legall de Kermeur, 1750: entregou a dama e deu mate com peças menores."
+ },
+ {
+  "id": "z014",
+  "fen": "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2",
+  "n": 1,
+  "themes": [
+   "mateEm1",
+   "abertura"
+  ],
+  "rating": 400,
+  "title": "O mate do louco",
+  "hint": "A diagonal e1–h4 está aberta.",
+  "zug": "Mate em dois lances de partida. Por favor, não abra f3 e g4 juntos."
+ },
+ {
+  "id": "z015",
+  "fen": "5r1k/4Nppp/8/7Q/8/3R4/6PP/6K1 w - - 0 1",
+  "n": 2,
+  "themes": [
+   "mateEm2",
+   "sacrificio",
+   "mateAnastasia"
+  ],
+  "rating": 1400,
+  "title": "Mate de Anastasia",
+  "hint": "Abra a coluna h com a dama.",
+  "zug": "O cavalo em e7 tranca g8 e g6. A torre faz o resto."
+ },
+ {
+  "id": "z018",
+  "fen": "3r2k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1",
+  "n": 1,
+  "themes": [
+   "mateEm1",
+   "primeiraFileira"
+  ],
+  "rating": 500,
+  "title": "Corredor ao contrário",
+  "hint": "Agora são as pretas que exploram a primeira fileira.",
+  "zug": "Mesma doença, outra cor."
+ },
+ {
+  "id": "z019",
+  "fen": "8/8/6K1/8/r2k4/8/8/7R w - - 0 1",
+  "n": 2,
+  "themes": [
+   "espeto",
+   "final"
+  ],
+  "rating": 1000,
+  "title": "Espeto na quarta fileira",
+  "hint": "Xeque na fileira do rei e da torre.",
+  "zug": "No final, torres soltas viram alvo de espeto."
+ },
+ {
+  "id": "z021",
+  "fen": "4k3/pp3ppp/3q4/8/4N3/8/PP3PPP/4R1K1 w - - 0 1",
+  "n": 1,
+  "themes": [
+   "xequeDescoberto"
+  ],
+  "rating": 1000,
+  "title": "Xeque descoberto",
+  "hint": "O cavalo pode capturar com xeque da torre.",
+  "zug": "Xeque descoberto: o cavalo come o que quiser porque o rei precisa sair do xeque."
+ },
+ {
+  "id": "z023",
+  "fen": "r5k1/5p1p/6p1/8/8/2Q5/1B3PPP/6K1 w - - 0 1",
+  "n": 1,
+  "themes": [
+   "mateEm1",
+   "grandeDiagonal"
+  ],
+  "rating": 600,
+  "title": "Bateria na grande diagonal",
+  "hint": "Dama na frente, bispo atrás.",
+  "zug": "Dama + bispo na mesma diagonal = bateria. g7 cai."
+ },
+ {
+  "id": "z024",
+  "fen": "rnbqk2r/pppp1ppp/5n2/2b1p1N1/2B1P3/8/PPPP1PPP/RNBQK2R w KQkq - 0 1",
+  "n": 1,
+  "themes": [
+   "garfo",
+   "abertura"
+  ],
+  "rating": 1100,
+  "title": "f7, o ponto fraco",
+  "hint": "Cavalo e bispo miram a mesma casa.",
+  "zug": "No começo da partida, f7 (e f2) só tem o rei como defensor."
+ },
+ {
+  "id": "z026",
+  "fen": "2r3k1/5ppp/8/8/8/8/1Q3PPP/2R3K1 w - - 0 1",
+  "n": 2,
+  "themes": [
+   "mateEm1",
+   "primeiraFileira"
+  ],
+  "rating": 1200,
+  "title": "Torre na oitava",
+  "hint": "A dama protege a torre na entrada.",
+  "zug": "Coluna aberta + rei sem luft = alguém vai entrar na 8ª."
+ },
+ {
+  "id": "z028",
+  "fen": "6k1/pp3ppp/8/3r4/8/8/PP3PPP/2R3K1 w - - 0 1",
+  "n": 2,
+  "themes": [
+   "primeiraFileira",
+   "final"
+  ],
+  "rating": 800,
+  "title": "Invasão na 8ª",
+  "hint": "A torre preta foi passear.",
+  "zug": "Sem luft, qualquer torre na 8ª é ameaça de mate."
+ },
+ {
+  "id": "z031",
+  "fen": "6k1/5p1p/6p1/5N2/8/8/1Q3PPP/6K1 w - - 0 1",
+  "n": 1,
+  "themes": [
+   "mateEm1",
+   "primeiraFileira"
+  ],
+  "rating": 700,
+  "title": "Duas portas para o mate",
+  "hint": "Há mais de um mate — ache um!",
+  "zug": "Cavalo em f5 + dama na grande diagonal: g7 é uma casa maldita."
+ },
+ {
+  "id": "z032",
+  "fen": "6k1/1b3ppp/2q5/8/8/8/5PPP/5RK1 b - - 0 1",
+  "n": 1,
+  "themes": [
+   "mateEm1",
+   "grandeDiagonal"
+  ],
+  "rating": 700,
+  "title": "A bateria das pretas",
+  "hint": "Dama na frente, bispo atrás, alvo em g2.",
+  "zug": "Bispo em b7 e dama na diagonal: g2 sem defesa é mate."
+ },
+ {
+  "id": "z037",
+  "fen": "3q4/8/8/3k4/8/8/6PP/K6R w - - 0 1",
+  "n": 2,
+  "themes": [
+   "espeto"
+  ],
+  "rating": 900,
+  "title": "Espeto na coluna d",
+  "hint": "Rei e dama na mesma coluna aberta.",
+  "zug": "Xeque primeiro, dama depois."
+ },
+ {
+  "id": "z038",
+  "fen": "3r2k1/5ppp/1q6/3Q4/8/8/5PPP/3R2K1 w - - 0 1",
+  "n": 2,
+  "themes": [
+   "mateEm2",
+   "sacrificio",
+   "primeiraFileira"
+  ],
+  "rating": 1200,
+  "title": "Sacrifício na oitava",
+  "hint": "Entregue a dama em d8.",
+  "zug": "Duas torres... digo, dama e torre dobradas: a primeira vai de presente, a segunda dá mate."
+ },
+ {
+  "id": "z041",
+  "fen": "r1bqkb1r/ppp2ppp/2n2n2/3pp3/8/3B1N2/PPPP1PPP/RNBQK2R b KQkq - 0 1",
+  "n": 1,
+  "themes": [
+   "garfo",
+   "peao"
+  ],
+  "rating": 1000,
+  "title": "O garfo do peão (pretas)",
+  "hint": "Bispo e cavalo lado a lado na 3ª fileira.",
+  "zug": "Peão no centro ataca para os dois lados."
+ }
+]
