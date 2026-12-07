@@ -42,7 +42,7 @@ export default function Repertoire({ args }: { args: string[] }) {
           return (
             <a key={l.id} className={'card click' + (due ? ' hl' : '')} href={'#/aberturas/' + l.id}>
               <div className="row">
-                <span className="tag">{l.color === 'w' ? '⚪ Brancas' : '⚫ Pretas'}</span>
+                <span className="meta"><span className={'side-dot ' + l.color} /> {l.color === 'w' ? 'Brancas' : 'Pretas'}</span>
                 <span className={'tag ' + (due ? 'roxo' : 'ok')}>{due ? 'Revisar hoje' : `próxima em ${Math.max(1, Math.round((r!.due - Date.now()) / 864e5))}d`}</span>
               </div>
               <h3 style={{ marginTop: 10 }}>{l.title}</h3>
@@ -70,7 +70,7 @@ function Drill({ line }: { line: Line }) {
     if (expected.uci === uci || expected.uci?.slice(0, 4) === uci) {
       sfxForSan(expected.san ?? '')
       const reply = nodes[i + 2]
-      setMsg(expected.comment ? `✔ ${expected.comment}` : `✔ ${sanPt(expected.san ?? '')}`)
+      setMsg(expected.comment ? `Certo. ${expected.comment}` : `Certo: ${sanPt(expected.san ?? '')}`)
       if (!reply) return finish(i + 1)
       setI(i + 1)
       setTimeout(() => {
@@ -92,7 +92,7 @@ function Drill({ line }: { line: Line }) {
     sfx('win')
     setState((s) => (s.repertoire[line.id] = srsReview(s.repertoire[line.id], errors === 0 ? 2 : errors <= 1 ? 1 : 0)))
     gainXp(errors === 0 ? 25 : 10, 'study')
-    setMsg(errors === 0 ? 'Linha perfeita! Ela volta em alguns dias.' : `Fim da linha com ${errors} erro(s). Ela volta logo para revisão.`)
+    setMsg(errors === 0 ? 'Linha perfeita. Ela volta em alguns dias.' : `Fim da linha com ${errors} erro(s). Ela volta logo para revisão.`)
   }
   const restart = () => {
     setI(safeChess(nodes[0].fen).turn() === line.color ? 0 : 1)
@@ -114,7 +114,7 @@ function Drill({ line }: { line: Line }) {
           <Board fen={node.fen} orientation={line.color} onMove={done ? undefined : onMove} movable={line.color} lastMove={node.uci ? [node.uci.slice(0, 2), node.uci.slice(2, 4)] : null} shapes={done ? node.shapes : []} />
         </div>
         <div className="panel">
-          <ZugCoach text={msg} expr={done ? 'entusiasmado' : msg.startsWith('✔') ? 'confiante' : msg.includes('não é') ? 'impaciente' : 'pensativo'} />
+          <ZugCoach text={msg} expr={done ? 'entusiasmado' : msg.startsWith('Certo') ? 'confiante' : msg.includes('não é') ? 'impaciente' : 'pensativo'} />
           <div className="bar"><i style={{ width: `${(i / (nodes.length - 1)) * 100}%` }} /></div>
           {done && <div className="row"><button className="btn gold" onClick={restart}>Treinar de novo</button><a className="btn" href={'#/estudos/' + line.id}>Ver estudo comentado</a></div>}
         </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useRoute, setToastHandler } from './lib/router'
 import { useStore, levelOf, ensureMissions } from './lib/store'
 import { ZugLogo } from './components/Zug'
+import { Icon, PieceBadge, type IconName } from './components/Icon'
 import { handleLichessCallback } from './lib/lichessAuth'
 import Home from './pages/Home'
 import Profile from './pages/Profile'
@@ -17,19 +18,19 @@ import Embed from './pages/Embed'
 
 const NAV = [
   { sec: 'Comece aqui' },
-  { r: 'inicio', ic: '🏰', t: 'Fortaleza' },
-  { r: 'perfil', ic: '🩻', t: 'Raio-X do perfil' },
+  { r: 'inicio', ic: 'fortaleza', t: 'Fortaleza' },
+  { r: 'perfil', ic: 'raiox', t: 'Raio-X do perfil' },
   { sec: 'Treinar' },
-  { r: 'taticas', ic: '⚔️', t: 'Táticas' },
-  { r: 'estrategia', ic: '🧭', t: 'Estratégia' },
-  { r: 'finais', ic: '♔', t: 'Finais' },
-  { r: 'aberturas', ic: '📖', t: 'Repertório' },
+  { r: 'taticas', ic: 'taticas', t: 'Táticas' },
+  { r: 'estrategia', ic: 'estrategia', t: 'Estratégia' },
+  { r: 'finais', ic: 'finais', t: 'Finais' },
+  { r: 'aberturas', ic: 'repertorio', t: 'Repertório' },
   { sec: 'Estudar' },
-  { r: 'estudos', ic: '🎬', t: 'Estudos do Zug' },
-  { r: 'analise', ic: '🔬', t: 'Análise' },
+  { r: 'estudos', ic: 'estudos', t: 'Estudos do Zug' },
+  { r: 'analise', ic: 'analise', t: 'Análise' },
   { sec: 'Conta' },
-  { r: 'planos', ic: '⭐', t: 'Planos' },
-  { r: 'config', ic: '⚙️', t: 'Configurações' },
+  { r: 'planos', ic: 'planos', t: 'Planos' },
+  { r: 'config', ic: 'config', t: 'Configurações' },
 ] as const
 
 export default function App() {
@@ -72,23 +73,23 @@ export default function App() {
           <ZugLogo size={42} />
           <div>
             <b>Fortaleza do Zug</b>
-            <small>XADREZ • ESTRATÉGIA • APRENDIZADO</small>
+            <small>Xadrez com o Prof. Zug</small>
           </div>
         </a>
         <div className="lvl">
           <div className="row" style={{ justifyContent: 'space-between' }}>
-            <span className="small"><b>{lvl.icon} {lvl.name}</b></span>
-            <span className="tiny muted">{xp} XP</span>
+            <span className="lvl-name"><PieceBadge code={lvl.icon} />{lvl.name}</span>
+            <span className="meta">{xp} XP</span>
           </div>
-          <div className="bar mt" style={{ marginTop: 6 }}><i style={{ width: `${lvl.progress * 100}%` }} /></div>
-          <div className="tiny muted" style={{ marginTop: 6 }}>🔥 {streak.days} dia(s) de ofensiva</div>
+          <div className="bar"><i style={{ width: `${lvl.progress * 100}%` }} /></div>
+          <div className="lvl-streak"><Icon n="ofensiva" size={14} />{streak.days} {streak.days === 1 ? 'dia' : 'dias'} de ofensiva</div>
         </div>
         {NAV.map((n, i) =>
           'sec' in n ? (
             <div key={i} className="nav-sec">{n.sec}</div>
           ) : (
             <a key={n.r} href={'#/' + n.r} className={'nav' + (active === n.r ? ' on' : '')}>
-              <span className="ic">{n.ic}</span>
+              <Icon n={n.ic} />
               {n.t}
             </a>
           ),
@@ -100,14 +101,14 @@ export default function App() {
       <main className="main">{page}</main>
       <nav className="mobile-nav">
         {[
-          ['inicio', '🏰', 'Início'],
-          ['taticas', '⚔️', 'Táticas'],
-          ['perfil', '🩻', 'Raio-X'],
-          ['estudos', '🎬', 'Estudos'],
-          ['analise', '🔬', 'Análise'],
+          ['inicio', 'fortaleza', 'Início'],
+          ['taticas', 'taticas', 'Táticas'],
+          ['perfil', 'raiox', 'Raio-X'],
+          ['estudos', 'estudos', 'Estudos'],
+          ['analise', 'analise', 'Análise'],
         ].map(([r, ic, t]) => (
           <a key={r} href={'#/' + r} className={active === r ? 'on' : ''}>
-            <span className="ic">{ic}</span>
+            <Icon n={ic as IconName} size={18} />
             {t}
           </a>
         ))}

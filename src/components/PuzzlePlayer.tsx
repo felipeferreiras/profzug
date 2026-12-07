@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 /**
  * Jogador de puzzle genérico.
  * solution: lances UCI alternando solucionador/adversário, começando pelo solucionador.
@@ -112,7 +113,7 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
     if (nextIdx >= spec.solution.length || isMate || spec.acceptByEngine) {
       setStatus('solved')
       sfx('ok')
-      setMsg({ t: spec.zug ? `Isso! ${spec.zug}` : isMate ? 'Xeque-mate! Bonito.' : 'Resolvido! Bom olho.', e: 'entusiasmado' })
+      setMsg({ t: spec.zug ? `Isso! ${spec.zug}` : isMate ? 'Xeque-mate! Bonito.' : 'Resolvido. Bom olho.', e: 'entusiasmado' })
       finish(true)
       return
     }
@@ -167,17 +168,17 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
       </div>
       <div className="panel">
         <ZugCoach text={msg.t} expr={msg.e} arms={status === 'solved' ? 'point' : status === 'wrong' ? 'crossed' : 'chin'} compact={compact} />
-        {status === 'solved' && <div className="result-banner ok">✔ Resolvido</div>}
-        {status === 'wrong' && <div className="result-banner bad">✘ Errou — conta como falha, mas você pode tentar de novo</div>}
+        {status === 'solved' && <div className="result-banner ok"><Icon n="check" />Resolvido</div>}
+        {status === 'wrong' && <div className="result-banner bad"><Icon n="x" />Errou. Conta como falha, mas dá para tentar de novo</div>}
         {status === 'shown' && <div className="result-banner info">Solução mostrada</div>}
         {status === 'checking' && <div className="result-banner info">Conferindo com o Stockfish…</div>}
         <div className="row">
-          {status === 'play' && <button className="btn" onClick={showHint}>💡 Dica</button>}
-          {status === 'wrong' && <button className="btn pri" onClick={retry}>↺ Tentar de novo</button>}
+          {status === 'play' && <button className="btn" onClick={showHint}><Icon n="dica" />Dica</button>}
+          {status === 'wrong' && <button className="btn pri" onClick={retry}><Icon n="retry" />Tentar de novo</button>}
           {(status === 'play' || status === 'wrong') && <button className="btn ghost" onClick={showSolution}>Ver solução</button>}
           {(status === 'solved' || status === 'shown' || status === 'wrong') && onNext && <button className="btn gold" onClick={onNext}>Próximo →</button>}
           {(status === 'solved' || status === 'shown') && (
-            <a className="btn ghost" href={`#/analise/fen/${encodeURIComponent(startFen.current)}`}>🔬 Analisar posição</a>
+            <a className="btn ghost" href={`#/analise/fen/${encodeURIComponent(startFen.current)}`}><Icon n="analise" />Analisar posição</a>
           )}
         </div>
       </div>

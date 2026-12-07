@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import StudyBoard from '../components/StudyBoard'
 import ZugCoach from '../components/Zug'
@@ -108,7 +109,7 @@ function SharePanel({ study, code }: { study: Study; code?: string }) {
   }, [url])
   return (
     <div className="card">
-      <h3>📣 Compartilhar no vídeo</h3>
+      <h3>Compartilhar no vídeo</h3>
       <div className="row" style={{ alignItems: 'flex-start' }}>
         {qr && <div className="qr"><img src={qr} alt="QR code do estudo" /></div>}
         <div className="grow col" style={{ gap: 8 }}>
@@ -151,8 +152,8 @@ function Viewer({ study, chapter = 0, shareCode }: { study: Study; chapter?: num
           {study.subtitle && <p>{study.subtitle}</p>}
         </div>
         <div className="spacer" />
-        {study.video && <a className="btn" href={study.video} target="_blank" rel="noreferrer">▶ Ver o vídeo</a>}
-        {study.own ? <a className="btn" href={'#/estudos/editar/' + study.id}>✏️ Editar</a> : <button className="btn" onClick={saveCopy}>✏️ Copiar e editar</button>}
+        {study.video && <a className="btn" href={study.video} target="_blank" rel="noreferrer"><Icon n="play" />Ver o vídeo</a>}
+        {study.own ? <a className="btn" href={'#/estudos/editar/' + study.id}><Icon n="editar" />Editar</a> : <button className="btn" onClick={saveCopy}><Icon n="editar" />Copiar e editar</button>}
       </div>
       {study.chapters.length > 1 && (
         <div className="tabs mb">
@@ -220,8 +221,8 @@ function Editor({ existing }: { existing?: StudyRef }) {
           <p>Monte o complemento do vídeo: jogue os lances, comente, desenhe setas e compartilhe.</p>
         </div>
         <div className="spacer" />
-        <button className="btn ghost" onClick={del}>{existing ? '🗑 Apagar' : 'Cancelar'}</button>
-        <button className="btn gold" onClick={save}>💾 Salvar</button>
+        <button className="btn ghost" onClick={del}>{existing ? 'Apagar' : 'Cancelar'}</button>
+        <button className="btn gold" onClick={save}><Icon n="salvar" />Salvar</button>
       </div>
       <div className="grid g3 mb">
         <div><label className="lbl">Título</label><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: O plano da Italiana (vídeo #12)" /></div>

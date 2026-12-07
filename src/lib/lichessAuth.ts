@@ -48,7 +48,7 @@ export async function handleLichessCallback() {
     setState((s) => (s.settings.lichessToken = j.access_token))
     const me = await fetch('https://lichess.org/api/account', { headers: { Authorization: 'Bearer ' + j.access_token } }).then((x) => x.json())
     if (me?.username) setState((s) => (s.profile.lichess ||= me.username))
-    toast('Lichess conectado ✔')
+    toast('Lichess conectado')
   } catch (e) {
     toast('Falha no login Lichess: ' + (e as Error).message)
   } finally {

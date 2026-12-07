@@ -43,12 +43,12 @@ function pickNext(theme: string | null, exclude?: string): P {
 export default function Tactics({ args }: { args: string[] }) {
   const mode = args[0] ?? 'trilha'
   const tabs: [string, string][] = [
-    ['trilha', '🎯 Trilha'],
-    ['corrida', '⏱️ Corrida'],
-    ['revisao', '🔁 Revisão'],
-    ['erros', '🩻 Seus erros'],
-    ['diario', '🌐 Diário Lichess'],
-    ['temas', '📊 Meus temas'],
+    ['trilha', 'Trilha'],
+    ['corrida', 'Corrida'],
+    ['revisao', 'Revisão'],
+    ['erros', 'Seus erros'],
+    ['diario', 'Diário Lichess'],
+    ['temas', 'Meus temas'],
   ]
   return (
     <div>
@@ -138,8 +138,8 @@ function Rush() {
     <div className="col">
       <div className="row">
         <span className="big-timer">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
-        <span className="tag ok" style={{ fontSize: '1rem' }}>✔ {score}</span>
-        <span className="tag bad" style={{ fontSize: '1rem' }}>{'✘'.repeat(strikes)}{'·'.repeat(3 - strikes)}</span>
+        <span className="rush-score">{score} <small>acertos</small></span>
+        <span className="lives" aria-label={`${3 - strikes} vidas`}>{[0, 1, 2].map((k) => <i key={k} className={k < 3 - strikes ? 'on' : ''} />)}</span>
       </div>
       {spec && (
         <PuzzlePlayer
@@ -261,7 +261,7 @@ function ThemeStats() {
         <ZugCoach
           expr="pensativo"
           arms="chin"
-          text={rows[0].pct < 60 ? `Seu ponto fraco é "${THEMES[rows[0].t] ?? rows[0].t}" (${rows[0].pct}%). Filtre a trilha por esse tema por alguns dias.` : 'Você está equilibrado nos temas. Suba a dificuldade com a Corrida!'}
+          text={rows[0].pct < 60 ? `Seu ponto fraco é "${THEMES[rows[0].t] ?? rows[0].t}" (${rows[0].pct}%). Filtre a trilha por esse tema por alguns dias.` : 'Você está equilibrado nos temas. Suba a dificuldade com a Corrida.'}
         />
         <div className="grid g3 mt">
           <div className="kpi"><b>{p.rating}</b><span>rating</span></div>

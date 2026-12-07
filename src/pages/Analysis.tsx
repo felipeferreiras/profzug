@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import LZ from 'lz-string'
 import Board from '../components/Board'
@@ -66,7 +67,7 @@ export default function Analysis({ args }: { args: string[] }) {
     setReviewMap(map)
     setProgress(null)
     gainXp(30, 'review')
-    toast('Revisão pronta! +30 XP')
+    toast('Revisão pronta · +30 XP')
   }
   const engine_stop = () => setEngineOn(false)
 
@@ -116,7 +117,7 @@ export default function Analysis({ args }: { args: string[] }) {
   const toTrainMistakes = () => {
     if (!review) return
     const bad = review.moves.filter((m) => (m.klass === 'capivarada' || m.klass === 'erro') && m.bestUci)
-    if (!bad.length) return toast('Nenhum erro grave nesta partida. 👏')
+    if (!bad.length) return toast('Nenhum erro grave nesta partida')
     setState((s) => {
       for (const m of bad) {
         const id = 'an-' + m.fenBefore.split(' ').slice(0, 2).join('').replace(/\//g, '')
@@ -129,7 +130,7 @@ export default function Analysis({ args }: { args: string[] }) {
   const shareLink = () => {
     const url = window.location.href.split('#')[0] + '#/analise/pgn/' + LZ.compressToEncodedURIComponent(toPgn(t.tree))
     navigator.clipboard?.writeText(url)
-    toast('Link copiado!')
+    toast('Link copiado')
   }
   const downloadPgn = () => {
     const blob = new Blob([toPgn(t.tree)], { type: 'application/x-chess-pgn' })
@@ -167,12 +168,12 @@ export default function Analysis({ args }: { args: string[] }) {
           </div>
           <div className="player"><span className="clr" style={{ background: orientation === 'w' ? '#eee' : '#333' }} />{orientation === 'w' ? white : black}</div>
           <div className="ctrl">
-            <button className="btn icon" onClick={t.first} title="Início">⏮</button>
-            <button className="btn icon" onClick={t.prev} title="Anterior">◀</button>
-            <button className="btn icon" onClick={t.next} title="Próximo">▶</button>
-            <button className="btn icon" onClick={t.last} title="Fim">⏭</button>
-            <button className="btn icon" onClick={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))} title="Virar">⇅</button>
-            <button className={'btn icon' + (engineOn ? ' pri' : '')} onClick={() => setEngineOn((v) => !v)} title="Motor">⚙ Motor</button>
+            <button className="btn icon" onClick={t.first} title="Início" aria-label="Início"><Icon n="inicio" /></button>
+            <button className="btn icon" onClick={t.prev} title="Anterior" aria-label="Anterior"><Icon n="ant" /></button>
+            <button className="btn icon" onClick={t.next} title="Próximo" aria-label="Próximo"><Icon n="prox" /></button>
+            <button className="btn icon" onClick={t.last} title="Fim" aria-label="Fim"><Icon n="fim" /></button>
+            <button className="btn icon" onClick={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))} title="Virar tabuleiro" aria-label="Virar tabuleiro"><Icon n="flip" /></button>
+            <button className={'btn icon' + (engineOn ? ' pri' : '')} onClick={() => setEngineOn((v) => !v)} title="Motor"><Icon n="motor" />Motor</button>
           </div>
           {review && <EvalGraph wp={review.wp} current={Math.max(0, mlIndex)} onSelect={(i) => t.goTo(ml[i].id)} moves={review.moves} />}
         </div>
@@ -191,9 +192,9 @@ export default function Analysis({ args }: { args: string[] }) {
                 <div className="row">
                   <input className="input" style={{ flex: 1 }} placeholder="Comentário neste lance…" value={t.node.comment} onChange={(e) => { t.node.comment = e.target.value; t.refresh() }} />
                   {curPath.length > 1 && curPath[curPath.length - 2].children[0] !== t.node && (
-                    <button className="btn sm" onClick={() => { promoteVariation(t.tree.root, t.node.id); t.refresh() }}>↑ Principal</button>
+                    <button className="btn sm" onClick={() => { promoteVariation(t.tree.root, t.node.id); t.refresh() }}><Icon n="subir" />Principal</button>
                   )}
-                  <button className="btn sm" onClick={() => { const parent = curPath[curPath.length - 2]; deleteNode(t.tree.root, t.node.id); t.goTo(parent.id) }}>🗑</button>
+                  <button className="btn sm" onClick={() => { const parent = curPath[curPath.length - 2]; deleteNode(t.tree.root, t.node.id); t.goTo(parent.id) }} title="Apagar variante" aria-label="Apagar variante"><Icon n="lixo" /></button>
                 </div>
               )}
               {progress !== null ? (
@@ -203,8 +204,8 @@ export default function Analysis({ args }: { args: string[] }) {
                 </div>
               ) : (
                 <div className="row">
-                  <button className="btn gold" onClick={runReview}>🧠 Revisar partida</button>
-                  {review && <button className="btn" onClick={toTrainMistakes}>🎯 Treinar meus erros</button>}
+                  <button className="btn gold" onClick={runReview}><Icon n="revisar" />Revisar partida</button>
+                  {review && <button className="btn" onClick={toTrainMistakes}><Icon n="alvo" />Treinar meus erros</button>}
                 </div>
               )}
               {review && (
@@ -238,7 +239,7 @@ export default function Analysis({ args }: { args: string[] }) {
               <div className="row">
                 <button className="btn pri" onClick={() => importPgn(pgnText)}>Importar</button>
                 <label className="btn">
-                  📂 Arquivo .pgn
+                  <Icon n="arquivo" />Arquivo .pgn
                   <input type="file" accept=".pgn,.txt" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) importPgn(await f.text()) }} />
                 </label>
                 <button className="btn ghost" onClick={() => { t.load(newTree()); setReview(null); setReviewMap({}) }}>Novo tabuleiro</button>
@@ -247,7 +248,7 @@ export default function Analysis({ args }: { args: string[] }) {
               <div className="row">
                 <button className="btn" onClick={() => { navigator.clipboard?.writeText(toPgn(t.tree)); toast('PGN copiado') }}>Copiar PGN</button>
                 <button className="btn" onClick={downloadPgn}>Baixar .pgn</button>
-                <button className="btn" onClick={shareLink}>🔗 Link da análise</button>
+                <button className="btn" onClick={shareLink}><Icon n="link" />Link da análise</button>
                 <button className="btn" onClick={() => { navigator.clipboard?.writeText(t.node.fen); toast('FEN copiado') }}>Copiar FEN</button>
                 <a className="btn ghost" target="_blank" rel="noreferrer" href={`https://lichess.org/analysis/${t.node.fen.replace(/ /g, '_')}`}>Abrir no Lichess ↗</a>
               </div>

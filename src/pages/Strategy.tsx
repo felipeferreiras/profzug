@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon'
 import { useMemo, useState } from 'react'
 import Board from '../components/Board'
 import ZugCoach, { type Expr } from '../components/Zug'
@@ -30,11 +31,11 @@ export default function Strategy({ args }: { args: string[] }) {
           <a key={l.id} className={'card click' + (done[l.id]?.done ? ' hl' : '')} href={'#/estrategia/' + l.id}>
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <span className="tag roxo">Lição {i + 1}</span>
-              {done[l.id]?.done && <span className="tag ok">✔ {done[l.id].score}/{l.steps.length}</span>}
+              {done[l.id]?.done && <span className="tag ok"><Icon n="check" size={14} />{done[l.id].score}/{l.steps.length}</span>}
             </div>
             <h3 style={{ marginTop: 10 }}>{l.title}</h3>
             <p className="small muted" style={{ margin: 0 }}>{l.concept.slice(0, 120)}…</p>
-            <p className="tiny muted" style={{ marginTop: 8 }}>📚 {l.book}</p>
+            <p className="meta" style={{ marginTop: 8 }}>{l.book}</p>
           </a>
         ))}
       </div>
@@ -115,7 +116,7 @@ function LessonView({ lesson }: { lesson: Lesson }) {
         <div>
           <a className="small" href="#/estrategia">← Estratégia</a>
           <h1>{lesson.title}</h1>
-          <p>📚 {lesson.book} · passo {i + 1} de {lesson.steps.length}</p>
+          <p>{lesson.book} · passo {i + 1} de {lesson.steps.length}</p>
         </div>
       </div>
       <div className="study">
@@ -131,7 +132,7 @@ function LessonView({ lesson }: { lesson: Lesson }) {
           <div className="row">
             {phase === 'intro' && <button className="btn gold" onClick={start}>Começar</button>}
             {(phase === 'right' || phase === 'ok') && <button className="btn gold" onClick={nextStep}>{i + 1 < lesson.steps.length ? 'Próximo passo →' : 'Concluir lição'}</button>}
-            {phase === 'wrong' && <button className="btn pri" onClick={retry}>↺ Tentar de novo</button>}
+            {phase === 'wrong' && <button className="btn pri" onClick={retry}><Icon n="retry" />Tentar de novo</button>}
             {phase === 'wrong' && <button className="btn" onClick={nextStep}>Pular →</button>}
           </div>
         </div>

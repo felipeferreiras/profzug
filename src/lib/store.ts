@@ -136,14 +136,14 @@ export function importBackup(json: string) {
 
 /* ───────────── níveis e XP ───────────── */
 export const LEVELS = [
-  { xp: 0, name: 'Potro', icon: '🐴' },
-  { xp: 150, name: 'Peão aplicado', icon: '♙' },
-  { xp: 500, name: 'Cavaleiro', icon: '♘' },
-  { xp: 1200, name: 'Bispo estrategista', icon: '♗' },
-  { xp: 2500, name: 'Torre de aço', icon: '♖' },
-  { xp: 5000, name: 'Dama tática', icon: '♕' },
-  { xp: 9000, name: 'Rei da Fortaleza', icon: '♔' },
-  { xp: 15000, name: 'Lenda do Zug', icon: '🏆' },
+  { xp: 0, name: 'Potro', icon: 'wN' },
+  { xp: 150, name: 'Peão aplicado', icon: 'wP' },
+  { xp: 500, name: 'Cavaleiro', icon: 'wN' },
+  { xp: 1200, name: 'Bispo estrategista', icon: 'wB' },
+  { xp: 2500, name: 'Torre de aço', icon: 'wR' },
+  { xp: 5000, name: 'Dama tática', icon: 'wQ' },
+  { xp: 9000, name: 'Rei da Fortaleza', icon: 'wK' },
+  { xp: 15000, name: 'Lenda do Zug', icon: 'wK' },
 ]
 export function levelOf(xp: number) {
   let i = 0

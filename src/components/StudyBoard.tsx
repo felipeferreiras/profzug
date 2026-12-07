@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 /** Visualizador/editor de um capítulo de estudo (árvore + comentários + desenhos + modo prática). */
 import { useEffect, useMemo, useState } from 'react'
 import Board from './Board'
@@ -48,10 +49,10 @@ export default function StudyBoard({ pgn, editable, onChange, compact }: { pgn: 
       sfxForSan(expected.san ?? '')
       setPScore((s) => ({ ok: s.ok + 1, total: s.total + 1 }))
       t.goTo(expected.id)
-      setPMsg(expected.comment ? `✔ ${expected.comment}` : '✔ Isso!')
+      setPMsg(expected.comment ? `Certo. ${expected.comment}` : 'Certo, é esse')
       const reply = expected.children[0]
       if (reply) setTimeout(() => { t.goTo(reply.id); sfxForSan(reply.san ?? '') }, 450)
-      else setPMsg('Fim da linha. Muito bem!')
+      else setPMsg('Fim da linha. Muito bem.')
     } else {
       const ch = safeChess(t.node.fen)
       const m = playUci(ch, uci)
@@ -88,18 +89,18 @@ export default function StudyBoard({ pgn, editable, onChange, compact }: { pgn: 
           />
         </div>
         <div className="ctrl">
-          <button className="btn icon" onClick={t.first}>⏮</button>
-          <button className="btn icon" onClick={t.prev}>◀</button>
-          <button className="btn icon" onClick={t.next}>▶</button>
-          <button className="btn icon" onClick={t.last}>⏭</button>
-          <button className="btn icon" onClick={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))}>⇅</button>
-          {!compact && <button className={'btn icon' + (engineOn ? ' pri' : '')} onClick={() => setEngineOn((v) => !v)}>⚙</button>}
+          <button className="btn icon" onClick={t.first} title="Início" aria-label="Início"><Icon n="inicio" /></button>
+          <button className="btn icon" onClick={t.prev} title="Anterior" aria-label="Anterior"><Icon n="ant" /></button>
+          <button className="btn icon" onClick={t.next} title="Próximo" aria-label="Próximo"><Icon n="prox" /></button>
+          <button className="btn icon" onClick={t.last} title="Fim" aria-label="Fim"><Icon n="fim" /></button>
+          <button className="btn icon" onClick={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))} title="Virar tabuleiro" aria-label="Virar tabuleiro"><Icon n="flip" /></button>
+          {!compact && <button className={'btn icon' + (engineOn ? ' pri' : '')} onClick={() => setEngineOn((v) => !v)} title="Motor" aria-label="Motor"><Icon n="motor" /></button>}
         </div>
       </div>
       <div className="panel">
         {practice ? (
           <div className="card flat">
-            <ZugCoach compact text={pMsg} expr={pMsg.startsWith('✔') || pMsg.startsWith('Fim') ? 'entusiasmado' : 'pensativo'} />
+            <ZugCoach compact text={pMsg} expr={pMsg.startsWith('Certo') || pMsg.startsWith('Fim') ? 'entusiasmado' : 'pensativo'} />
             <div className="row mt">
               <span className="tag ok">{pScore.ok}/{pScore.total} certos</span>
               <button className="btn sm" onClick={() => setPractice(false)}>Sair da prática</button>
@@ -107,7 +108,7 @@ export default function StudyBoard({ pgn, editable, onChange, compact }: { pgn: 
           </div>
         ) : (
           <div className="card flat" style={{ minHeight: 90 }}>
-            {comment ? <p style={{ margin: 0, fontWeight: 600 }}>{comment}</p> : <p className="muted small" style={{ margin: 0 }}>{t.node.san ? 'Sem comentário neste lance.' : 'Use ▶ ou as setas do teclado para avançar.'}</p>}
+            {comment ? <p style={{ margin: 0, fontWeight: 600 }}>{comment}</p> : <p className="muted small" style={{ margin: 0 }}>{t.node.san ? 'Sem comentário neste lance.' : 'Use os botões ou as setas do teclado para avançar'}</p>}
             {editable && (
               <textarea className="input mt" style={{ minHeight: 70, fontFamily: 'inherit' }} placeholder="Escreva o comentário deste lance…" value={t.node === t.tree.root ? t.tree.root.comment : t.node.comment} onChange={(e) => { t.node.comment = e.target.value; changed() }} />
             )}
@@ -115,7 +116,7 @@ export default function StudyBoard({ pgn, editable, onChange, compact }: { pgn: 
         )}
         <MoveTree root={t.tree.root} currentId={t.node.id} onSelect={t.goTo} showComments={!compact} />
         {!compact && engineOn && <EnginePanel fen={t.node.fen} res={live} />}
-        {!compact && ml.length > 2 && !practice && <button className="btn pri" onClick={startPractice}>🎯 Praticar esta linha ({myColor === 'w' ? 'brancas' : 'pretas'})</button>}
+        {!compact && ml.length > 2 && !practice && <button className="btn pri" onClick={startPractice}><Icon n="alvo" />Praticar esta linha ({myColor === 'w' ? 'brancas' : 'pretas'})</button>}
         {editable && <div className="tiny muted">Dica: botão direito arrasta setas (Shift = vermelho, Alt = azul, Ctrl = amarelo) e clica para círculos. Jogue lances diferentes para criar variantes.</div>}
       </div>
     </div>

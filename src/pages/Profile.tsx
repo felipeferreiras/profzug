@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon'
 import { useState } from 'react'
 import ZugCoach from '../components/Zug'
 import { Radar, LineChart, WdlBar, Bars } from '../components/Charts'
@@ -9,7 +10,7 @@ import { sansToTree, toPgn } from '../lib/pgn'
 import { safeChess, sanPt, uciLineToSan } from '../lib/chessutil'
 import { go, toast } from '../lib/router'
 
-const scoreColor = (v: number) => (v >= 55 ? '#81b64c' : v >= 45 ? '#f7c045' : '#ca3431')
+const scoreColor = (v: number) => (v >= 55 ? '#5fbf7f' : v >= 45 ? '#e0b04a' : '#e5484d')
 
 export default function Profile() {
   const prof = useStore((s) => s.profile)
@@ -44,7 +45,7 @@ export default function Profile() {
               const st = (r.stats as Record<string, { last?: { rating: number }; best?: { rating: number } }>)[k]
               if (st?.last) ratings.push({ site: 'chesscom', tc: k.replace('chess_', ''), rating: st.last.rating, best: st.best?.rating })
             }
-            push(`Chess.com: ${r.games.length} partidas ✔`)
+            push(`Chess.com: ${r.games.length} partidas`)
           } catch (e) {
             push(`Chess.com: falhou (${(e as Error).message}). Dica: se o navegador bloqueou (CORS), configure um proxy em Configurações.`)
           }
@@ -55,7 +56,7 @@ export default function Profile() {
             games.push(...r.games)
             const perfs = (r.profile.perfs ?? {}) as Record<string, { rating: number; games: number; prov?: boolean }>
             for (const k of ['bullet', 'blitz', 'rapid', 'classical', 'puzzle']) if (perfs[k]?.games) ratings.push({ site: 'lichess', tc: k, rating: perfs[k].rating })
-            push(`Lichess: ${r.games.length} partidas ✔`)
+            push(`Lichess: ${r.games.length} partidas`)
           } catch (e) {
             push(`Lichess: falhou (${(e as Error).message}).`)
           }
@@ -68,7 +69,7 @@ export default function Profile() {
         s.profile = { chesscom: demo ? s.profile.chesscom : cc, lichess: demo ? s.profile.lichess : li, report: rep, scannedAt: Date.now() }
       })
       gainXp(40)
-      toast('Raio-X pronto! +40 XP')
+      toast('Raio-X pronto · +40 XP')
     } catch (e) {
       setErr((e as Error).message)
     } finally {
@@ -148,7 +149,7 @@ export default function Profile() {
     })
     setDeepProg(null)
     gainXp(60, 'review')
-    toast(`Raio-X profundo pronto: ${own.length} erros viraram puzzles!`)
+    toast(`Raio-X profundo pronto: ${own.length} erros viraram puzzles`)
   }
 
   const openGame = (g: NGame) => {
@@ -181,7 +182,7 @@ export default function Profile() {
             </div>
           </div>
           <div className="row mt">
-            <button className="btn gold" disabled={busy} onClick={() => run(false)}>{busy ? 'Analisando…' : '🩻 Gerar Raio-X'}</button>
+            <button className="btn gold" disabled={busy} onClick={() => run(false)}>{busy ? 'Analisando…' : 'Gerar Raio-X'}</button>
             <button className="btn ghost" disabled={busy} onClick={() => run(true)}>Ver perfil de demonstração</button>
           </div>
           {err && <div className="notice err mt">{err}</div>}
@@ -217,8 +218,8 @@ export default function Profile() {
             </div>
             <div className="card">
               <h3>Diagnóstico do Zug</h3>
-              {report.strengths.map((s) => <p key={s} className="small">💪 {s}</p>)}
-              {report.weaknesses.map((s) => <p key={s} className="small">⚠️ {s}</p>)}
+              {report.strengths.map((s) => <p key={s} className="small li-ic"><Icon n="forte" className="ok" />{s}</p>)}
+              {report.weaknesses.map((s) => <p key={s} className="small li-ic"><Icon n="alerta" className="warn" />{s}</p>)}
               <h3 className="mt">Plano de treino</h3>
               <div className="col" style={{ gap: 8 }}>
                 {report.plan.map((p) => (
@@ -237,7 +238,7 @@ export default function Profile() {
           <div className="card hl">
             <div className="row">
               <div className="grow">
-                <h3>🔬 Raio-X profundo (Stockfish)</h3>
+                <h3>Raio-X profundo com Stockfish</h3>
                 <p className="small muted" style={{ margin: 0 }}>Analiso suas partidas recentes lance a lance: precisão por fase, capivaradas por partida, conversão de vantagens — e cada erro grave vira um puzzle em “Táticas → Seus erros”. Roda no seu computador.</p>
               </div>
               {deepProg ? (
@@ -288,10 +289,10 @@ export default function Profile() {
                   {report.openings.slice(0, 14).map((o) => (
                     <tr key={o.color + o.family}>
                       <td><b>{o.family}</b></td>
-                      <td>{o.color === 'w' ? '⚪' : '⚫'}</td>
+                      <td><span className={'side-dot ' + o.color} title={o.color === 'w' ? 'Brancas' : 'Pretas'} /></td>
                       <td>{o.games}</td>
                       <td style={{ minWidth: 120 }}><WdlBar w={o.w} d={o.d} l={o.l} /></td>
-                      <td style={{ color: scoreColor(o.score), fontWeight: 800 }}>{o.score}%</td>
+                      <td style={{ color: scoreColor(o.score), fontWeight: 500 }}>{o.score}%</td>
                       <td>{o.avgOpp}</td>
                       <td><a className="small" href="#/estudos">estudar</a></td>
                     </tr>
@@ -324,7 +325,7 @@ export default function Profile() {
                 <div className="kpi"><b>{report.timeTrouble.avgFirst10}s</b><span>por lance (10 primeiros)</span></div>
                 <div className="kpi"><b>{report.timeTrouble.avgLater}s</b><span>por lance (depois)</span></div>
               </div>
-              <p className="small muted mt">{report.timeTrouble.avgFirst10 > report.timeTrouble.avgLater ? 'Você gasta muito tempo na abertura — teoria que você já devia saber de cor. Treine o repertório!' : 'Bom: você joga a abertura rápido e guarda tempo para o meio-jogo.'}</p>
+              <p className="small muted mt">{report.timeTrouble.avgFirst10 > report.timeTrouble.avgLater ? 'Você gasta muito tempo na abertura — teoria que você já devia saber de cor. Treine o repertório.' : 'Bom: você joga a abertura rápido e guarda tempo para o meio-jogo.'}</p>
             </div>
             <div className="card">
               <h3>Cabeça (tilt)</h3>
@@ -367,11 +368,11 @@ export default function Profile() {
                     <tr key={g.site + g.id}>
                       <td className="small">{new Date(g.date).toLocaleDateString('pt-BR')}</td>
                       <td className="small">{TC_PT[g.timeClass]}</td>
-                      <td>{g.color === 'w' ? '⚪' : '⚫'} {g.opp} <span className="muted small">({g.oppRating})</span></td>
+                      <td><span className={'side-dot ' + g.color} title={g.color === 'w' ? 'Brancas' : 'Pretas'} /> {g.opp} <span className="muted small">({g.oppRating})</span></td>
                       <td><span className={'tag ' + (g.result === 'win' ? 'ok' : g.result === 'loss' ? 'bad' : '')}>{g.result === 'win' ? 'Vitória' : g.result === 'loss' ? 'Derrota' : 'Empate'}</span> <span className="tiny muted">{TERM_PT[g.term]}</span></td>
                       <td className="small">{g.family}</td>
                       <td className="small">{Math.ceil(g.moves.length / 2)}</td>
-                      <td><button className="btn sm" onClick={() => openGame(g)}>🔬 Analisar</button></td>
+                      <td><button className="btn sm" onClick={() => openGame(g)}>Analisar</button></td>
                     </tr>
                   ))}
                 </tbody>

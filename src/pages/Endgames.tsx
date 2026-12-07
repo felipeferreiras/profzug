@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon'
 import { useEffect, useRef, useState } from 'react'
 import Board from '../components/Board'
 import ZugCoach, { type Expr } from '../components/Zug'
@@ -32,12 +33,12 @@ export default function Endgames({ args }: { args: string[] }) {
               {LIST.filter((e) => e.cat === c).map((e) => (
                 <a key={e.id} className={'card click' + (done[e.id]?.done ? ' hl' : '')} href={'#/finais/' + e.id}>
                   <div className="row" style={{ justifyContent: 'space-between' }}>
-                    <span className="tag">{'★'.repeat(e.level)}{'☆'.repeat(3 - e.level)}</span>
-                    {done[e.id]?.done && <span className="tag ok">✔ dominado</span>}
+                    <span className="meta">nível {e.level} de 3</span>
+                    {done[e.id]?.done && <span className="tag ok"><Icon n="check" size={14} />dominado</span>}
                   </div>
                   <h3 className="mt" style={{ marginTop: 10 }}>{e.title}</h3>
                   <p className="small muted" style={{ margin: 0 }}>{GOAL_TXT[e.goal]} · jogando de {e.side === 'w' ? 'brancas' : 'pretas'}</p>
-                  <p className="tiny muted" style={{ marginTop: 6 }}>📚 {e.book}</p>
+                  <p className="meta" style={{ marginTop: 8 }}>{e.book}</p>
                 </a>
               ))}
             </div>
@@ -176,16 +177,16 @@ function Trainer({ eg }: { eg: EG }) {
         <div className="board-col">
           <Board fen={fen} orientation={eg.side} onMove={state === 'play' ? onMove : undefined} movable={eg.side} lastMove={last} />
           <div className="ctrl">
-            <button className="btn" onClick={takeback} disabled={state === 'thinking'}>↶ Voltar lance</button>
-            <button className="btn" onClick={reset}>↺ Recomeçar</button>
-            <a className="btn ghost" href={`#/analise/fen/${encodeURIComponent(fen)}`}>🔬 Analisar</a>
+            <button className="btn" onClick={takeback} disabled={state === 'thinking'}><Icon n="undo" />Voltar lance</button>
+            <button className="btn" onClick={reset}><Icon n="retry" />Recomeçar</button>
+            <a className="btn ghost" href={`#/analise/fen/${encodeURIComponent(fen)}`}><Icon n="analise" />Analisar</a>
           </div>
         </div>
         <div className="panel">
           <ZugCoach text={msg.t} expr={msg.e} arms={state === 'won' ? 'point' : 'crossed'} />
           {state === 'thinking' && <div className="result-banner info">Stockfish pensando…</div>}
-          {state === 'won' && <div className="result-banner ok">✔ Final dominado! {userMoves.current} lances.</div>}
-          {state === 'lost' && <div className="result-banner bad">✘ Ainda não. Use “Voltar lance” ou recomece.</div>}
+          {state === 'won' && <div className="result-banner ok"><Icon n="check" />Final dominado em {userMoves.current} lances</div>}
+          {state === 'lost' && <div className="result-banner bad"><Icon n="x" />Ainda não. Use “Voltar lance” ou recomece</div>}
           <div className="card flat">
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <h3 style={{ margin: 0 }}>Ideias-chave</h3>
@@ -196,7 +197,7 @@ function Trainer({ eg }: { eg: EG }) {
             ) : (
               <p className="small muted" style={{ marginTop: 8 }}>Tente primeiro sem ajuda. Se travar, abra as ideias.</p>
             )}
-            <p className="tiny muted">📚 {eg.book}</p>
+            <p className="meta">{eg.book}</p>
           </div>
           <div className="small muted">Lances jogados: {userMoves.current}</div>
         </div>

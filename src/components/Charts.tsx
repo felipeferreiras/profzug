@@ -11,19 +11,19 @@ export function Radar({ data, size = 300 }: { data: Record<string, number>; size
   return (
     <svg className="radar" viewBox={`0 0 ${size} ${size}`} width="100%" style={{ maxWidth: size }}>
       {[25, 50, 75, 100].map((r) => (
-        <polygon key={r} points={keys.map((_, i) => pt(i, r).join(',')).join(' ')} fill="none" stroke="#2b4d44" />
+        <polygon key={r} points={keys.map((_, i) => pt(i, r).join(',')).join(' ')} fill="none" stroke="rgba(236,232,223,.1)" />
       ))}
       {keys.map((_, i) => {
         const [x, y] = pt(i, 100)
-        return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="#2b4d44" />
+        return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="rgba(236,232,223,.1)" />
       })}
-      <polygon points={poly} fill="rgba(122,75,194,.35)" stroke="#BD995B" strokeWidth={2} />
+      <polygon points={poly} fill="rgba(189,153,91,.18)" stroke="#d4b37a" strokeWidth={1.5} />
       {keys.map((k, i) => {
         const [x, y] = pt(i, 100)
         const [px, py] = pt(i, data[k])
         return (
           <g key={k}>
-            <circle cx={px} cy={py} r={4} fill="#BD995B" />
+            <circle cx={px} cy={py} r={4} fill="#d4b37a" />
             <text x={x} y={y} dy={y < c ? -8 : 16} textAnchor={Math.abs(x - c) < 5 ? 'middle' : x < c ? 'end' : 'start'}>
               {k} {data[k]}
             </text>
@@ -46,12 +46,12 @@ export function LineChart({ series, height = 140 }: { series: { name: string; pt
     <svg viewBox={`0 0 ${W} ${height}`} className="spark" style={{ height }}>
       {[r0, (r0 + r1) / 2, r1].map((r) => (
         <g key={r}>
-          <line x1={40} x2={W} y1={y(r)} y2={y(r)} stroke="#2b4d44" strokeDasharray="3 4" />
-          <text x={0} y={y(r) + 4} fill="#a6b3ad" fontSize={11}>{Math.round(r)}</text>
+          <line x1={40} x2={W} y1={y(r)} y2={y(r)} stroke="rgba(236,232,223,.1)" strokeDasharray="3 4" />
+          <text x={0} y={y(r) + 4} fill="#868d88" fontSize={11} fontFamily="IBM Plex Mono, monospace">{Math.round(r)}</text>
         </g>
       ))}
       {series.map((s) => (
-        <polyline key={s.name} fill="none" stroke={s.color} strokeWidth={2.2} points={s.pts.map((p) => `${x(p.t)},${y(p.r)}`).join(' ')} />
+        <polyline key={s.name} fill="none" stroke={s.color} strokeWidth={1.75} strokeLinejoin="round" points={s.pts.map((p) => `${x(p.t)},${y(p.r)}`).join(' ')} />
       ))}
     </svg>
   )
@@ -61,7 +61,7 @@ export function WdlBar({ w, d, l }: { w: number; d: number; l: number }) {
   const n = w + d + l || 1
   return (
     <div className="pill-bar" title={`${w}V ${d}E ${l}D`}>
-      <i style={{ width: `${(w / n) * 100}%`, background: '#81b64c' }} />
+      <i style={{ width: `${(w / n) * 100}%`, background: '#5fbf7f' }} />
       <i style={{ width: `${(d / n) * 100}%`, background: '#9a9a9a' }} />
       <i style={{ width: `${(l / n) * 100}%`, background: '#ca3431' }} />
     </div>
@@ -74,7 +74,7 @@ export function Bars({ rows, max = 100, unit = '%', color }: { rows: { label: st
       {rows.map((r) => (
         <div className="b" key={r.label}>
           <span title={r.label} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.label}</span>
-          <div className="track"><i style={{ width: `${Math.min(100, (r.value / max) * 100)}%`, background: color ? color(r.value) : 'linear-gradient(90deg,#7a4bc2,#BD995B)' }} /></div>
+          <div className="track"><i style={{ width: `${Math.min(100, (r.value / max) * 100)}%`, background: color ? color(r.value) : 'var(--sec)' }} /></div>
           <span className="small">{r.value}{unit}{r.sub ? <span className="muted"> {r.sub}</span> : null}</span>
         </div>
       ))}

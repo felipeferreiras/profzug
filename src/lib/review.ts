@@ -12,13 +12,13 @@ export const KLASS_INFO: Record<Klass, { label: string; sym: string; color: stri
   brilhante: { label: 'Brilhante', sym: '!!', color: '#1bb3b3', zug: ['Isso foi de cinema!', 'Sacrifício de quem leu os clássicos.'] },
   otimo: { label: 'Ótimo', sym: '!', color: '#5c8bb0', zug: ['Único lance bom — e você achou.'] },
   melhor: { label: 'Melhor', sym: '★', color: '#81b64c', zug: ['O motor concorda com você.'] },
-  excelente: { label: 'Excelente', sym: '👍', color: '#81b64c', zug: ['Quase perfeito.'] },
-  bom: { label: 'Bom', sym: '✓', color: '#95b776', zug: ['Lance sólido.'] },
-  livro: { label: 'Teoria', sym: '📖', color: '#a88865', zug: ['Teoria de abertura.'] },
+  excelente: { label: 'Excelente', sym: '✓', color: '#81b64c', zug: ['Quase perfeito.'] },
+  bom: { label: 'Bom', sym: '·', color: '#95b776', zug: ['Lance sólido.'] },
+  livro: { label: 'Teoria', sym: 'T', color: '#a88865', zug: ['Teoria de abertura.'] },
   imprecisao: { label: 'Imprecisão', sym: '?!', color: '#f7c045', zug: ['Hmm… tinha coisa melhor.', 'Não é grave, mas eu reparei.'] },
   erro: { label: 'Erro', sym: '?', color: '#e58f2a', zug: ['Isso doeu. Veja a linha do motor.', 'Eu só estou comentando…'] },
   capivarada: { label: 'Capivarada', sym: '??', color: '#ca3431', zug: ['CAPIVARADA! Nem eu, que sou cavalo, faria isso.', 'Relincho de tristeza.'] },
-  perdido: { label: 'Chance perdida', sym: '✗', color: '#d46b8a', zug: ['O adversário errou e você não puniu.'] },
+  perdido: { label: 'Chance perdida', sym: '×', color: '#d46b8a', zug: ['O adversário errou e você não puniu.'] },
 }
 
 export interface MoveReview {

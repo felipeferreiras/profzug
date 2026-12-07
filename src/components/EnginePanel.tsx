@@ -30,7 +30,7 @@ export default function EnginePanel({ fen, res, onPlay }: { fen: string; res: An
   return (
     <div className="card flat" style={{ padding: 12 }}>
       <div className="row small" style={{ justifyContent: 'space-between' }}>
-        <b>♞ Stockfish 18</b>
+        <b>Stockfish 18</b>
         <span className="muted">{res ? `profundidade ${res.depth}` : 'pensando…'}</span>
       </div>
       <div className="col" style={{ gap: 6, marginTop: 8 }}>
