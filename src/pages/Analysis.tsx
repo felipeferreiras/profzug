@@ -12,6 +12,7 @@ import { useTree } from '../lib/useTree'
 import { parsePgn, newTree, toPgn, mainline, splitPgn, deleteNode, promoteVariation, findPath, type GameTree, type Shape } from '../lib/pgn'
 import { START_FEN, sanPt, uciLineToSan, formatLine, type Color } from '../lib/chessutil'
 import { reviewGame, KLASS_INFO, type GameReview, type Klass } from '../lib/review'
+import { explainMove, MOTIF_LABEL } from '../lib/explain'
 import { gainXp, setState } from '../lib/store'
 import { toast } from '../lib/router'
 import { fmtEval } from '../lib/engine'
@@ -52,7 +53,7 @@ export default function Analysis({ args }: { args: string[] }) {
     t.refresh()
   }
   const playUciMove = (u: string) => t.play(u.slice(0, 2), u.slice(2, 4), u[4])
-  const autoShapes: Shape[] = engineOn && best?.pv[0] ? [{ orig: best.pv[0].slice(0, 2), dest: best.pv[0].slice(2, 4), brush: 'B' }] : []
+  const engineShapes: Shape[] = engineOn && best?.pv[0] ? [{ orig: best.pv[0].slice(0, 2), dest: best.pv[0].slice(2, 4), brush: 'B' }] : []
 
   const runReview = async () => {
     const ml = mainline(t.tree.root)
@@ -77,6 +78,10 @@ export default function Analysis({ args }: { args: string[] }) {
   const white = t.tree.headers.White || 'Brancas'
   const black = t.tree.headers.Black || 'Pretas'
 
+  const bad = !!mr && ['imprecisao', 'erro', 'capivarada', 'perdido'].includes(mr.klass)
+  const expl = useMemo(() => (mr && bad ? explainMove(mr) : null), [mr, bad])
+  const autoShapes: Shape[] = expl ? expl.shapes : engineShapes
+
   const coach = (): { text: React.ReactNode; tone: Tone } => {
     if (!mr) return { text: review ? 'Navegue pelos lances para ver o comentário de cada um.' : 'Cole um PGN em "Importar" ou jogue no tabuleiro. Depois clique em "Revisar partida" para classificar cada lance.', tone: 'neutro' }
     const k = KLASS_INFO[mr.klass]
@@ -87,13 +92,20 @@ export default function Analysis({ args }: { args: string[] }) {
         <span>
           <b style={{ color: k.color }}>{sanPt(mr.san)} — {k.label} {k.sym}</b>
           <br />
-          {phrase}
-          {['imprecisao', 'erro', 'capivarada', 'perdido'].includes(mr.klass) && bestSan.length > 0 && (
+          {!expl && phrase}
+          {expl ? (
+            <span className="explain">
+              <span className="motif">{MOTIF_LABEL[expl.motif]}</span>
+              {expl.why.map((w, i) => <span key={i} className="explain-line">{w}</span>)}
+              {expl.better && <span className="explain-line better">{expl.better}</span>}
+              <span className="explain-key small muted">No tabuleiro: seta vermelha é a resposta do adversário, seta verde é o lance melhor na posição anterior.</span>
+            </span>
+          ) : bad && bestSan.length > 0 ? (
             <>
               <br />
               Melhor era <b>{formatLine(mr.fenBefore, bestSan)}</b> ({fmtEval(mr.evalBefore)}).
             </>
-          )}
+          ) : null}
         </span>
       ),
       tone: mr.klass === 'capivarada' ? 'atencao' : mr.klass === 'erro' || mr.klass === 'perdido' ? 'atencao' : mr.klass === 'brilhante' || mr.klass === 'otimo' ? 'certo' : 'neutro',
