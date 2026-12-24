@@ -25,6 +25,8 @@ export interface GNode {
 export interface GameTree {
   headers: Record<string, string>
   root: GNode
+  /** O texto passou dos limites e a partida foi cortada. */
+  truncated?: boolean
 }
 
 let seq = 0
@@ -104,7 +106,7 @@ export function cloneTree(t: GameTree): GameTree {
 function parseCommentBody(raw: string): { text: string; shapes: Shape[]; clock?: number } {
   const shapes: Shape[] = []
   let clock: number | undefined
-  let text = raw.replace(/\[%(cal|csl)\s+([^\]]*)\]/g, (_, kind: string, body: string) => {
+  let text = raw.replace(/\[%(cal|csl)\s([^\][]*)\]/g, (_, kind: string, body: string) => {
     for (const tok of body.split(',').map((s) => s.trim()).filter(Boolean)) {
       const brush = (tok[0] as Shape['brush']) || 'G'
       if (kind === 'cal' && tok.length >= 5) shapes.push({ brush, orig: tok.slice(1, 3), dest: tok.slice(3, 5) })
@@ -117,7 +119,7 @@ function parseCommentBody(raw: string): { text: string; shapes: Shape[]; clock?:
     clock = p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : p[0]
     return ''
   })
-  text = text.replace(/\[%[^\]]*\]/g, '').replace(/\s+/g, ' ').trim()
+  text = text.replace(/\[%[^\][]*\]/g, '').replace(/\s+/g, ' ').trim()
   return { text, shapes, clock }
 }
 
@@ -144,17 +146,30 @@ export function splitPgn(text: string): string[] {
   return games
 }
 
+/**
+ * Limites por partida: PGN também chega por link, e um texto malicioso travaria a aba.
+ * As expressões abaixo evitam padrões que releem o texto inteiro a cada caractere.
+ */
+export const MAX_MOVES = 5000
+const MAX_DEPTH = 1000 // meios-lances numa linha só
+const MAX_NEST = 100
+const MAX_NAGS = 8
+const MAX_SHAPES = 100
+
 export function parsePgn(pgn: string): GameTree {
   const headers: Record<string, string> = {}
-  const body = pgn.replace(/\r/g, '').replace(/^\s*\[(\w+)\s+"((?:[^"\\]|\\.)*)"\]\s*$/gm, (_, k: string, v: string) => {
+  const body = pgn.replace(/\r/g, '').replace(/^[ \t]*\[(\w{1,60})[ \t]+"((?:[^"\\\n]|\\.)*)"\][ \t]*$/gm, (_, k: string, v: string) => {
     headers[k] = v.replace(/\\"/g, '"')
     return ''
   })
   const startFen = headers.FEN || START_FEN
   const root = newRoot(startFen)
   // tokens
-  const re = /\{([^}]*)\}|;([^\n]*)|(\()|(\))|\$(\d+)|(\d+\.(?:\.\.)?)|(1-0|0-1|1\/2-1\/2|\*)|([^\s(){};]+)/g
+  const re = /\{([^}]*)\}?|;([^\n]*)|(\()|(\))|\$(\d+)|(\d+\.(?:\.\.)?)|(1-0|0-1|1\/2-1\/2|\*)|([^\s(){};]+)/g
   const stack: { parent: GNode; last: GNode }[] = []
+  const parentOf = new Map<GNode, GNode>()
+  let tries = 0
+  let truncated = false
   let parent: GNode = root // nó a partir do qual o próximo lance é jogado
   let last: GNode = root // último nó criado (para comentários/NAGs)
   let m: RegExpExecArray | null
@@ -162,13 +177,16 @@ export function parsePgn(pgn: string): GameTree {
     if (m[1] !== undefined || m[2] !== undefined) {
       const c = parseCommentBody(m[1] ?? m[2])
       if (c.text) last.comment = last.comment ? last.comment + ' ' + c.text : c.text
-      if (c.shapes.length) last.shapes.push(...c.shapes)
+      for (const s of c.shapes) if (last.shapes.length < MAX_SHAPES) last.shapes.push(s)
       if (c.clock !== undefined) last.clock = c.clock
     } else if (m[3]) {
       // variante: alternativa ao último lance → parte do pai do último
+      if (stack.length >= MAX_NEST) {
+        truncated = true
+        break
+      }
       stack.push({ parent, last })
-      const path = findPath(root, last.id)
-      parent = path && path.length >= 2 ? path[path.length - 2] : root
+      parent = parentOf.get(last) ?? root
       last = parent
     } else if (m[4]) {
       const s = stack.pop()
@@ -177,7 +195,7 @@ export function parsePgn(pgn: string): GameTree {
         last = s.last
       }
     } else if (m[5]) {
-      last.nags.push(Number(m[5]))
+      if (last.nags.length < MAX_NAGS) last.nags.push(Number(m[5]))
     } else if (m[6] || m[7]) {
       // número de lance / resultado: ignora
     } else if (m[8]) {
@@ -185,15 +203,21 @@ export function parsePgn(pgn: string): GameTree {
       const nag = tok.match(/(!!|\?\?|!\?|\?!|!|\?)$/)
       if (nag) tok = tok.slice(0, -nag[1].length)
       tok = tok.replace(/^0-0-0/, 'O-O-O').replace(/^0-0/, 'O-O').replace(/[+#]$/, '')
-      if (!tok) continue
+      if (!tok || tok.length > 12) continue
+      // conta também os ilegais: testar cada um custa o mesmo
+      if (++tries > MAX_MOVES || parent.ply - root.ply >= MAX_DEPTH) {
+        truncated = true
+        break
+      }
       const node = addMove(parent, tok)
       if (!node) continue // token desconhecido/ilegal: ignora
-      if (nag) node.nags.push(NAG_SYM[nag[1]])
+      parentOf.set(node, parent)
+      if (nag && node.nags.length < MAX_NAGS) node.nags.push(NAG_SYM[nag[1]])
       parent = node
       last = node
     }
   }
-  return { headers, root }
+  return truncated ? { headers, root, truncated } : { headers, root }
 }
 
 /* ───────────── exportação ───────────── */

@@ -39,7 +39,7 @@ export function turnOf(fen: string): Color {
 
 export function safeChess(fen?: string): Chess {
   try {
-    return new Chess(fen)
+    return new Chess(fen && fen.length > 120 ? undefined : fen)
   } catch {
     return new Chess()
   }

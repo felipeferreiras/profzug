@@ -5,6 +5,7 @@
  * responde sem cabeçalho CORS e aplica limite de taxa (HTTP 429).
  */
 import { getState } from './store'
+import { viaProxy } from './proxy'
 import { openingPt } from '../data/openings'
 
 export type Site = 'chesscom' | 'lichess'
@@ -43,8 +44,7 @@ export interface FetchProgress {
 }
 
 function proxied(url: string) {
-  const p = getState().settings.proxy
-  return p ? p.replace(/\/$/, '') + '/?url=' + encodeURIComponent(url) : url
+  return viaProxy(url, getState().settings.proxy)
 }
 
 async function getJson(url: string, tries = 3): Promise<unknown> {

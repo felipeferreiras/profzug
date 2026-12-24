@@ -4,7 +4,7 @@ import StudyBoard from '../components/StudyBoard'
 import Coach from '../components/Coach'
 import { STUDIES, type StudySeed } from '../data/studies'
 import { useStore, setState, gainXp, type StudyRef } from '../lib/store'
-import { encodeStudy, decodeStudy, baseUrl, qrDataUrl, type SharedStudy } from '../lib/share'
+import { encodeStudy, decodeStudy, fitsLink, baseUrl, qrDataUrl, type SharedStudy } from '../lib/share'
 import { splitPgn, parsePgn } from '../lib/pgn'
 import { fetchLichessStudy } from '../lib/lichessAuth'
 import { go, toast } from '../lib/router'
@@ -32,7 +32,7 @@ export default function Studies({ args }: { args: string[] }) {
     const s = decodeStudy(args[1])
     return s ? <Viewer study={fromShared(s, 'x')} shareCode={args[1]} /> : (
       <div className="col" style={{ maxWidth: 560 }}>
-        <div className="notice err">Este link de estudo está incompleto ou foi cortado. Peça o link de novo a quem divulgou.</div>
+        <div className="notice err">Este link de estudo está incompleto, foi cortado ou é grande demais. Peça o link de novo a quem divulgou.</div>
         <div className="row"><a className="btn gold" href="#/estudos">Ver os estudos</a><a className="btn" href="#/inicio">Ir para o início</a></div>
       </div>
     )
@@ -106,10 +106,9 @@ function SharePanel({ study, code }: { study: Study; code?: string }) {
   // Quem chegou por um canal repassa o link com o mesmo canal; quem não chegou começa sem canal.
   const [canal, setCanal] = useState(lastChannel()?.id ?? '')
   const isSeed = STUDIES.some((s) => s.id === study.id)
-  const url = useMemo(() => {
-    const z = code ?? encodeStudy({ t: study.title, v: study.video, c: study.chapters.map((c) => ({ t: c.title, p: c.pgn })) })
-    return channelLink(canal || undefined, isSeed ? '#/estudos/' + study.id : '#/estudo/x/' + z)
-  }, [study, code, canal, isSeed])
+  const z = useMemo(() => code ?? encodeStudy({ t: study.title, v: study.video, c: study.chapters.map((c) => ({ t: c.title, p: c.pgn })) }), [study, code])
+  const tooBig = !isSeed && !fitsLink(z)
+  const url = channelLink(canal || undefined, isSeed ? '#/estudos/' + study.id : '#/estudo/x/' + z)
   const embed = useMemo(() => {
     const z = encodeStudy({ t: study.title, c: study.chapters.slice(0, 1).map((c) => ({ t: c.title, p: c.pgn })) })
     const tail = [canal, isSeed ? study.id : ''].join('/').replace(/\/+$/, '')
@@ -121,6 +120,12 @@ function SharePanel({ study, code }: { study: Study; code?: string }) {
   return (
     <details className="card share">
       <summary><Icon n="compartilhar" />Compartilhar este estudo</summary>
+      {tooBig ? (
+        <div className="notice mt">
+          <p style={{ marginTop: 0 }}>Este estudo é grande demais para caber num link. Divida em estudos menores ou envie o PGN.</p>
+          <button className="btn sm" onClick={() => { navigator.clipboard?.writeText(study.chapters.map((c) => c.pgn).join('\n\n')); toast('PGN copiado (cole no Lichess → Estudo → Importar)') }}>Copiar PGN</button>
+        </div>
+      ) : (<>
       <div className="row mt" style={{ alignItems: 'flex-start' }}>
         {qr && <div className="qr"><img src={qr} alt="QR code do estudo" /></div>}
         <div className="grow col" style={{ gap: 8 }}>
@@ -139,6 +144,7 @@ function SharePanel({ study, code }: { study: Study; code?: string }) {
           <p className="tiny muted" style={{ margin: 0 }}>Estudos próprios vão inteiros dentro do link (comprimidos) — funcionam sem servidor. Quem divulga escolhe o canal para saber de qual perfil cada aluno veio. No produto final, o link fica curto e com estatísticas de acesso por vídeo.</p>
         </div>
       </div>
+      </>)}
     </details>
   )
 }

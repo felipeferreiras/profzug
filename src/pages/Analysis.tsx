@@ -1,6 +1,6 @@
 import { Icon } from '../components/Icon'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import LZ from 'lz-string'
+import { pack, unpack, fitsLink } from '../lib/share'
 import Board from '../components/Board'
 import EvalBar from '../components/EvalBar'
 import EvalGraph from '../components/EvalGraph'
@@ -20,7 +20,7 @@ import { fmtEval } from '../lib/engine'
 function initialTree(args: string[]): GameTree {
   try {
     if (args[0] === 'fen' && args[1]) return newTree(decodeURIComponent(args[1]))
-    if (args[0] === 'pgn' && args[1]) return parsePgn(LZ.decompressFromEncodedURIComponent(args[1]) || '')
+    if (args[0] === 'pgn' && args[1]) return parsePgn(unpack(args[1]) || '')
     if (args[0] === 'sessao') {
       const p = sessionStorage.getItem('fx-analise')
       if (p) return parsePgn(p)
@@ -125,7 +125,7 @@ export default function Analysis({ args }: { args: string[] }) {
     setReview(null)
     setReviewMap({})
     setTab('lances')
-    toast(games.length > 1 ? `Importei a 1ª de ${games.length} partidas.` : 'Partida importada.')
+    toast(tree.truncated ? 'Partida muito longa: importei só o começo.' : games.length > 1 ? `Importei a 1ª de ${games.length} partidas.` : 'Partida importada.')
   }
   const toTrainMistakes = () => {
     if (!review) return
@@ -141,7 +141,9 @@ export default function Analysis({ args }: { args: string[] }) {
     toast(`${bad.length} posição(ões) enviadas para "Seus erros".`)
   }
   const shareLink = () => {
-    const url = window.location.href.split('#')[0] + '#/analise/pgn/' + LZ.compressToEncodedURIComponent(toPgn(t.tree))
+    const z = pack(toPgn(t.tree))
+    if (!fitsLink(z)) return toast('Esta análise é grande demais para um link. Baixe o PGN e envie o arquivo.')
+    const url = window.location.href.split('#')[0] + '#/analise/pgn/' + z
     navigator.clipboard?.writeText(url)
     toast('Link copiado')
   }

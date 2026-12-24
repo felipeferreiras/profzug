@@ -2,6 +2,7 @@
  * Estado do aluno (MVP: localStorage). Em produção: Postgres via API (ver docs/ARQUITETURA.md).
  */
 import { useSyncExternalStore } from 'react'
+import { sanitizeState, readBackup, writeBackup, restore } from './sanitize'
 
 export interface SrsItem {
   ease: number
@@ -91,8 +92,7 @@ function load(): State {
   try {
     const raw = localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY)
     if (!raw) return structuredClone(DEFAULT)
-    const s = JSON.parse(raw)
-    return { ...structuredClone(DEFAULT), ...s, settings: { ...DEFAULT.settings, ...s.settings, boardTheme: s.settings?.boardTheme === 'zug' ? 'verde' : (s.settings?.boardTheme ?? 'verde') }, origin: { ...DEFAULT.origin, ...s.origin }, puzzle: { ...DEFAULT.puzzle, ...s.puzzle } }
+    return sanitizeState(JSON.parse(raw))
   } catch {
     return structuredClone(DEFAULT)
   }
@@ -134,10 +134,11 @@ export function resetAll() {
   subs.forEach((f) => f())
 }
 export function exportBackup(): string {
-  return JSON.stringify(state)
+  return writeBackup(state)
 }
+/** Lança erro com mensagem para o aluno se o arquivo não servir; nesse caso nada muda. */
 export function importBackup(json: string) {
-  const s = JSON.parse(json)
+  const s = restore(state, readBackup(json))
   setState((st) => Object.assign(st, s))
 }
 

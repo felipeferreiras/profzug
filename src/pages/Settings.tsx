@@ -1,7 +1,8 @@
 import { BRAND } from '../config/brand'
-import { useState } from 'react'
+import { useState, type ChangeEvent } from 'react'
 import { useStore, setState, resetAll, exportBackup, importBackup } from '../lib/store'
 import { loginLichess, logoutLichess } from '../lib/lichessAuth'
+import { validProxy } from '../lib/proxy'
 import { toast } from '../lib/router'
 import Board from '../components/Board'
 import ChannelLinks from '../components/ChannelLinks'
@@ -9,6 +10,26 @@ import ChannelLinks from '../components/ChannelLinks'
 export default function Settings() {
   const s = useStore((x) => x)
   const [proxy, setProxy] = useState(s.settings.proxy ?? '')
+  const saveProxy = () => {
+    const p = proxy.trim()
+    if (p && !validProxy(p)) return toast('Use um endereço que comece com https://')
+    setState((st) => (st.settings.proxy = p || undefined))
+    toast(p ? 'Proxy salvo' : 'Proxy removido')
+  }
+  const restoreFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const input = e.target
+    const f = input.files?.[0]
+    if (!f) return
+    try {
+      const text = await f.text()
+      input.value = '' // permite escolher o mesmo arquivo de novo
+      if (!confirm('Importar o backup substitui o progresso deste navegador. Continuar?')) return
+      importBackup(text)
+      toast('Backup importado')
+    } catch (err) {
+      toast((err as Error).message)
+    }
+  }
   return (
     <div>
       <div className="page-head"><div><h1>Configurações</h1><p>Preferências, contas conectadas e seus dados.</p></div></div>
@@ -39,19 +60,19 @@ export default function Settings() {
               </>
             )}
             <h3 className="mt">Chess.com</h3>
-            <p className="small muted" style={{ margin: 0 }}>A API pública do Chess.com não exige login. Se o navegador bloquear (CORS) ou houver limite de taxa, use um proxy com cache (ver <code>server/proxy-worker.js</code>).</p>
+            <p className="small muted" style={{ margin: 0 }}>A API pública do Chess.com não exige login. Se o navegador bloquear (CORS) ou houver limite de taxa, use um proxy com cache (ver <code>server/proxy-worker.js</code>). Só as consultas ao Chess.com passam por ele, nunca as do Lichess.</p>
             <div className="row" style={{ flexWrap: 'nowrap' }}>
               <input className="input" placeholder="https://seu-proxy.workers.dev" value={proxy} onChange={(e) => setProxy(e.target.value)} />
-              <button className="btn sm" onClick={() => { setState((st) => (st.settings.proxy = proxy || undefined)); toast('Proxy salvo') }}>Salvar</button>
+              <button className="btn sm" onClick={saveProxy}>Salvar</button>
             </div>
           </div>
           <ChannelLinks />
           <div className="card col">
             <h3>Seus dados</h3>
-            <p className="small muted" style={{ margin: 0 }}>No MVP tudo fica salvo neste navegador (localStorage). Faça backup para levar para outro aparelho.</p>
+            <p className="small muted" style={{ margin: 0 }}>No MVP tudo fica salvo neste navegador (localStorage). Faça backup para levar para outro aparelho. O arquivo não inclui o login do Lichess.</p>
             <div className="row">
               <button className="btn sm" onClick={() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportBackup()], { type: 'application/json' })); a.download = `${BRAND.slug}-backup.json`; a.click() }}>Exportar backup</button>
-              <label className="btn sm">Importar backup<input type="file" hidden accept=".json" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { importBackup(await f.text()); toast('Backup importado') } }} /></label>
+              <label className="btn sm">Importar backup<input type="file" hidden accept=".json" onChange={restoreFile} /></label>
               <button className="btn sm ghost" onClick={() => { if (confirm('Apagar todo o progresso?')) resetAll() }}>Apagar tudo</button>
             </div>
           </div>

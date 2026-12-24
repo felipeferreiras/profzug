@@ -7,6 +7,7 @@ import Coach from './Coach'
 import EnginePanel, { useLiveEngine } from './EnginePanel'
 import EvalBar from './EvalBar'
 import { useTree } from '../lib/useTree'
+import { toast } from '../lib/router'
 import { parsePgn, toPgn, mainline, type Shape, type GameTree } from '../lib/pgn'
 import { sanPt, safeChess, playUci, type Color } from '../lib/chessutil'
 import { sfx, sfxForSan } from '../lib/sound'
@@ -23,6 +24,7 @@ export default function StudyBoard({ pgn, editable, onChange, compact, afterPrac
   const live = useLiveEngine(t.node.fen, engineOn)
 
   useEffect(() => {
+    if (initial.truncated) toast('Capítulo muito longo: mostrando só o começo.')
     t.load(initial)
   }, [initial]) // eslint-disable-line
 

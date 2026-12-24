@@ -1,0 +1,181 @@
+/**
+ * Confere tudo o que vem de fora do código (backup e localStorage) antes de virar estado.
+ * Valor errado vira o padrão; item de lista sem o essencial é descartado. Campo que não
+ * está aqui não passa, então todo campo novo de State precisa entrar em `STATE`
+ * (o TypeScript acusa se faltar).
+ */
+import type { State, SrsItem, OwnPuzzle, StudyRef, Mission } from './store'
+import type { Report, NGame, OpeningRow } from './profile'
+
+type Fix<T> = (v: unknown) => T
+type Shape<T> = { [K in keyof T]-?: Fix<T[K]> }
+type Dict = Record<string, unknown>
+
+const isObj = (v: unknown): v is Dict => !!v && typeof v === 'object' && !Array.isArray(v)
+/** Maior data que o JavaScript aceita; além disso, toISOString() quebra. */
+const MAX = 8.64e15
+
+const num = (d = 0, min = -MAX, max = MAX): Fix<number> => (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d)
+const int = (d: number, min: number, max: number): Fix<number> => (v) => Math.round(num(d, min, max)(v))
+const str = (max = 300, d = ''): Fix<string> => (v) => (typeof v === 'string' ? v.slice(0, max) : d)
+const bool = (d: boolean): Fix<boolean> => (v) => (typeof v === 'boolean' ? v : d)
+const oneOf = <T extends string>(...all: T[]): Fix<T> => (v) => (all.includes(v as T) ? (v as T) : all[0])
+const optNum: Fix<number | undefined> = (v) => (typeof v === 'number' && Number.isFinite(v) ? num()(v) : undefined)
+const optStr = (max = 300): Fix<string | undefined> => (v) => (typeof v === 'string' && v ? v.slice(0, max) : undefined)
+const opt = <T>(f: Fix<T>): Fix<T | undefined> => (v) => (isObj(v) ? f(v) : undefined)
+const list = <T>(f: Fix<T>, ok: (v: unknown) => boolean = isObj): Fix<T[]> => (v) => (Array.isArray(v) ? v.filter(ok).map(f) : [])
+const strs = list(str(), (v) => typeof v === 'string')
+const nums = list(num(), (v) => typeof v === 'number')
+const map = <T>(f: Fix<T>, ok: (v: unknown) => boolean = isObj): Fix<Record<string, T>> => (v) =>
+  isObj(v) ? Object.fromEntries(Object.entries(v).filter(([k, x]) => k !== '__proto__' && ok(x)).map(([k, x]) => [k, f(x)])) : {}
+const numMap = map(num(), (v) => typeof v === 'number')
+const obj = <T>(shape: Shape<T>): Fix<T> => (v) => {
+  const src = isObj(v) ? v : {}
+  const out: Dict = {}
+  for (const k of Object.keys(shape)) {
+    const x = (shape as Record<string, Fix<unknown>>)[k](Object.hasOwn(src, k) ? src[k] : undefined)
+    if (x !== undefined) out[k] = x
+  }
+  return out as T
+}
+
+/** Endereço que pode ir para um link: nada de javascript:, data: etc. */
+export function webUrl(v: unknown): string | undefined {
+  if (typeof v !== 'string' || !v || v.length > 2000) return undefined
+  try {
+    // resolve como o navegador faria, já ignorando espaços e controles escondidos
+    return /^https?:$/.test(new URL(v, 'https://base.invalid/').protocol) ? v : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const isFen = (v: unknown) => typeof v === 'string' && v.length < 100 && /^([pnbrqkPNBRQK1-8]{1,8}\/){7}[pnbrqkPNBRQK1-8]{1,8} [wb] /.test(v)
+const srs = map(obj<SrsItem>({ ease: num(2.5, 1.3, 20), interval: num(0, 0, 36500), due: num(), reps: num(0, 0), lapses: num(0, 0) }))
+const MISSION_KINDS = ['puzzles', 'review', 'endgame', 'lesson', 'study'] as const
+
+const wdl = { w: num(0, 0), d: num(0, 0), l: num(0, 0) }
+const side = obj<Report['byColor']['w']>({ ...wdl, score: num(), n: num() })
+const labelRow = obj<{ label: string; n: number; score: number }>({ label: str(), n: num(), score: num() })
+const moveRow = list(obj<{ move: string; n: number; score: number }>({ move: str(), n: num(), score: num() }))
+const after = obj<Report['afterLoss']>({ n: num(), score: num() })
+const site = oneOf('chesscom', 'lichess')
+
+const game = obj<NGame>({
+  site, id: str(), url: (v) => webUrl(v) ?? '', date: num(),
+  timeClass: oneOf('blitz', 'bullet', 'rapid', 'classical', 'daily'),
+  rated: bool(false), color: oneOf('w', 'b'), me: str(), opp: str(), myRating: num(), oppRating: num(),
+  result: oneOf('draw', 'win', 'loss'),
+  term: oneOf('other', 'mate', 'resign', 'time', 'agreed', 'repetition', 'stalemate', 'insufficient', 'abandon'),
+  eco: str(), opening: str(), family: str(), moves: strs, clocks: nums, initial: num(), increment: num(),
+  accuracy: optNum, oppAccuracy: optNum, blunders: optNum,
+})
+const report = obj<Report>({
+  generatedAt: num(),
+  users: obj<Report['users']>({ chesscom: optStr(), lichess: optStr() }),
+  ratings: list(obj<Report['ratings'][0]>({ site, tc: str(), rating: num(), best: optNum })),
+  total: num(0, 0),
+  wdl: obj<Report['wdl']>(wdl),
+  score: num(),
+  byColor: obj<Report['byColor']>({ w: side, b: side }),
+  byTc: list(obj<Report['byTc'][0]>({ tc: str(), n: num(), score: num() })),
+  openings: list(obj<OpeningRow>({ family: str(), color: oneOf('w', 'b'), games: num(), ...wdl, score: num(), avgOpp: num(), example: optStr() })),
+  firstMoves: obj<Report['firstMoves']>({ white: moveRow, vsE4: moveRow, vsD4: moveRow }),
+  lossTerms: numMap,
+  winTerms: numMap,
+  timeTrouble: obj<Report['timeTrouble']>({ lossesOnTime: num(), pctLossesOnTime: num(), lowClockLosses: num(), gamesWithClock: num(), avgFirst10: num(), avgLater: num() }),
+  vsStrength: list(labelRow),
+  afterLoss: after,
+  afterWin: after,
+  byHour: list(obj<Report['byHour'][0]>({ h: int(0, 0, 23), n: num(), score: num() })),
+  shortLosses: num(),
+  avgLength: num(),
+  accuracy: optNum,
+  ratingSeries: (v) => list(obj<Report['ratingSeries'][0]>({ tc: str(), pts: list(obj<{ t: number; r: number }>({ t: num(), r: num() })) }))(v).filter((s) => s.pts.length),
+  skills: numMap,
+  strengths: strs,
+  weaknesses: strs,
+  // a rota vira link: só páginas do próprio app
+  plan: list(obj<Report['plan'][0]>({ title: str(), why: str(1000), route: (v) => (typeof v === 'string' && v.startsWith('#/') ? v.slice(0, 300) : '#/inicio'), minutes: num() })),
+  games: list(game),
+  deep: opt(obj<NonNullable<Report['deep']>>({
+    games: num(), moves: num(), phaseAcc: numMap, blundersPerGame: num(), errorsByPhase: numMap, missedTactics: num(),
+    conversion: obj<{ winningPositions: number; converted: number }>({ winningPositions: num(), converted: num() }),
+  })),
+})
+const visit = opt(obj<{ id: string; at: string }>({ id: str(), at: str() }))
+
+const STATE = obj<State>({
+  version: () => 1,
+  name: str(),
+  xp: num(0, 0),
+  streak: obj<State['streak']>({ days: num(0, 0), last: str() }),
+  activity: numMap,
+  missions: obj<State['missions']>({
+    day: str(),
+    list: list(
+      obj<Mission>({ id: str(), label: str(), target: num(1, 1), progress: num(0, 0), xp: num(0, 0, 1000), kind: oneOf(...MISSION_KINDS) }),
+      (v) => isObj(v) && MISSION_KINDS.includes(v.kind as Mission['kind']),
+    ),
+  }),
+  puzzle: obj<State['puzzle']>({
+    rating: num(1200, 100, 4000), attempts: num(0, 0), solved: num(0, 0),
+    byTheme: map(obj<{ ok: number; total: number }>({ ok: num(0, 0), total: num(0, 0) })),
+    seen: numMap,
+    best: obj<{ rush: number }>({ rush: num(0, 0) }),
+  }),
+  hang: obj<State['hang']>({ level: int(1, 1, 3), ok: num(0, 0), total: num(0, 0), best: num(0, 0), seen: numMap }),
+  srs,
+  own: list(
+    obj<OwnPuzzle>({ id: str(), fen: str(), best: str(), played: str(), bestSan: str(), loss: num(), gameUrl: webUrl, opening: optStr(), phase: str(), date: num() }),
+    (v) => isObj(v) && typeof v.id === 'string' && isFen(v.fen) && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(String(v.best)),
+  ),
+  endgames: map(obj<State['endgames'][string]>({ done: bool(false), tries: num(0, 0) })),
+  lessons: map(obj<State['lessons'][string]>({ done: bool(false), score: num() })),
+  studies: list(
+    obj<StudyRef>({ id: str(), title: str(), pgn: str(5_000_000), author: str(), updated: num(), video: webUrl, tags: strs }),
+    (v) => isObj(v) && typeof v.id === 'string' && !!v.id && typeof v.pgn === 'string' && !!v.pgn.trim(),
+  ),
+  studyProgress: numMap,
+  repertoire: srs,
+  profile: obj<State['profile']>({ chesscom: str(), lichess: str(), report: opt(report), scannedAt: optNum }),
+  origin: obj<State['origin']>({ first: visit, last: visit, visits: numMap }),
+  settings: obj<State['settings']>({
+    sound: bool(true), coords: bool(true), pieceAnim: bool(true),
+    boardTheme: oneOf('verde', 'madeira', 'azul'),
+    lichessToken: optStr(500), proxy: optStr(500),
+  }),
+})
+
+export const sanitizeState = (raw: unknown): State => STATE(raw)
+
+/** Lê um arquivo de backup. Lança erro com mensagem para o aluno se não for um. */
+export function readBackup(json: string): State {
+  if (json.length > 15_000_000) throw new Error('Esse arquivo é grande demais para ser um backup.')
+  let raw: unknown
+  try {
+    raw = JSON.parse(json)
+  } catch {
+    throw new Error('Esse arquivo não é um backup válido.')
+  }
+  if (!isObj(raw) || raw.version !== 1 || typeof raw.xp !== 'number') throw new Error('Esse arquivo não é um backup da plataforma.')
+  return sanitizeState(raw)
+}
+
+/** O que vai para o arquivo: sem o login do Lichess e sem o proxy. */
+export function writeBackup(s: State): string {
+  const settings = { ...s.settings }
+  delete settings.lichessToken
+  delete settings.proxy
+  return JSON.stringify({ ...s, settings })
+}
+
+/** Junta o backup ao aparelho atual: login e proxy são sempre os daqui, nunca os do arquivo. */
+export function restore(current: State, backup: State): State {
+  const settings = { ...backup.settings }
+  delete settings.lichessToken
+  delete settings.proxy
+  if (current.settings.lichessToken) settings.lichessToken = current.settings.lichessToken
+  if (current.settings.proxy) settings.proxy = current.settings.proxy
+  return { ...backup, settings }
+}
