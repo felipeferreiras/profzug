@@ -4,6 +4,7 @@ import { useStore, levelOf, ensureMissions } from './lib/store'
 import { Logo } from './components/Logo'
 import { BRAND } from './config/brand'
 import { captureChannel } from './lib/channel'
+import { embedUrl } from './lib/share'
 import { Icon, PieceBadge, type IconName } from './components/Icon'
 import { handleLichessCallback } from './lib/lichessAuth'
 import Home from './pages/Home'
@@ -16,7 +17,6 @@ import Studies from './pages/Studies'
 import Repertoire from './pages/Repertoire'
 import Plans from './pages/Plans'
 import Settings from './pages/Settings'
-import Embed from './pages/Embed'
 
 const NAV = [
   { sec: 'Comece aqui' },
@@ -92,7 +92,11 @@ export default function App() {
     })
   }, [])
 
-  if (route[0] === 'embed') return <Embed args={route.slice(1)} />
+  // endereço antigo dos estudos incorporados
+  if (route[0] === 'embed') {
+    window.location.replace(embedUrl(window.location.hash))
+    return null
+  }
 
   const page = (() => {
     switch (route[0]) {

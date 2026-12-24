@@ -33,7 +33,8 @@ export function decodeStudy(z: string): SharedStudy | null {
     return null
   }
 }
-export const baseUrl = () => window.location.href.split('#')[0]
+/** Página dos estudos incorporados, separada do app (ver src/embed.tsx). */
+export const embedUrl = (hash: string) => new URL('embed.html', window.location.href.split('#')[0]).href + hash
 export async function qrDataUrl(text: string): Promise<string> {
   return QRCode.toDataURL(text, { width: 480, margin: 1, color: { dark: '#14241F', light: '#FFFFFF' }, errorCorrectionLevel: 'M' })
 }

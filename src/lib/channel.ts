@@ -30,6 +30,6 @@ export const lastChannel = () => channelById(getState().origin.last?.id)
 
 /** Link do app (ou de uma rota dele) já marcado com o canal. */
 export function channelLink(channelId: string | undefined, hashPath = '#/inicio') {
-  const base = window.location.href.split('#')[0].split('?')[0]
+  const base = window.location.href.split('#')[0].split('?')[0].replace(/embed\.html$/, '')
   return base + (channelId ? `?canal=${encodeURIComponent(channelId)}` : '') + hashPath
 }

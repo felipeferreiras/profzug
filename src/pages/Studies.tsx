@@ -4,7 +4,7 @@ import StudyBoard from '../components/StudyBoard'
 import Coach from '../components/Coach'
 import { STUDIES, type StudySeed } from '../data/studies'
 import { useStore, setState, gainXp, type StudyRef } from '../lib/store'
-import { encodeStudy, decodeStudy, fitsLink, baseUrl, qrDataUrl, type SharedStudy } from '../lib/share'
+import { encodeStudy, decodeStudy, fitsLink, embedUrl, qrDataUrl, type SharedStudy } from '../lib/share'
 import { splitPgn, parsePgn } from '../lib/pgn'
 import { fetchLichessStudy } from '../lib/lichessAuth'
 import { go, toast } from '../lib/router'
@@ -112,7 +112,7 @@ function SharePanel({ study, code }: { study: Study; code?: string }) {
   const embed = useMemo(() => {
     const z = encodeStudy({ t: study.title, c: study.chapters.slice(0, 1).map((c) => ({ t: c.title, p: c.pgn })) })
     const tail = [canal, isSeed ? study.id : ''].join('/').replace(/\/+$/, '')
-    return `<iframe src="${baseUrl()}#/embed/${z}${tail ? '/' + tail : ''}" width="720" height="440" style="border:0;border-radius:12px" title="${study.title.replace(/"/g, '')}"></iframe>`
+    return `<iframe src="${embedUrl(`#/embed/${z}${tail ? '/' + tail : ''}`)}" width="720" height="440" style="border:0;border-radius:12px" title="${study.title.replace(/"/g, '')}"></iframe>`
   }, [study, canal, isSeed])
   useEffect(() => {
     qrDataUrl(url).then(setQr).catch(() => setQr(''))

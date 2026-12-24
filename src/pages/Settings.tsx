@@ -60,7 +60,7 @@ export default function Settings() {
               </>
             )}
             <h3 className="mt">Chess.com</h3>
-            <p className="small muted" style={{ margin: 0 }}>A API pública do Chess.com não exige login. Se o navegador bloquear (CORS) ou houver limite de taxa, use um proxy com cache (ver <code>server/proxy-worker.js</code>). Só as consultas ao Chess.com passam por ele, nunca as do Lichess.</p>
+            <p className="small muted" style={{ margin: 0 }}>A API pública do Chess.com não exige login. Se o navegador bloquear (CORS) ou houver limite de taxa, use um proxy com cache (ver <code>server/proxy-worker.js</code>). Só as consultas ao Chess.com passam por ele, nunca as do Lichess. No site publicado, o endereço também precisa estar liberado em <code>vercel.json</code>.</p>
             <div className="row" style={{ flexWrap: 'nowrap' }}>
               <input className="input" placeholder="https://seu-proxy.workers.dev" value={proxy} onChange={(e) => setProxy(e.target.value)} />
               <button className="btn sm" onClick={saveProxy}>Salvar</button>
