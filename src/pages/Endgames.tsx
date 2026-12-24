@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import Board from '../components/Board'
 import Coach, { type Tone } from '../components/Coach'
 import data from '../data/endgames.json'
+import NextSteps from '../components/NextSteps'
 import { engine, winPct } from '../lib/engine'
 import { safeChess, playUci, piecesFromFen, type Color } from '../lib/chessutil'
 import { sfx, sfxForSan } from '../lib/sound'
@@ -15,7 +16,7 @@ const GOAL_TXT = { mate: 'Dê xeque-mate', promote: 'Promova o peão (e vença)'
 export default function Endgames({ args }: { args: string[] }) {
   const done = useStore((s) => s.endgames)
   const cur = LIST.find((e) => e.id === args[0])
-  if (cur) return <Trainer eg={cur} />
+  if (cur) return <Trainer key={cur.id} eg={cur} />
   const cats = [...new Set(LIST.map((e) => e.cat))]
   return (
     <div>
@@ -186,6 +187,12 @@ function Trainer({ eg }: { eg: EG }) {
           <Coach text={msg.t} tone={msg.e} />
           {state === 'thinking' && <div className="result-banner info">Stockfish pensando…</div>}
           {state === 'won' && <div className="result-banner ok"><Icon n="check" />Final dominado em {userMoves.current} lances</div>}
+          {state === 'won' && (() => {
+            const all = useStoreSnapshot().endgames
+            const i = LIST.findIndex((x) => x.id === eg.id)
+            const next = [...LIST.slice(i + 1), ...LIST.slice(0, i)].find((x) => !all[x.id]?.done)
+            return <NextSteps steps={[next && { href: '#/finais/' + next.id, label: 'Próximo final: ' + next.title, icon: 'finais' }, { href: '#/taticas/revisao', label: 'Revisões de hoje', icon: 'revisao' }, { href: '#/finais', label: 'Todos os finais' }]} />
+          })()}
           {state === 'lost' && <div className="result-banner bad"><Icon n="x" />Ainda não. Use “Voltar lance” ou recomece</div>}
           <div className="card flat">
             <div className="row" style={{ justifyContent: 'space-between' }}>

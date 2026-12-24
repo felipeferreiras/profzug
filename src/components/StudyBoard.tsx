@@ -1,6 +1,6 @@
 import { Icon } from './Icon'
 /** Visualizador/editor de um capítulo de estudo (árvore + comentários + desenhos + modo prática). */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import Board from './Board'
 import MoveTree from './MoveTree'
 import Coach from './Coach'
@@ -11,7 +11,7 @@ import { parsePgn, toPgn, mainline, type Shape, type GameTree } from '../lib/pgn
 import { sanPt, safeChess, playUci, type Color } from '../lib/chessutil'
 import { sfx, sfxForSan } from '../lib/sound'
 
-export default function StudyBoard({ pgn, editable, onChange, compact }: { pgn: string; editable?: boolean; onChange?: (pgn: string) => void; compact?: boolean }) {
+export default function StudyBoard({ pgn, editable, onChange, compact, afterPractice }: { pgn: string; editable?: boolean; onChange?: (pgn: string) => void; compact?: boolean; afterPractice?: ReactNode }) {
   const initial = useMemo<GameTree>(() => parsePgn(pgn), [pgn])
   const t = useTree(initial)
   const trainColor = (initial.headers.Treino as Color | undefined) ?? null
@@ -51,7 +51,7 @@ export default function StudyBoard({ pgn, editable, onChange, compact }: { pgn: 
       t.goTo(expected.id)
       setPMsg(expected.comment ? `Certo. ${expected.comment}` : 'Certo, é esse')
       const reply = expected.children[0]
-      if (reply) setTimeout(() => { t.goTo(reply.id); sfxForSan(reply.san ?? '') }, 450)
+      if (reply) setTimeout(() => { t.goTo(reply.id); sfxForSan(reply.san ?? ''); if (!reply.children[0]) setPMsg('Fim da linha. Muito bem.') }, 450)
       else setPMsg('Fim da linha. Muito bem.')
     } else {
       const ch = safeChess(t.node.fen)
@@ -105,6 +105,7 @@ export default function StudyBoard({ pgn, editable, onChange, compact }: { pgn: 
               <span className="tag ok">{pScore.ok}/{pScore.total} certos</span>
               <button className="btn sm" onClick={() => setPractice(false)}>Sair da prática</button>
             </div>
+            {pMsg.startsWith('Fim') && afterPractice}
           </div>
         ) : (
           <div className="card flat" style={{ minHeight: 90 }}>

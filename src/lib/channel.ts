@@ -15,6 +15,8 @@ export function captureChannel() {
   url.searchParams.delete('canal')
   window.history.replaceState(null, '', url.pathname + url.search + url.hash)
   if (!VALID.test(raw)) return
+  // Fica gravado mesmo assim (dá para cadastrar depois), mas avisa quem está montando os links.
+  if (!channelById(raw)) console.warn(`[canal] "${raw}" não está em src/config/channels.ts`)
   const at = new Date().toISOString()
   setState((s) => {
     s.origin.first ??= { id: raw, at }

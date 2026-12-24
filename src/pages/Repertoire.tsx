@@ -6,6 +6,7 @@ import { useStore, setState, gainXp, srsReview } from '../lib/store'
 import { parsePgn, mainline, splitPgn } from '../lib/pgn'
 import { sanPt, safeChess, playUci, type Color } from '../lib/chessutil'
 import { sfx, sfxForSan } from '../lib/sound'
+import NextSteps from '../components/NextSteps'
 
 interface Line { id: string; title: string; color: Color; pgn: string }
 
@@ -20,13 +21,18 @@ export default function Repertoire({ args }: { args: string[] }) {
     }
     for (const s of own) {
       const first = splitPgn(s.pgn)[0]
-      const h = parsePgn(first).headers
-      out.push({ id: s.id, title: s.title, color: (h.Treino as Color) || 'w', pgn: first })
+      const tree = parsePgn(first)
+      const treino = tree.headers.Treino
+      // Só entra no repertório o estudo marcado com [Treino "w"] ou [Treino "b"] e com lances.
+      if ((treino === 'w' || treino === 'b') && mainline(tree.root).length > 2) out.push({ id: s.id, title: s.title, color: treino, pgn: first })
     }
     return out
   }, [own])
   const cur = lines.find((l) => l.id === args[0])
-  if (cur) return <Drill line={cur} />
+  if (cur) {
+    const next = lines.find((l) => l.id !== cur.id && (!rep[l.id] || rep[l.id].due <= Date.now()))
+    return <Drill key={cur.id} line={cur} next={next} />
+  }
   return (
     <div>
       <div className="page-head">
@@ -56,7 +62,7 @@ export default function Repertoire({ args }: { args: string[] }) {
   )
 }
 
-function Drill({ line }: { line: Line }) {
+function Drill({ line, next }: { line: Line; next?: Line }) {
   const nodes = useMemo(() => mainline(parsePgn(line.pgn).root), [line])
   const [i, setI] = useState(() => (safeChess(nodes[0].fen).turn() === line.color ? 0 : 1))
   const [errors, setErrors] = useState(0)
@@ -116,7 +122,7 @@ function Drill({ line }: { line: Line }) {
         <div className="panel">
           <Coach text={msg} tone={done ? 'certo' : msg.startsWith('Certo') ? 'neutro' : msg.includes('não é') ? 'atencao' : 'pensar'} />
           <div className="bar"><i style={{ width: `${(i / (nodes.length - 1)) * 100}%` }} /></div>
-          {done && <div className="row"><button className="btn gold" onClick={restart}>Treinar de novo</button><a className="btn" href={'#/estudos/' + line.id}>Ver estudo comentado</a></div>}
+          {done && <NextSteps steps={[next && { href: '#/aberturas/' + next.id, label: 'Próxima linha: ' + next.title, icon: 'repertorio' }, { onClick: restart, label: 'Treinar de novo', icon: 'retry' }, { href: '#/estudos/' + line.id, label: 'Ver estudo comentado', icon: 'estudos' }]} />}
         </div>
       </div>
     </div>

@@ -461,3 +461,30 @@ Alinhado com as fases de `docs/ARQUITETURA.md`. "Nova" cria rota; "altera" muda 
 ### Como encaixar uma ideia nova
 
 Para cada proposta, indique: (1) a seção do mapa onde ela mora; (2) a rota ou o componente que cria ou altera; (3) de onde o usuário chega até ela, no computador **e** no celular; (4) que dados lê e grava no `State`; (5) que evento do funil ela move. Se a ideia não tiver um caminho de chegada no celular, ela nasce órfã.
+
+## Correções aplicadas em 2026-12-24
+
+Itens da seção de lacunas que já foram resolvidos no código:
+
+- **Celular:** a barra de baixo ganhou o botão "Mais", que abre todas as seções, inclusive Planos e Configurações.
+- **Treino diário:**
+  - a aba Revisão agora junta os puzzles da trilha e as posições das suas partidas numa fila só, e aponta as linhas de repertório pendentes;
+  - o número da tela inicial e as missões viraram links.
+- **Canais:**
+  - o painel de compartilhar vem fechado e começa com o canal pelo qual a pessoa chegou, ou sem canal;
+  - o `<iframe>` leva o canal e o id do estudo (`#/embed/<estudo>/<canal>/<id>`), e "Abrir na…" mantém os dois;
+  - canal não cadastrado gera aviso no console.
+- **Vídeo:**
+  - o canal pode ter `featuredVideo`;
+  - a tela inicial mostra "Você chegou pelo…" e o botão "Ver o vídeo" quando há link.
+- **Becos sem saída:**
+  - Planos não tem mais botão ativo que não faz nada (o contato aparece se `BRAND.contact` for preenchido);
+  - fim de lição, de final, de linha de repertório e de prática de estudo mostram "Próximo passo";
+  - link de estudo inválido oferece saída;
+  - o Repertório só lista estudos próprios marcados com `[Treino]` e com lances.
+- **Textos:**
+  - o README usa o canal de exemplo real;
+  - Planos não fala mais em Instagram;
+  - a tela inicial não promete importar partida por link.
+
+Ainda em aberto: os itens 6, 8, 9 e 10 do relatório (plano do Raio-X com destinos genéricos, "Treinar meus erros" sem levar ao treino, progresso de estudos por link e rotas silenciosas).

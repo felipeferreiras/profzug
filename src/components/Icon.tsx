@@ -3,7 +3,7 @@ import {
   Castle, ScanSearch, Swords, Compass, Crown, BookOpen, Clapperboard, Microscope, Star, Settings,
   Flame, Check, X, Lightbulb, RotateCcw, Undo2, ArrowUpDown, Cpu, Target, Trash2, FolderOpen, Link2,
   ExternalLink, Library, Pencil, Save, Share2, Repeat, Globe, ChartColumn, ListChecks, Puzzle, CalendarDays,
-  TrendingUp, TriangleAlert, ArrowUp, Brain, ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight, Play,
+  TrendingUp, TriangleAlert, ArrowUp, Brain, ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight, Play, Menu,
 } from 'lucide-react'
 
 const SET = {
@@ -13,7 +13,7 @@ const SET = {
   arquivo: FolderOpen, link: Link2, externo: ExternalLink, livro: Library, editar: Pencil, salvar: Save,
   compartilhar: Share2, revisao: Repeat, globo: Globe, temas: ChartColumn, missoes: ListChecks, puzzle: Puzzle,
   plano: CalendarDays, forte: TrendingUp, alerta: TriangleAlert, subir: ArrowUp, revisar: Brain,
-  inicio: ChevronsLeft, ant: ChevronLeft, prox: ChevronRight, fim: ChevronsRight, play: Play,
+  inicio: ChevronsLeft, ant: ChevronLeft, prox: ChevronRight, fim: ChevronsRight, play: Play, mais: Menu,
 } as const
 
 export type IconName = keyof typeof SET

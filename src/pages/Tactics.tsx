@@ -3,7 +3,7 @@ import PuzzlePlayer, { type PuzzleSpec } from '../components/PuzzlePlayer'
 import Coach from '../components/Coach'
 import puzzles from '../data/puzzles.json'
 import { THEMES } from '../data/openings'
-import { useStore, setState, getState, gainXp, srsReview, dueItems, updatePuzzleRating } from '../lib/store'
+import { useStore, setState, getState, gainXp, srsReview, dueItems, updatePuzzleRating, type OwnPuzzle } from '../lib/store'
 import { lichessDaily } from '../lib/lichessAuth'
 import { parsePgn, mainline } from '../lib/pgn'
 import { sfx } from '../lib/sound'
@@ -161,18 +161,42 @@ function Rush() {
   )
 }
 
+function ownSpec(p: OwnPuzzle): PuzzleSpec {
+  return { id: p.id, fen: p.fen, solution: [p.best], title: `Da sua partida (${p.phase})`, hint: `Na partida você jogou ${p.played}. Havia algo bem melhor.`, note: `Na partida foi ${p.played}; o certo era ${p.bestSan}.`, acceptByEngine: true }
+}
+
+/** Uma fila só: puzzles da trilha e posições das suas partidas que venceram hoje. */
 function Review() {
   const srs = useStore((s) => s.srs)
-  const due = dueItems(srs).filter((id) => ALL.some((p) => p.id === id))
-  const [cur, setCur] = useState<P | null>(null)
-  const p = cur ?? ALL.find((x) => x.id === due[0]) ?? null
-  const spec = useMemo(() => (p ? toSpec(p) : null), [p])
-  if (!p || !spec)
-    return <Coach tone="neutro" text={`Nada para revisar agora. Os puzzles que você erra voltam aqui em intervalos crescentes (1, 3, 8 dias…). Total na memória: ${Object.keys(srs).length}.`} />
+  const own = useStore((s) => s.own)
+  const repDue = dueItems(useStore((s) => s.repertoire)).length
+  const resolve = (id: string) => (id.startsWith('own:') ? own.find((o) => 'own:' + o.id === id) : ALL.find((p) => p.id === id))
+  const due = dueItems(srs).filter((id) => resolve(id))
+  const [curId, setCurId] = useState<string | null>(null)
+  const id = curId && due.includes(curId) ? curId : due[0]
+  const item = id ? resolve(id) : undefined
+  const spec = useMemo(() => (!item || !id ? null : id.startsWith('own:') ? ownSpec(item as OwnPuzzle) : toSpec(item as P)), [id, item])
+  if (!id || !item || !spec)
+    return (
+      <div className="col" style={{ maxWidth: 680 }}>
+        <Coach tone="neutro" text={`Nada para revisar agora. Puzzles que você erra e posições das suas partidas voltam aqui em intervalos crescentes (1, 3, 8 dias…). Na memória: ${Object.keys(srs).length}.`} />
+        {repDue > 0 && <a className="btn gold" href="#/aberturas">Revisar {repDue} {repDue === 1 ? 'linha' : 'linhas'} de repertório</a>}
+      </div>
+    )
   return (
     <div className="col">
-      <div className="small muted">{due.length} revisão(ões) pendente(s)</div>
-      <PuzzlePlayer spec={spec} onResult={(ok, i) => record(p, ok, i.hint)} onNext={() => setCur(ALL.find((x) => x.id === dueItems(getState().srs).find((d) => d !== p.id)) ?? null)} />
+      <div className="small muted">{due.length} {due.length === 1 ? 'revisão pendente' : 'revisões pendentes'}{repDue > 0 && <> · <a href="#/aberturas">{repDue} de repertório</a></>}</div>
+      <PuzzlePlayer
+        key={id}
+        spec={spec}
+        onResult={(ok, i) => {
+          if (id.startsWith('own:')) {
+            setState((s) => (s.srs[id] = srsReview(s.srs[id], ok ? 2 : 0)))
+            if (ok) gainXp(15, 'puzzles')
+          } else record(item as P, ok, i.hint)
+        }}
+        onNext={() => setCurId(dueItems(getState().srs).find((d) => d !== id && resolve(d)) ?? null)}
+      />
     </div>
   )
 }
@@ -181,7 +205,7 @@ function Own() {
   const own = useStore((s) => s.own)
   const [i, setI] = useState(0)
   const p = own[i % Math.max(1, own.length)]
-  const spec = useMemo<PuzzleSpec | null>(() => (p ? { id: p.id, fen: p.fen, solution: [p.best], title: `Da sua partida (${p.phase})`, hint: `Na partida você jogou ${p.played}. Havia algo bem melhor.`, note: `Na partida foi ${p.played}; o certo era ${p.bestSan}.`, acceptByEngine: true } : null), [p])
+  const spec = useMemo<PuzzleSpec | null>(() => (p ? ownSpec(p) : null), [p])
   if (!spec)
     return (
       <div className="card" style={{ maxWidth: 680 }}>

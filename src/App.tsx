@@ -41,6 +41,8 @@ export default function App() {
   const streak = useStore((s) => s.streak)
   const lvl = levelOf(xp)
   const [toast, setToast] = useState<string | null>(null)
+  const [more, setMore] = useState(false)
+  useEffect(() => setMore(false), [route.join('/')])
   useEffect(() => {
     captureChannel()
     ensureMissions()
@@ -102,19 +104,38 @@ export default function App() {
         </div>
       </aside>
       <main className="main">{page}</main>
+      {more && (
+        <div className="sheet-back" onClick={() => setMore(false)}>
+          <nav className="sheet" aria-label="Todas as seções" onClick={(e) => e.stopPropagation()}>
+            {NAV.map((n, i) =>
+              'sec' in n ? (
+                <div key={i} className="nav-sec">{n.sec}</div>
+              ) : (
+                <a key={n.r} href={'#/' + n.r} className={'nav' + (active === n.r ? ' on' : '')}>
+                  <Icon n={n.ic} />
+                  {n.t}
+                </a>
+              ),
+            )}
+          </nav>
+        </div>
+      )}
       <nav className="mobile-nav">
         {[
           ['inicio', 'fortaleza', 'Início'],
           ['taticas', 'taticas', 'Táticas'],
           ['perfil', 'raiox', 'Raio-X'],
           ['estudos', 'estudos', 'Estudos'],
-          ['analise', 'analise', 'Análise'],
         ].map(([r, ic, t]) => (
-          <a key={r} href={'#/' + r} className={active === r ? 'on' : ''}>
+          <a key={r} href={'#/' + r} className={active === r && !more ? 'on' : ''}>
             <Icon n={ic as IconName} size={18} />
             {t}
           </a>
         ))}
+        <button type="button" className={more || !['inicio', 'taticas', 'perfil', 'estudos'].includes(active) ? 'on' : ''} aria-expanded={more} onClick={() => setMore((m) => !m)}>
+          <Icon n="mais" size={18} />
+          Mais
+        </button>
       </nav>
       {toast && <div className="toast">{toast}</div>}
     </div>

@@ -9,7 +9,8 @@ import { splitPgn, parsePgn } from '../lib/pgn'
 import { fetchLichessStudy } from '../lib/lichessAuth'
 import { go, toast } from '../lib/router'
 import { CHANNELS } from '../config/channels'
-import { channelLink } from '../lib/channel'
+import NextSteps from '../components/NextSteps'
+import { channelLink, lastChannel } from '../lib/channel'
 
 interface Study { id: string; title: string; subtitle?: string; tags: string[]; chapters: { title: string; pgn: string }[]; video?: string; own?: boolean }
 
@@ -29,7 +30,12 @@ export default function Studies({ args }: { args: string[] }) {
   }
   if (args[0] === 'x' && args[1]) {
     const s = decodeStudy(args[1])
-    return s ? <Viewer study={fromShared(s, 'x')} shareCode={args[1]} /> : <div className="notice err">Link de estudo inválido.</div>
+    return s ? <Viewer study={fromShared(s, 'x')} shareCode={args[1]} /> : (
+      <div className="col" style={{ maxWidth: 560 }}>
+        <div className="notice err">Este link de estudo está incompleto ou foi cortado. Peça o link de novo a quem divulgou.</div>
+        <div className="row"><a className="btn gold" href="#/estudos">Ver os estudos</a><a className="btn" href="#/inicio">Ir para o início</a></div>
+      </div>
+    )
   }
   if (args[0]) {
     const seed = STUDIES.find((s) => s.id === args[0])
@@ -97,23 +103,25 @@ function Library() {
 
 function SharePanel({ study, code }: { study: Study; code?: string }) {
   const [qr, setQr] = useState('')
-  const [canal, setCanal] = useState(CHANNELS[0]?.id ?? '')
+  // Quem chegou por um canal repassa o link com o mesmo canal; quem não chegou começa sem canal.
+  const [canal, setCanal] = useState(lastChannel()?.id ?? '')
+  const isSeed = STUDIES.some((s) => s.id === study.id)
   const url = useMemo(() => {
-    const isSeed = STUDIES.some((s) => s.id === study.id)
     const z = code ?? encodeStudy({ t: study.title, v: study.video, c: study.chapters.map((c) => ({ t: c.title, p: c.pgn })) })
     return channelLink(canal || undefined, isSeed ? '#/estudos/' + study.id : '#/estudo/x/' + z)
-  }, [study, code, canal])
+  }, [study, code, canal, isSeed])
   const embed = useMemo(() => {
     const z = encodeStudy({ t: study.title, c: study.chapters.slice(0, 1).map((c) => ({ t: c.title, p: c.pgn })) })
-    return `<iframe src="${baseUrl()}#/embed/${z}" width="720" height="440" style="border:0;border-radius:12px" title="${study.title.replace(/"/g, '')}"></iframe>`
-  }, [study])
+    const tail = [canal, isSeed ? study.id : ''].join('/').replace(/\/+$/, '')
+    return `<iframe src="${baseUrl()}#/embed/${z}${tail ? '/' + tail : ''}" width="720" height="440" style="border:0;border-radius:12px" title="${study.title.replace(/"/g, '')}"></iframe>`
+  }, [study, canal, isSeed])
   useEffect(() => {
     qrDataUrl(url).then(setQr).catch(() => setQr(''))
   }, [url])
   return (
-    <div className="card">
-      <h3>Compartilhar no vídeo</h3>
-      <div className="row" style={{ alignItems: 'flex-start' }}>
+    <details className="card share">
+      <summary><Icon n="compartilhar" />Compartilhar este estudo</summary>
+      <div className="row mt" style={{ alignItems: 'flex-start' }}>
         {qr && <div className="qr"><img src={qr} alt="QR code do estudo" /></div>}
         <div className="grow col" style={{ gap: 8 }}>
           <label className="lbl" htmlFor="share-canal" style={{ margin: 0 }}>Canal de divulgação</label>
@@ -128,10 +136,10 @@ function SharePanel({ study, code }: { study: Study; code?: string }) {
             <button className="btn sm" onClick={() => { navigator.clipboard?.writeText(embed); toast('Código de incorporação copiado') }}>Copiar &lt;iframe&gt;</button>
             <button className="btn sm" onClick={() => { navigator.clipboard?.writeText(study.chapters.map((c) => c.pgn).join('\n\n')); toast('PGN copiado (cole no Lichess → Estudo → Importar)') }}>PGN p/ Lichess</button>
           </div>
-          <p className="tiny muted" style={{ margin: 0 }}>Estudos próprios vão inteiros dentro do link (comprimidos) — funcionam sem servidor. Escolha o canal para saber de qual perfil cada aluno veio. No produto final, o link fica curto e com estatísticas de acesso por vídeo.</p>
+          <p className="tiny muted" style={{ margin: 0 }}>Estudos próprios vão inteiros dentro do link (comprimidos) — funcionam sem servidor. Quem divulga escolhe o canal para saber de qual perfil cada aluno veio. No produto final, o link fica curto e com estatísticas de acesso por vídeo.</p>
         </div>
       </div>
-    </div>
+    </details>
   )
 }
 
@@ -168,7 +176,21 @@ function Viewer({ study, chapter = 0, shareCode }: { study: Study; chapter?: num
           {study.chapters.map((c, i) => <button key={i} className={i === ch ? 'on' : ''} onClick={() => setCh(i)}>{i + 1}. {c.title}</button>)}
         </div>
       )}
-      <StudyBoard key={study.id + ch} pgn={study.chapters[ch].pgn} />
+      <StudyBoard
+        key={study.id + ch}
+        pgn={study.chapters[ch].pgn}
+        afterPractice={
+          <div className="mt">
+            <NextSteps
+              steps={[
+                ch + 1 < study.chapters.length && { onClick: () => setCh(ch + 1), label: `Capítulo ${ch + 2}: ${study.chapters[ch + 1].title}`, icon: 'prox' },
+                /\[Treino "[wb]"\]/.test(study.chapters[ch].pgn) && { href: '#/aberturas/' + study.id, label: 'Repetir no repertório', icon: 'repertorio' },
+                { href: '#/perfil', label: 'Ver no Raio-X se você joga isso', icon: 'raiox' },
+              ]}
+            />
+          </div>
+        }
+      />
       <div className="mt"><SharePanel study={study} code={shareCode} /></div>
     </div>
   )
@@ -250,7 +272,7 @@ function Editor({ existing }: { existing?: StudyRef }) {
         <textarea className="input" value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="Cole aqui um PGN (com comentários e [%cal]) ou um FEN" />
         <button className="btn mt" onClick={usePaste}>Usar</button>
       </div>
-      <div className="mt"><Coach compact tone="neutro" text="Dica de professor: um estudo bom tem uma pergunta por capítulo. Comente o PORQUÊ, não só o lance." /></div>
+      <div className="mt"><Coach compact tone="neutro" text="Dica: um estudo bom tem uma pergunta por capítulo. Comente o PORQUÊ, não só o lance." /></div>
     </div>
   )
 }

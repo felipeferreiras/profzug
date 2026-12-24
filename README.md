@@ -37,7 +37,7 @@ Todo o progresso fica no `localStorage`. Exporte o backup em Configurações.
 
 - `src/config/brand.ts`: nome, nome curto, linha de apoio, descrição e identificador (`slug`, usado no login do Lichess e nos arquivos exportados). O título da aba e a descrição do `index.html` saem daqui no build.
 - `src/config/channels.ts`: um item por perfil de divulgação, com `id` (vai no link), nome, plataforma e, se quiser, o estudo em destaque. Os dois canais que vêm no código são exemplos.
-- Link de um canal: `https://seusite/?canal=insta-aberturas` ou, para abrir direto num estudo, `https://seusite/?canal=insta-aberturas#/estudos/italiana`.
+- Link de um canal: `https://seusite/?canal=exemplo-instagram` ou, para abrir direto num estudo, `https://seusite/?canal=exemplo-instagram#/estudos/italiana`.
 - No MVP a origem fica só no navegador do aluno. Em produção ela vai para o servidor e o analytics (ver `docs/ARQUITETURA.md`).
 
 ## Agentes do projeto

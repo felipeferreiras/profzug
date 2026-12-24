@@ -19,12 +19,16 @@ const TIPS = [
 export default function Home() {
   const s = useStore((x) => x)
   const lvl = levelOf(s.xp)
-  const due = dueItems(s.srs).length + dueItems(s.repertoire).length
+  const dueTac = dueItems(s.srs).length
+  const dueRep = dueItems(s.repertoire).length
+  const due = dueTac + dueRep
+  const MISSION_HREF: Record<string, string> = { puzzles: '#/taticas', review: '#/analise', endgame: '#/finais', lesson: '#/estrategia', study: '#/estudos' }
   const tip = TIPS[new Date().getDate() % TIPS.length]
   const daily = puzzles[new Date().getDate() % puzzles.length]
   const ch = lastChannel()
   const fromChannel = ch?.featuredStudy ? STUDIES.find((x) => x.id === ch.featuredStudy) : undefined
   const featured = fromChannel ?? STUDIES[0]
+  const video = (fromChannel && ch?.featuredVideo) || featured.video
   void BRAND
   const days = Array.from({ length: 28 }, (_, i) => {
     const d = new Date(Date.now() - (27 - i) * 864e5).toISOString().slice(0, 10)
@@ -54,21 +58,21 @@ export default function Home() {
         <div className="card flat kpi"><b className="kpi-lvl"><PieceBadge code={lvl.icon} size={26} />{lvl.name}</b><span>{s.xp} XP{lvl.next ? ` · faltam ${lvl.next.xp - s.xp} para ${lvl.next.name}` : ''}</span></div>
         <div className="card flat kpi"><b>{s.streak.days}</b><span>{s.streak.days === 1 ? 'dia' : 'dias'} de ofensiva {s.streak.last === today() ? '· treinou hoje' : '· falta treinar hoje'}</span></div>
         <div className="card flat kpi"><b>{s.puzzle.rating}</b><span>rating de puzzles · {s.puzzle.solved}/{s.puzzle.attempts} resolvidos</span></div>
-        <div className="card flat kpi"><b>{due}</b><span>revisões para hoje</span></div>
+        <a className="card flat kpi kpi-link" href={dueTac > 0 || dueRep === 0 ? '#/taticas/revisao' : '#/aberturas'}><b>{due}</b><span>{due === 0 ? 'revisões para hoje' : `para revisar hoje · ${dueTac} ${dueTac === 1 ? 'posição' : 'posições'}, ${dueRep} de repertório`}</span></a>
       </div>
 
       <div className="grid g2">
         <div className="card">
           <h3>Missões de hoje</h3>
           {s.missions.list.map((m) => (
-            <div className="mission" key={m.id}>
+            <a className="mission" key={m.id} href={MISSION_HREF[m.kind]}>
               <div className={'chk' + (m.progress >= m.target ? ' done' : '')}>{m.progress >= m.target ? <Icon n="check" size={14} /> : ''}</div>
               <div className="grow">
                 <div style={{ fontWeight: 500 }}>{m.label}</div>
                 <div className="bar" style={{ marginTop: 4 }}><i style={{ width: `${(m.progress / m.target) * 100}%` }} /></div>
               </div>
               <span className="meta">+{m.xp} XP</span>
-            </div>
+            </a>
           ))}
           <div className="mt">
             <div className="meta" style={{ marginBottom: 8 }}>Últimas 4 semanas</div>
@@ -81,12 +85,13 @@ export default function Home() {
         </div>
         <div className="card col">
           <h3>{fromChannel ? 'Estudo do vídeo' : 'Estudo em destaque'}</h3>
+          {fromChannel && <p className="small muted" style={{ margin: 0 }}>Você chegou pelo {ch!.name}. Este é o estudo que acompanha o vídeo.</p>}
           <a className="feat-study" href={`#/estudos/${featured.id}`}>
             <b>{featured.title}</b>
             <span className="small muted">{featured.chapters.length} {featured.chapters.length === 1 ? 'capítulo' : 'capítulos'} · {featured.tags.join(' · ')}</span>
           </a>
           <p className="small muted" style={{ margin: 0 }}>{featured.subtitle}</p>
-          <div className="row"><a className="btn sm" href={`#/estudos/${featured.id}`}>Abrir estudo</a><a className="btn ghost sm" href="#/estudos">Ver todos</a></div>
+          <div className="row"><a className="btn sm" href={`#/estudos/${featured.id}`}>Abrir estudo</a>{video && <a className="btn ghost sm" href={video} target="_blank" rel="noreferrer"><Icon n="externo" />Ver o vídeo</a>}<a className="btn ghost sm" href="#/estudos">Ver todos</a></div>
           <p className="small quote" style={{ marginTop: 'auto', marginBottom: 0 }}>Dica do dia: {tip}</p>
         </div>
       </div>
@@ -125,7 +130,7 @@ export default function Home() {
             ['#/finais', 'finais', 'Finais teóricos', 'Lucena, Philidor, Réti, oposição e mates básicos, jogados contra o Stockfish.'],
             ['#/aberturas', 'repertorio', 'Repertório', 'Treine suas aberturas lance a lance, com repetição espaçada.'],
             ['#/estudos', 'estudos', 'Estudos', `${STUDIES.length} estudos interativos. Crie, compartilhe por link ou QR no vídeo e importe do Lichess.`],
-            ['#/analise', 'analise', 'Análise de partidas', 'Cole um PGN ou link, veja os lances classificados e a precisão de cada lado.'],
+            ['#/analise', 'analise', 'Análise de partidas', 'Cole um PGN, veja os lances classificados e a precisão de cada lado.'],
           ].map(([href, ic, t, d]) => (
             <a key={href} className="card click" href={href}>
               <h3 className="trail-t"><Icon n={ic as IconName} size={18} />{t}</h3>

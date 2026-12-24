@@ -1,6 +1,6 @@
 /**
  * Perfis de divulgação (Instagram, YouTube, TikTok…). Cada um divulga um link
- * próprio, como  https://seusite/?canal=insta-aberturas
+ * próprio, como  https://seusite/?canal=exemplo-instagram
  * O app registra de onde o aluno veio e, se o canal tiver um estudo em destaque,
  * mostra esse estudo logo na tela inicial.
  *
@@ -18,6 +18,8 @@ export interface Channel {
   url?: string
   /** Id de um estudo da biblioteca para destacar a quem chega por este canal. */
   featuredStudy?: string
+  /** Link do vídeo que divulga esse estudo, para o aluno poder voltar a ele. */
+  featuredVideo?: string
 }
 
 export const CHANNELS: Channel[] = [

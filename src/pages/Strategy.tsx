@@ -8,6 +8,7 @@ import { safeChess, playUci, sanPt, turnOf } from '../lib/chessutil'
 import { sfx, sfxForSan } from '../lib/sound'
 import { useStore, setState, gainXp } from '../lib/store'
 import type { Shape } from '../lib/pgn'
+import NextSteps from '../components/NextSteps'
 
 interface Step { fen: string; prompt: string; accept: string[]; explain: string; arrows: string[] }
 interface Lesson { id: string; title: string; book: string; concept: string; steps: Step[] }
@@ -17,7 +18,7 @@ const toShapes = (a: string[]): Shape[] => a.map((s) => ({ brush: s[0] as Shape[
 export default function Strategy({ args }: { args: string[] }) {
   const done = useStore((s) => s.lessons)
   const cur = LESSONS.find((l) => l.id === args[0])
-  if (cur) return <LessonView lesson={cur} />
+  if (cur) return <LessonView key={cur.id} lesson={cur} />
   return (
     <div>
       <div className="page-head">
@@ -50,6 +51,10 @@ function LessonView({ lesson }: { lesson: Lesson }) {
   const [phase, setPhase] = useState<'intro' | 'play' | 'checking' | 'right' | 'ok' | 'wrong'>('intro')
   const [msg, setMsg] = useState<{ t: string; e: Tone }>({ t: lesson.concept, e: 'neutro' })
   const [score, setScore] = useState(0)
+  const [finished, setFinished] = useState(false)
+  const done = useStore((s) => s.lessons)
+  const idx = LESSONS.findIndex((l) => l.id === lesson.id)
+  const nextLesson = [...LESSONS.slice(idx + 1), ...LESSONS.slice(0, idx)].find((l) => !done[l.id]?.done) ?? LESSONS[idx + 1]
   const [last, setLast] = useState<[string, string] | null>(null)
   const shapes = useMemo(() => (phase === 'right' || phase === 'ok' || phase === 'wrong' ? toShapes(step.arrows) : []), [phase, step])
 
@@ -100,6 +105,7 @@ function LessonView({ lesson }: { lesson: Lesson }) {
       gainXp(30 + final * 10, 'lesson')
       sfx('win')
       setPhase('intro')
+      setFinished(true)
       setMsg({ t: `Lição concluída: ${final}/${lesson.steps.length}. Volte amanhã e refaça sem olhar — é assim que o conceito gruda.`, e: 'certo' })
     }
   }
@@ -130,11 +136,12 @@ function LessonView({ lesson }: { lesson: Lesson }) {
             <p className="small" style={{ margin: '6px 0 0' }}>{lesson.concept}</p>
           </div>
           <div className="row">
-            {phase === 'intro' && <button className="btn gold" onClick={start}>Começar</button>}
+            {phase === 'intro' && !finished && <button className="btn gold" onClick={start}>Começar</button>}
             {(phase === 'right' || phase === 'ok') && <button className="btn gold" onClick={nextStep}>{i + 1 < lesson.steps.length ? 'Próximo passo →' : 'Concluir lição'}</button>}
             {phase === 'wrong' && <button className="btn pri" onClick={retry}><Icon n="retry" />Tentar de novo</button>}
             {phase === 'wrong' && <button className="btn" onClick={nextStep}>Pular →</button>}
           </div>
+          {finished && <NextSteps steps={[nextLesson && { href: '#/estrategia/' + nextLesson.id, label: 'Próxima lição: ' + nextLesson.title, icon: 'estrategia' }, { href: '#/taticas', label: 'Treinar táticas', icon: 'taticas' }, { href: '#/estrategia', label: 'Todas as lições' }]} />}
         </div>
       </div>
     </div>
