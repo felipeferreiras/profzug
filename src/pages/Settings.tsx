@@ -80,6 +80,8 @@ export default function Settings() {
             <h3>Créditos e licenças</h3>
             <ul className="small" style={{ paddingLeft: 18, margin: 0 }}>
               <li>Motor: Stockfish 18 (GPLv3) via stockfish.js — roda como arquivo separado; código-fonte em github.com/official-stockfish e github.com/nmrugg/stockfish.js.</li>
+              <li>Puzzles: base pública do Lichess (CC0), além de 40 selecionados à mão.</li>
+              <li>Repetição espaçada: ts-fsrs (MIT), do projeto Open Spaced Repetition.</li>
               <li>Peças: set “cburnett” de Colin M.L. Burnett (GPLv2+), com ajustes de cor.</li>
               <li>Fontes: Montserrat, Playfair Display e IBM Plex Mono (SIL Open Font License 1.1), hospedadas aqui.</li>
               <li>Regras/PGN: chess.js (BSD-2). QR: qrcode (MIT). Compressão: lz-string (MIT).</li>

@@ -29,6 +29,7 @@ export default function Train({ pattern }: { pattern: Pattern }) {
   const p = list[i]
   const spec = useMemo(() => (p ? { id: p.id, fen: p.fen, solution: [p.best], hint: `Na partida você jogou ${p.played}. ${info.tip}`, note: `Na partida foi ${p.played}; o melhor era ${p.bestSan}.`, acceptByEngine: true } : null), [p, info])
 
+  // uma sessão abandonada no meio não vira treino registrado
   const next = () => {
     if (i + 1 < list.length) return setI(i + 1)
     setState((s) => {
@@ -39,8 +40,8 @@ export default function Train({ pattern }: { pattern: Pattern }) {
   if (over)
     return (
       <div className="col" style={{ maxWidth: 680 }}>
-        <Coach tone={ok >= list.length * 0.7 ? 'certo' : 'pensar'} text={`${ok} de ${answered} certas. Acertar aqui é o primeiro passo: a prova são as suas próximas partidas. Jogue, volte e analise as novas. Eu comparo a frequência deste erro antes e depois de hoje.`} />
-        <NextSteps steps={[{ href: '#/treinador', label: 'Voltar ao Treinador', icon: 'revisar' }, { href: info.route, label: 'Praticar com outras posições', icon: 'puzzle' }]} />
+        <Coach tone={ok >= list.length * 0.7 ? 'certo' : 'pensar'} text={`${ok} de ${answered} certas. Acertar aqui é o primeiro passo. Elas voltam em outro dia para ver se você lembra; depois vêm posições novas, e a prova final são as suas próximas partidas. Jogue, volte e analise as novas. Eu comparo a frequência deste erro antes e depois de hoje.`} />
+        <NextSteps steps={[{ href: `#/treinador/treinar/${pattern.id}/novas`, label: 'Posições novas do mesmo tema', icon: 'puzzle' }, { href: '#/treinador', label: 'Voltar ao plano de hoje', icon: 'revisar' }]} />
         <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={() => { setRound(round + 1); setI(0); setOk(0); setAnswered(0); setOver(false) }}>Mais uma rodada</button>
       </div>
     )

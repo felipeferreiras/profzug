@@ -60,7 +60,7 @@ function terminalLine(fen: string): Line | null {
   return null
 }
 
-function isSacrifice(fenBefore: string, uci: string): boolean {
+export function isSacrifice(fenBefore: string, uci: string): boolean {
   const ch = safeChess(fenBefore)
   const moving = ch.get(uci.slice(0, 2) as Square)
   const captured = ch.get(uci.slice(2, 4) as Square)

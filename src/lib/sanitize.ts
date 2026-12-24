@@ -52,7 +52,7 @@ export function webUrl(v: unknown): string | undefined {
 }
 
 const isFen = (v: unknown) => typeof v === 'string' && v.length < 100 && /^([pnbrqkPNBRQK1-8]{1,8}\/){7}[pnbrqkPNBRQK1-8]{1,8} [wb] /.test(v)
-const srs = map(obj<SrsItem>({ ease: num(2.5, 1.3, 20), interval: num(0, 0, 36500), due: num(), reps: num(0, 0), lapses: num(0, 0) }))
+const srs = map(obj<SrsItem>({ ease: num(2.5, 1.3, 20), interval: num(0, 0, 36500), due: num(), reps: num(0, 0), lapses: num(0, 0), s: optNum, d: optNum, last: optNum, kept: optNum }))
 const MISSION_KINDS = ['puzzles', 'review', 'endgame', 'lesson', 'study'] as const
 
 const wdl = { w: num(0, 0), d: num(0, 0), l: num(0, 0) }
@@ -108,7 +108,7 @@ const UCI = /^[a-h][1-8][a-h][1-8][qrbn]?$/
 const isUci = (v: unknown) => typeof v === 'string' && UCI.test(v)
 const line = (v: unknown) => (Array.isArray(v) ? (v.filter(isUci).slice(0, 12) as string[]) : [])
 const maybe = <T extends string>(...all: T[]): Fix<T | undefined> => (v) => (all.includes(v as T) ? (v as T) : undefined)
-const flag: Fix<1 | undefined> = (v) => (v === 1 ? 1 : undefined)
+const flag: Fix<1 | 2 | undefined> = (v) => (v === 1 || v === 2 ? v : undefined)
 const pair: Fix<string | undefined> = (v) => (typeof v === 'string' && /^[pnbrq][pnbrq]$/.test(v) ? v : undefined)
 const errorRec = obj<ErrorRec>({
   fen: str(), best: str(), line, reply: line,
@@ -167,8 +167,10 @@ const STATE = obj<State>({
   studyProgress: numMap,
   repertoire: srs,
   profile: obj<State['profile']>({ chesscom: str(), lichess: str(), report: opt(report), scannedAt: optNum }),
-  training: list(obj<TrainLog>({ p: str(40), at: num(), ok: num(0, 0), total: num(0, 0) })),
+  training: list(obj<TrainLog>({ p: str(40), at: num(), ok: num(0, 0), total: num(0, 0), k: maybe('new') })),
   calc: list(obj<CalcLog>({ at: num(), n: num(0, 0), ver: num(0, 0), calcular: num(0, 0), avaliar: num(0, 0) })),
+  labs: map(obj<State['labs'][string]>({ ok: num(0, 0), total: num(0, 0), level: int(1, 1, 3) })),
+  plan: obj<State['plan']>({ minutes: int(20, 5, 120), day: str(10), done: strs }),
   origin: obj<State['origin']>({ first: visit, last: visit, visits: numMap }),
   settings: obj<State['settings']>({
     sound: bool(true), coords: bool(true), pieceAnim: bool(true),

@@ -2,44 +2,16 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import PuzzlePlayer, { type PuzzleSpec } from '../components/PuzzlePlayer'
 import Coach from '../components/Coach'
 import Hanging from './Hanging'
-import puzzles from '../data/puzzles.json'
+import { useBank, bankSpec, pick, logPuzzle, type BankPuzzle } from '../lib/bank'
 import { THEMES } from '../data/openings'
-import { useStore, setState, getState, gainXp, srsReview, dueItems, updatePuzzleRating, type OwnPuzzle } from '../lib/store'
+import { useStore, setState, getState, gainXp, srsReview, dueItems, type OwnPuzzle } from '../lib/store'
 import { lichessDaily } from '../lib/lichessAuth'
 import { parsePgn, mainline } from '../lib/pgn'
 import { sfx } from '../lib/sound'
 import { toast } from '../lib/router'
 
-interface P { id: string; fen: string; moves: string[]; san: string[]; themes: string[]; rating: number; title: string; hint: string; note: string }
-const ALL = puzzles as P[]
-const toSpec = (p: P): PuzzleSpec => ({ id: p.id, fen: p.fen, solution: p.moves, title: p.title, hint: p.hint, note: p.note })
-
-function record(p: P, ok: boolean, hint: boolean) {
-  const s = getState()
-  const newRating = updatePuzzleRating(s.puzzle.rating, p.rating, ok && !hint, s.puzzle.attempts)
-  setState((st) => {
-    st.puzzle.attempts++
-    if (ok) st.puzzle.solved++
-    st.puzzle.rating = newRating
-    st.puzzle.seen[p.id] = Date.now()
-    for (const t of p.themes) {
-      const v = (st.puzzle.byTheme[t] ??= { ok: 0, total: 0 })
-      v.total++
-      if (ok) v.ok++
-    }
-    st.srs[p.id] = srsReview(st.srs[p.id], ok ? (hint ? 1 : 2) : 0)
-  })
-  if (ok) gainXp(hint ? 5 : 10, 'puzzles')
-}
-
-function pickNext(theme: string | null, exclude?: string): P {
-  const s = getState()
-  let pool = ALL.filter((p) => (!theme || p.themes.includes(theme)) && p.id !== exclude)
-  if (!pool.length) pool = ALL
-  const unseen = pool.filter((p) => !s.puzzle.seen[p.id])
-  const base = unseen.length ? unseen : pool
-  return base.slice().sort((a, b) => Math.abs(a.rating - s.puzzle.rating) - Math.abs(b.rating - s.puzzle.rating))[Math.floor(Math.random() * Math.min(3, base.length))]
-}
+const toSpec = (p: BankPuzzle): PuzzleSpec => bankSpec(p)
+const Loading = () => <p className="muted">Carregando puzzles…</p>
 
 export default function Tactics({ args }: { args: string[] }) {
   const mode = args[0] ?? 'trilha'
@@ -57,7 +29,7 @@ export default function Tactics({ args }: { args: string[] }) {
       <div className="page-head">
         <div>
           <h1>Táticas</h1>
-          <p>Puzzles conferidos pelo Stockfish, organizados por tema, com repetição espaçada.</p>
+          <p>Mais de 2.400 puzzles por tema e nível. Os que você erra voltam na hora certa.</p>
         </div>
         <div className="spacer" />
         <div className="tabs">
@@ -71,35 +43,50 @@ export default function Tactics({ args }: { args: string[] }) {
   )
 }
 
+/** Temas mais úteis primeiro; o resto fica em "mais temas". */
+const MAIN = ['garfo', 'cravada', 'espeto', 'pecaSolta', 'ataqueDescoberto', 'mateEm1', 'mateEm2', 'mateEm3', 'sacrificio', 'desvio', 'eliminacaoDefensor', 'defesa', 'promocao']
 function Trail({ initialId }: { initialId?: string }) {
+  const bank = useBank()
+  return bank ? <TrailIn bank={bank} initialId={initialId} /> : <Loading />
+}
+function TrailIn({ bank, initialId }: { bank: BankPuzzle[]; initialId?: string }) {
   const [theme, setTheme] = useState<string | null>(null)
-  const [cur, setCur] = useState<P>(() => ALL.find((p) => p.id === initialId) ?? pickNext(null))
+  const [more, setMore] = useState(false)
+  const next = (t: string | null, not?: string) => pick(bank, 1, { themes: t ? [t] : undefined, exclude: not ? new Set([not]) : undefined })[0] ?? bank[0]
+  const [cur, setCur] = useState<BankPuzzle>(() => bank.find((p) => p.id === initialId) ?? next(null))
   const rating = useStore((s) => s.puzzle.rating)
-  const themes = useMemo(() => [...new Set(ALL.flatMap((p) => p.themes))], [])
+  const themes = useMemo(() => {
+    const all = [...new Set(bank.flatMap((p) => p.themes))].filter((t) => THEMES[t])
+    return [...MAIN, ...all.filter((t) => !MAIN.includes(t))]
+  }, [bank])
   const spec = useMemo(() => toSpec(cur), [cur])
+  const choose = (t: string | null) => {
+    setTheme(t)
+    setCur(next(t, cur.id))
+  }
   return (
     <div className="col">
       <div className="row chips" role="group" aria-label="Filtrar por tema">
-        <button className={'theme-chip' + (!theme ? ' on' : '')} onClick={() => { setTheme(null); setCur(pickNext(null, cur.id)) }}>Todos</button>
-        {themes.map((t) => (
-          <button key={t} className={'theme-chip' + (theme === t ? ' on' : '')} onClick={() => { setTheme(t); setCur(pickNext(t, cur.id)) }}>{THEMES[t] ?? t}</button>
-        ))}
+        <button className={'theme-chip' + (!theme ? ' on' : '')} aria-pressed={!theme} onClick={() => choose(null)}>Todos</button>
+        {(more ? themes : themes.slice(0, MAIN.length)).map((t) => <button key={t} className={'theme-chip' + (theme === t ? ' on' : '')} aria-pressed={theme === t} onClick={() => choose(t)}>{THEMES[t]}</button>)}
+        <button className="theme-chip" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Menos temas' : 'Mais temas'}</button>
       </div>
-      <PuzzlePlayer spec={spec} onResult={(ok, i) => record(cur, ok, i.hint)} onNext={() => setCur(pickNext(theme, cur.id))} />
+      <PuzzlePlayer spec={spec} onResult={(ok, i) => logPuzzle(cur, ok, i.hint)} onNext={() => setCur(next(theme, cur.id))} />
       <div className="small muted">
-        Seu rating de puzzles: <b className="gold">{rating}</b> · Puzzle <b>{cur.id}</b>, rating {cur.rating} · {cur.themes.map((t) => THEMES[t] ?? t).join(', ')}
+        Seu rating de puzzles: <b className="gold">{rating}</b> · Puzzle com rating {cur.rating}{cur.id.startsWith('lb:') && <> · <a href={`https://lichess.org/training/${cur.id.slice(3)}`} target="_blank" rel="noreferrer">ver no Lichess ↗</a></>}
       </div>
     </div>
   )
 }
 
 function Rush() {
+  const bank = useBank()
   const [phase, setPhase] = useState<'idle' | 'run' | 'end'>('idle')
   const [left, setLeft] = useState(180)
   const [score, setScore] = useState(0)
   const [strikes, setStrikes] = useState(0)
   const [i, setI] = useState(0)
-  const order = useRef<P[]>([])
+  const order = useRef<BankPuzzle[]>([])
   const best = useStore((s) => s.puzzle.best.rush)
   useEffect(() => {
     if (phase !== 'run') return
@@ -114,7 +101,9 @@ function Rush() {
     }
   }, [phase]) // eslint-disable-line
   const start = () => {
-    order.current = ALL.slice().sort((a, b) => a.rating - b.rating + (Math.random() - 0.5) * 300)
+    if (!bank) return
+    // amostra nova a cada corrida, do mais fácil ao mais difícil
+    order.current = bank.map((p) => [Math.random(), p] as const).sort((a, b) => a[0] - b[0]).slice(0, 80).map((x) => x[1]).sort((a, b) => a.rating - b.rating)
     setScore(0)
     setStrikes(0)
     setI(0)
@@ -130,7 +119,7 @@ function Rush() {
           tone={phase === 'end' ? 'certo' : 'neutro'}
           text={phase === 'end' ? `Fim. Você fez ${score} ponto(s). ${score >= best && score > 0 ? 'Novo recorde.' : `Recorde: ${best}.`}` : '3 minutos, 3 vidas. Puzzles cada vez mais difíceis. Velocidade de cálculo é o antídoto para perder no relógio.'}
         />
-        <button className="btn gold mt" onClick={start}>{phase === 'end' ? 'Jogar de novo' : 'Começar corrida'}</button>
+        <button className="btn gold mt" disabled={!bank} onClick={start}>{phase === 'end' ? 'Jogar de novo' : 'Começar corrida'}</button>
       </div>
     )
   return (
@@ -168,18 +157,20 @@ function ownSpec(p: OwnPuzzle): PuzzleSpec {
 /** Uma fila só: puzzles da trilha e posições das suas partidas que venceram hoje. */
 function Review() {
   const srs = useStore((s) => s.srs)
+  const bank = useBank()
   const own = useStore((s) => s.own)
   const repDue = dueItems(useStore((s) => s.repertoire)).length
-  const resolve = (id: string) => (id.startsWith('own:') ? own.find((o) => 'own:' + o.id === id) : ALL.find((p) => p.id === id))
+  const resolve = (id: string) => (id.startsWith('own:') ? own.find((o) => 'own:' + o.id === id) : bank?.find((p) => p.id === id))
   const due = dueItems(srs).filter((id) => resolve(id))
   const [curId, setCurId] = useState<string | null>(null)
   const id = curId && due.includes(curId) ? curId : due[0]
   const item = id ? resolve(id) : undefined
-  const spec = useMemo(() => (!item || !id ? null : id.startsWith('own:') ? ownSpec(item as OwnPuzzle) : toSpec(item as P)), [id, item])
+  const spec = useMemo(() => (!item || !id ? null : id.startsWith('own:') ? ownSpec(item as OwnPuzzle) : toSpec(item as BankPuzzle)), [id, item])
+  if (!bank) return <Loading />
   if (!id || !item || !spec)
     return (
       <div className="col" style={{ maxWidth: 680 }}>
-        <Coach tone="neutro" text={`Nada para revisar agora. Puzzles que você erra e posições das suas partidas voltam aqui em intervalos crescentes (1, 3, 8 dias…). Na memória: ${Object.keys(srs).length}.`} />
+        <Coach tone="neutro" text={`Nada para revisar agora. Puzzles que você erra e posições das suas partidas voltam aqui no intervalo calculado para você lembrar com 90% de chance (algoritmo FSRS). Na memória: ${Object.keys(srs).length}.`} />
         {repDue > 0 && <a className="btn gold" href="#/aberturas">Revisar {repDue} {repDue === 1 ? 'linha' : 'linhas'} de repertório</a>}
       </div>
     )
@@ -191,9 +182,9 @@ function Review() {
         spec={spec}
         onResult={(ok, i) => {
           if (id.startsWith('own:')) {
-            setState((s) => (s.srs[id] = srsReview(s.srs[id], ok ? 2 : 0)))
+            setState((s) => (s.srs[id] = srsReview(s.srs[id], ok ? (i.hint ? 1 : 2) : 0)))
             if (ok) gainXp(15, 'puzzles')
-          } else record(item as P, ok, i.hint)
+          } else logPuzzle(item as BankPuzzle, ok, i.hint)
         }}
         onNext={() => setCurId(dueItems(getState().srs).find((d) => d !== id && resolve(d)) ?? null)}
       />
@@ -222,8 +213,8 @@ function Own() {
       </div>
       <PuzzlePlayer
         spec={spec}
-        onResult={(ok) => {
-          setState((s) => (s.srs['own:' + p.id] = srsReview(s.srs['own:' + p.id], ok ? 2 : 0)))
+        onResult={(ok, r) => {
+          setState((s) => (s.srs['own:' + p.id] = srsReview(s.srs['own:' + p.id], ok ? (r.hint ? 1 : 2) : 0)))
           if (ok) gainXp(15, 'puzzles')
         }}
         onNext={() => setI((x) => x + 1)}

@@ -1,0 +1,55 @@
+import { useMemo } from 'react'
+import { Icon } from '../../components/Icon'
+import { buildPlan, TIMES, type Task } from '../../lib/plan'
+import { useStore, setState, today } from '../../lib/store'
+import type { GameRecord } from '../../lib/record'
+
+/** Uma tarefa conta como feita quando é aberta: o app não consegue medir o treino inteiro, e a tela diz isso. */
+export function usePlan(recs: GameRecord[]) {
+  const s = useStore((x) => x)
+  const done = s.plan.day === today() ? s.plan.done : []
+  // montado uma vez por dia e por tempo escolhido: não muda enquanto o aluno treina
+  const tasks = useMemo(() => buildPlan(s, recs, s.plan.minutes), [recs, s.plan.minutes, s.plan.day]) // eslint-disable-line
+  const open = (t: Task) => setState((x) => {
+    const d = today()
+    if (x.plan.day !== d) x.plan = { ...x.plan, day: d, done: [] }
+    if (!x.plan.done.includes(t.id)) x.plan.done = [...x.plan.done, t.id]
+  })
+  return { tasks, done, open, minutes: s.plan.minutes }
+}
+
+export function PlanList({ recs }: { recs: GameRecord[] }) {
+  const { tasks, done, open, minutes } = usePlan(recs)
+  return (
+    <>
+      <div className="row mb" style={{ justifyContent: 'space-between' }}>
+        <h3 style={{ margin: 0 }}>Treino de hoje</h3>
+        <div className="tabs" role="group" aria-label="Tempo disponível">
+          {TIMES.map((t) => <button key={t} className={minutes === t ? 'on' : ''} aria-pressed={minutes === t} onClick={() => setState((s) => (s.plan = { ...s.plan, minutes: t }))}>{t} min</button>)}
+        </div>
+      </div>
+      <ol className="plan">
+        {tasks.map((t) => {
+          const did = done.includes(t.id)
+          return (
+            <li key={t.id}>
+              <a href={t.href} onClick={() => open(t)} className={did ? 'did' : ''}>
+                <Icon n={did ? 'check' : t.icon} />
+                <span className="grow"><b>{t.title}</b><span className="small muted">{t.why}</span></span>
+                <span className="small muted">{did ? 'aberto hoje' : `${t.min} min`}</span>
+              </a>
+            </li>
+          )
+        })}
+      </ol>
+    </>
+  )
+}
+export default function Today({ recs }: { recs: GameRecord[] }) {
+  return (
+    <div className="col" style={{ gap: 16, maxWidth: 820 }}>
+      <div className="card"><PlanList recs={recs} /></div>
+      <p className="small muted">O plano junta o que venceu para revisão, a dificuldade mais frequente nas suas partidas que ainda não foi superada e um treino misturado. O tema principal se alterna entre as suas três maiores dificuldades.</p>
+    </div>
+  )
+}

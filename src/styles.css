@@ -323,3 +323,29 @@ a.mission:hover .grow > div:first-child { color: var(--ouro2); }
   .kpis { grid-template-columns: 1fr 1fr; gap: 8px; }
   .kpis .kpi { padding: 12px; }
 }
+
+/* ───────── plano do dia, estágios, mapa de casas ───────── */
+.plan { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.plan a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; color: var(--txt); }
+.plan a:hover { background: var(--raised); text-decoration: none; }
+.plan .grow { display: flex; flex-direction: column; min-width: 0; }
+.plan .did { color: var(--muted); }
+.plan .did svg { color: var(--ok); }
+.ladder { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ladder li { border-top: 2px solid var(--line2); padding-top: 6px; font-size: 12px; line-height: 1.35; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+.ladder b { color: var(--sec); font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
+.ladder li.ok { border-top-color: var(--ok); }
+.ladder li.ok b { color: var(--ok); }
+.tabs a { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 8px; font-weight: 500; font-size: 14px; color: var(--muted); }
+.tabs a:hover { color: var(--txt); text-decoration: none; }
+.tabs a.on { background: var(--raised); color: var(--txt); }
+.trainer-groups { display: inline-flex; }
+.heatboard { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; max-width: 420px; }
+.heatboard button { aspect-ratio: 1; border: 1px solid var(--line); border-radius: 4px; background: var(--bg0); color: var(--txt); font-size: 13px; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.heatboard button:disabled { cursor: default; }
+.heatboard button.on { outline: 2px solid var(--ouro); }
+.heatboard i { font-style: normal; font-size: 9px; color: var(--muted); }
+@media (max-width: 760px) {
+  .ladder { grid-template-columns: 1fr 1fr; }
+  .tabs a { min-height: 40px; }
+}

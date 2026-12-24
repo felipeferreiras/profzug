@@ -6,6 +6,8 @@ import { sanPt, uciLineToSan } from '../../lib/chessutil'
 import { flipped } from '../../lib/explain'
 import { safeChess } from '../../lib/chessutil'
 import { fenAt } from './Spots'
+import { formationReport } from '../../lib/formations'
+import { tradeFactRows } from '../../lib/habits'
 import type { GameRecord } from '../../lib/record'
 
 const Kpi = ({ v, t }: { v: React.ReactNode; t: string }) => <div className="card flat kpi"><b>{v}</b><span>{t}</span></div>
@@ -80,13 +82,43 @@ export function Structures({ recs }: { recs: GameRecord[] }) {
           </tbody>
         </table>
       </div>
+      <Formations recs={recs} />
       <p className="tiny muted">Conta a partida em que a estrutura durou pelo menos 5 lances seus depois da abertura. Aproveitamento depende também do adversário; os pontos perdidos por lance medem melhor o seu jogo.</p>
+    </div>
+  )
+}
+
+function Formations({ recs }: { recs: GameRecord[] }) {
+  const rows = useMemo(() => formationReport(recs), [recs])
+  if (!rows.length) return null
+  return (
+    <div className="card">
+      <h3>Formações com nome</h3>
+      <p className="small muted">Reconhecidas pelos peões, venham da abertura que vierem, quando duram pelo menos 4 lances seus.</p>
+      <ul className="hang-list">
+        {rows.map((r) => {
+          const me = r.side === 'a' ? r.f.a : r.f.b
+          const him = r.side === 'a' ? r.f.b : r.f.a
+          return (
+            <li key={r.f.id + r.side}>
+              <b>{r.f.label}</b> <Few n={r.games} />
+              <span className="meta">{r.games} {r.games === 1 ? 'partida' : 'partidas'} como {me.who} · aproveitamento {r.score}% · {br(r.loss)} pontos perdidos por lance</span>
+              <details><summary className="small">Planos dos dois lados</summary>
+                <p className="small" style={{ margin: '6px 0' }}><b>Você:</b> {me.plan.join(' ')}</p>
+                <p className="small" style={{ margin: '6px 0' }}><b>Adversário:</b> {him.plan.join(' ')}</p>
+              </details>
+              {r.example && <a className="small" href={`#/analise/fen/${encodeURIComponent(fenAt(r.example.game, r.example.move.ply))}`}>Ver um exemplo seu</a>}
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }
 
 export function Trades({ recs }: { recs: GameRecord[] }) {
   const r = useMemo(() => tradeReport(recs), [recs])
+  const facts = useMemo(() => tradeFactRows(recs), [recs])
   const [sel, setSel] = useState<string | null>(null)
   if (!r.total && !r.avoided) return <p className="muted">Nenhuma troca registrada nas partidas analisadas.</p>
   const row = r.rows.find((x) => x.t === sel) ?? [...r.rows].sort((a, b) => b.bad.length + b.avoided.length - a.bad.length - a.avoided.length)[0]
@@ -114,6 +146,7 @@ export function Trades({ recs }: { recs: GameRecord[] }) {
         <div className="card">
           <h3>Por situação</h3>
           <table className="tbl"><thead><tr><th>Quando trocou</th><th>Trocas</th><th>Ruins</th></tr></thead><tbody>
+            {facts.map((w) => <tr key={w.label}><td>{w.label}</td><td>{w.n}</td><td>{pctOf(w.bad, w.n)}% <Few n={w.n} /></td></tr>)}
             {r.when.map((w) => <tr key={w.label}><td>{w.label}</td><td>{w.n}</td><td>{pctOf(w.bad, w.n)}% <Few n={w.n} /></td></tr>)}
           </tbody></table>
           <p className="tiny muted mt">Regra prática: com material a mais, trocar peças ajuda. Com material a menos, costuma ajudar o adversário.</p>
@@ -140,7 +173,7 @@ export function Critical({ recs }: { recs: GameRecord[] }) {
         : pace
   return (
     <div className="col" style={{ gap: 18 }}>
-      <p className="small muted" style={{ margin: 0 }}>Posição crítica: depois da abertura, com a partida em jogo, em que o melhor lance vale pelo menos 10 pontos a mais que o segundo. Retomadas não contam.</p>
+      <p className="small muted" style={{ margin: 0 }}>Posição crítica: a partida ainda em jogo e o melhor lance vale pelo menos 10 pontos a mais que o segundo. Retomadas não contam.</p>
       <Coach tone="pensar" text={text} />
       <div className="grid g4 kpis">
         <Kpi v={r.total} t="posições críticas" />
@@ -158,7 +191,12 @@ export function Critical({ recs }: { recs: GameRecord[] }) {
           <p className="tiny muted mt">Posições difíceis tomam mais tempo e também geram mais erros, então a tabela não prova que pensar mais ajuda ou atrapalha.</p>
         </div>
       )}
+      <div className="card">
+        <h3>Que tipo de decisão era</h3>
+        <table className="tbl"><thead><tr><th>Situação</th><th>Vezes</th><th>Erro</th></tr></thead><tbody>{r.kinds.map((k) => <tr key={k.label}><td>{k.label}</td><td>{k.n} <Few n={k.n} /></td><td>{k.n ? `${k.miss}%` : '—'}</td></tr>)}</tbody></table>
+      </div>
       <div className="card"><h3>Críticas que você errou</h3><Spots list={r.missed} /></div>
+      {r.hits.length > 0 && <details className="card share"><summary>Críticas que você acertou ({r.hits.length})</summary><div className="mt"><Spots list={r.hits} /></div></details>}
     </div>
   )
 }

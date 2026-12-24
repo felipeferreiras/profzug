@@ -1,0 +1,46 @@
+/** O plano do dia: junta revisões, dificuldades, repertório e finais no tempo que o aluno tem. */
+import { patterns, breaks, repertoire, PATTERNS, type RepGame } from './coach'
+import { masteryOf, nextAction } from './mastery'
+import { dueItems, type State } from './store'
+import type { GameRecord } from './record'
+import type { IconName } from '../components/Icon'
+
+export interface Task { id: string; min: number; title: string; why: string; href: string; icon: IconName }
+export const TIMES = [15, 20, 40] as const
+
+export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'puzzle' | 'labs' | 'endgames'>, recs: GameRecord[], minutes: number, now = Date.now()): Task[] {
+  const out: Task[] = []
+  const due = dueItems(s.srs).length
+  const dueRep = dueItems(s.repertoire).length
+  if (due) out.push({ id: 'rev', min: 5, title: `Revisar ${Math.min(due, 10)} ${due === 1 ? 'posição' : 'posições'}`, why: 'Está na hora de provar que você lembra.', href: '#/taticas/revisao', icon: 'revisao' })
+  const pats = patterns(recs).map((p) => ({ p, m: masteryOf(p, recs, s.training, s.srs, now) }))
+  // impacto = frequência x custo; o que está em observação ou consolidado não ocupa o dia
+  const open = pats.map((x) => ({ ...x, act: nextAction(x.p, x.m) })).filter((x) => x.act)
+  // o tema do dia muda, para não repetir só o primeiro da lista
+  const day = Math.floor(now / 864e5)
+  const top = open.slice(0, 3)
+  const main = top.length ? top[day % top.length] : undefined
+  if (main) out.push({ id: 'pad:' + main.p.id, min: 5, title: PATTERNS[main.p.id].label, why: `Aconteceu em ${main.p.games} de ${recs.length} partidas. ${main.act!.label}.`, href: main.act!.href, icon: 'alvo' })
+  else out.push({ id: 'tat', min: 5, title: 'Táticas do seu nível', why: recs.length ? 'Nenhuma dificuldade recorrente pendente hoje.' : 'Analise suas partidas para o plano mirar nos seus erros.', href: '#/taticas/trilha', icon: 'taticas' })
+  if (dueRep) out.push({ id: 'rep', min: 5, title: `Revisar ${dueRep} ${dueRep === 1 ? 'linha' : 'linhas'} de abertura`, why: 'Linhas do seu repertório que venceram hoje.', href: '#/aberturas', icon: 'repertorio' })
+  out.push({ id: 'real', min: 5, title: 'Partida real', why: 'Posições misturadas, sem dizer o tema: é assim que a tática aparece no jogo.', href: '#/laboratorio/real', icon: 'taticas' })
+  const fin = Object.values(s.endgames).filter((e) => e.done).length
+  const alt: Task[] = [
+    { id: 'visao', min: 5, title: 'Laboratório de visão', why: 'Xeques, capturas e casas de fuga em posições novas.', href: '#/laboratorio/visao', icon: 'raiox' },
+    { id: 'fin', min: 5, title: 'Um final teórico', why: `Você já dominou ${fin}.`, href: '#/finais', icon: 'finais' },
+    { id: 'sac', min: 5, title: 'Sacrifícios: funciona ou não?', why: 'Separar o sacrifício correto do bonito.', href: '#/laboratorio/sacrificios', icon: 'dica' },
+    { id: 'calc', min: 5, title: 'Teste de cálculo', why: 'Ver, calcular e avaliar em separado.', href: '#/treinador/calculo', icon: 'revisar' },
+  ]
+  const reps: RepGame[] = recs.map((r) => ({ color: r.color, result: r.result, moves: r.moves, url: r.url, family: r.family, losses: new Map(r.my.map((m) => [m.ply, m.loss])) }))
+  const b = recs.length >= 10 ? [...breaks(repertoire(reps, 'w')), ...breaks(repertoire(reps, 'b'))].filter((x) => x.kind !== 'aposta').sort((x, y) => y.n - x.n)[0] : undefined
+  if (b) alt.unshift({ id: 'abre', min: 5, title: `Abertura: ${b.family}`, why: `Você perde terreno aqui em ${b.n} partidas.`, href: '#/treinador/repertorio', icon: 'repertorio' })
+  if (top.length > 1) alt.unshift({ id: 'pad2:' + top[(day + 1) % top.length].p.id, min: 5, title: PATTERNS[top[(day + 1) % top.length].p.id].label, why: 'Sua segunda prioridade.', href: top[(day + 1) % top.length].act!.href, icon: 'alvo' })
+  for (let i = 0; out.reduce((x, t) => x + t.min, 0) < minutes && i < alt.length; i++) out.push(alt[(i + (top.length > 1 ? 0 : day)) % alt.length])
+  const fit: Task[] = []
+  let left = minutes
+  for (const t of out) if (t.min <= left) {
+    fit.push(t)
+    left -= t.min
+  }
+  return fit
+}

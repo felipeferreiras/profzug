@@ -3,15 +3,11 @@
  */
 import { useSyncExternalStore } from 'react'
 import { sanitizeState, readBackup, writeBackup, restore } from './sanitize'
+import { srsReview, type SrsItem } from './srs'
 import { loadRecords, replaceRecords, clearRecords } from './memory'
 
-export interface SrsItem {
-  ease: number
-  interval: number // dias
-  due: number // timestamp
-  reps: number
-  lapses: number
-}
+export { srsReview, type SrsItem }
+
 export interface OwnPuzzle {
   id: string
   fen: string
@@ -30,6 +26,8 @@ export interface TrainLog {
   at: number
   ok: number
   total: number
+  /** 'new' = posições inéditas do banco; sem isto, posições do próprio aluno */
+  k?: 'new'
 }
 /** Um teste de cálculo: acertos em cada etapa. */
 export interface CalcLog {
@@ -77,6 +75,10 @@ export interface State {
   /** Treinador: sessões por padrão de erro e testes de cálculo. */
   training: TrainLog[]
   calc: CalcLog[]
+  /** Laboratório: acertos por exercício e nível atual. */
+  labs: Record<string, { ok: number; total: number; level: number }>
+  /** Plano do dia: tempo escolhido e tarefas abertas hoje. */
+  plan: { minutes: number; day: string; done: string[] }
   /** De qual perfil de divulgação o aluno veio (?canal=). */
   origin: { first?: { id: string; at: string }; last?: { id: string; at: string }; visits: Record<string, number> }
   settings: { sound: boolean; coords: boolean; boardTheme: 'verde' | 'madeira' | 'azul'; lichessToken?: string; pieceAnim: boolean; proxy?: string }
@@ -105,6 +107,8 @@ const DEFAULT: State = {
   profile: { chesscom: '', lichess: '' },
   training: [],
   calc: [],
+  labs: {},
+  plan: { minutes: 20, day: '', done: [] },
   origin: { visits: {} },
   settings: { sound: true, coords: true, boardTheme: 'verde', pieceAnim: true },
 }
@@ -228,23 +232,7 @@ export function ensureMissions() {
   })
 }
 
-/* ───────────── repetição espaçada (SM-2 simplificado) ───────────── */
-export function srsReview(item: SrsItem | undefined, quality: 0 | 1 | 2 | 3): SrsItem {
-  // quality: 0 = errou, 1 = difícil, 2 = bom, 3 = fácil
-  const it: SrsItem = item ? { ...item } : { ease: 2.5, interval: 0, due: 0, reps: 0, lapses: 0 }
-  if (quality === 0) {
-    it.reps = 0
-    it.lapses++
-    it.interval = 0.0007 // ~1 min: volta ainda nesta sessão
-    it.ease = Math.max(1.3, it.ease - 0.2)
-  } else {
-    it.reps++
-    it.interval = it.reps === 1 ? 1 : it.reps === 2 ? 3 : Math.round(it.interval * it.ease * (quality === 1 ? 0.8 : quality === 3 ? 1.3 : 1))
-    it.ease = Math.max(1.3, it.ease + (quality === 3 ? 0.15 : quality === 1 ? -0.15 : 0))
-  }
-  it.due = Date.now() + it.interval * 864e5
-  return it
-}
+/* ───────────── revisões ───────────── */
 export function dueItems(map: Record<string, SrsItem>): string[] {
   const now = Date.now()
   return Object.entries(map)

@@ -45,7 +45,8 @@ export interface MyMove {
   wp: number
   phase: MoveReview['phase']
   /** posição crítica: um lance é claramente melhor que os outros e a partida está em jogo */
-  crit?: 1
+  /** 2 = crítica ainda na abertura (fora da comparação com a base) */
+  crit?: 1 | 2
   /** segundos gastos e segundos no relógio antes do lance */
   t?: number
   left?: number
@@ -182,7 +183,7 @@ export async function recordGame(g: NGame, opts: { analyse?: Analyse; onProgress
       out.t = r1(Math.max(0, before - g.clocks[i] + (i >= 2 ? g.increment : 0)))
     }
     const retake = !!prev && !!safeChess(prev.fenBefore).get(prev.uci.slice(2, 4) as Square) && m.bestUci?.slice(2, 4) === prev.uci.slice(2, 4)
-    if (m.gap >= 10 && m.gap < 100 && m.wpBefore > 10 && m.wpBefore < 95 && !retake && m.phase !== 'abertura') out.crit = 1
+    if (m.gap >= 10 && m.gap < 100 && m.wpBefore > 10 && m.wpBefore < 95 && !retake && i >= 6) out.crit = m.phase === 'abertura' ? 2 : 1
     const err = errorRec(m, prev)
     if (err) out.err = err
     if (i >= 6) {

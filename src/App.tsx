@@ -18,6 +18,7 @@ import Repertoire from './pages/Repertoire'
 import Plans from './pages/Plans'
 import Settings from './pages/Settings'
 import Trainer from './pages/Trainer'
+import Lab from './pages/Lab'
 
 const NAV = [
   { sec: 'Comece aqui' },
@@ -26,6 +27,7 @@ const NAV = [
   { r: 'treinador', ic: 'revisar', t: 'Treinador' },
   { sec: 'Treinar' },
   { r: 'taticas', ic: 'taticas', t: 'Táticas' },
+  { r: 'laboratorio', ic: 'alvo', t: 'Laboratório' },
   { r: 'estrategia', ic: 'estrategia', t: 'Estratégia' },
   { r: 'finais', ic: 'finais', t: 'Finais' },
   { r: 'aberturas', ic: 'repertorio', t: 'Repertório' },
@@ -105,6 +107,7 @@ export default function App() {
       case 'perfil': return <Profile />
       case 'treinador': return <Trainer args={route.slice(1)} />
       case 'analise': return <Analysis args={route.slice(1)} />
+      case 'laboratorio': return <Lab args={route.slice(1)} />
       case 'taticas': return <Tactics args={route.slice(1)} />
       case 'finais': return <Endgames args={route.slice(1)} />
       case 'estrategia': return <Strategy args={route.slice(1)} />

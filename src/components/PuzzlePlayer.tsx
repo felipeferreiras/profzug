@@ -36,6 +36,8 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
   const reported = useRef(false)
   const tries = useRef(0)
   const usedHint = useRef(false)
+  // dica em degraus: 1 = o tema, 2 = a peça, 3 = o lance
+  const [step, setStep] = useState(0)
   const solverColor = useRef(turnOf(spec.fen))
   const startFen = useRef(spec.fen)
 
@@ -44,6 +46,7 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
     tries.current = 0
     usedHint.current = false
     setHint([])
+    setStep(0)
     setStatus('play')
     setIdx(0)
     setLast(null)
@@ -87,6 +90,7 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
     const isMate = ch.isCheckmate()
     let correct = uci === expected || (expected && expected.slice(0, 4) === uci.slice(0, 4) && !expected[4] && !promotion) || isMate
     setHint([])
+    setStep(0)
     if (!correct && spec.acceptByEngine && idx === 0) {
       setStatus('checking')
       setMsg({ t: 'Conferindo esse lance com o motor…', e: 'pensar' })
@@ -147,8 +151,11 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
   const showHint = () => {
     usedHint.current = true
     const u = spec.solution[idx]
-    if (u) setHint([{ orig: u.slice(0, 2), brush: 'P' }])
-    setMsg({ t: spec.hint ?? 'Olhe para a peça marcada…', e: 'pensar' })
+    // sem dica escrita, começa direto pela peça
+    const n = step === 0 && !spec.hint ? 2 : step + 1
+    setStep(n)
+    if (n >= 2 && u) setHint([n === 2 ? { orig: u.slice(0, 2), brush: 'P' } : { orig: u.slice(0, 2), dest: u.slice(2, 4), brush: 'P' }])
+    setMsg({ t: n === 1 ? spec.hint! : n === 2 ? 'É a peça marcada que joga.' : 'Este é o lance. Antes de jogar, diga por que ele funciona.', e: 'pensar' })
   }
   const showSolution = () => {
     finish(false)
@@ -173,7 +180,7 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
         {status === 'shown' && <div className="result-banner info">Solução mostrada</div>}
         {status === 'checking' && <div className="result-banner info">Conferindo com o Stockfish…</div>}
         <div className="row">
-          {status === 'play' && <button className="btn" onClick={showHint}><Icon n="dica" />Dica</button>}
+          {status === 'play' && step < 3 && <button className="btn" onClick={showHint}><Icon n="dica" />{step === 0 ? 'Dica' : step === 1 ? 'Qual peça?' : 'Qual lance?'}</button>}
           {status === 'wrong' && <button className="btn pri" onClick={retry}><Icon n="retry" />Tentar de novo</button>}
           {(status === 'play' || status === 'wrong') && <button className="btn ghost" onClick={showSolution}>Ver solução</button>}
           {(status === 'solved' || status === 'shown' || status === 'wrong') && onNext && <button className="btn gold" onClick={onNext}>Próximo →</button>}

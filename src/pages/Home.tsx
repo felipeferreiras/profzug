@@ -5,6 +5,11 @@ import { BRAND } from '../config/brand'
 import Board from '../components/Board'
 import puzzles from '../data/puzzles.json'
 import { STUDIES } from '../data/studies'
+import { useMemo } from 'react'
+import { PlanList } from './trainer/Today'
+import { useRecords } from '../lib/memory'
+import { recordsOf } from '../lib/scan'
+import type { Report } from '../lib/profile'
 
 const TIPS = [
   'Antes de cada lance, pergunte: o que o meu adversário quer?',
@@ -35,6 +40,8 @@ export default function Home() {
     return s.activity[d] ?? 0
   })
   const report = s.profile.report as { skills?: Record<string, number>; plan?: { title: string; why: string; route: string; minutes: number }[] } | undefined
+  const all = useRecords()
+  const recs = useMemo(() => recordsOf(s.profile.report as Report | undefined, all ?? []), [s.profile.report, all])
   return (
     <div className="col" style={{ gap: 22 }}>
       <section className="hero">
@@ -60,6 +67,8 @@ export default function Home() {
         <div className="card flat kpi"><b>{s.puzzle.rating}</b><span>rating de puzzles · {s.puzzle.solved}/{s.puzzle.attempts} resolvidos</span></div>
         <a className="card flat kpi kpi-link" href={dueTac > 0 || dueRep === 0 ? '#/taticas/revisao' : '#/aberturas'}><b>{due}</b><span>{due === 0 ? 'revisões para hoje' : `para revisar hoje · ${dueTac} ${dueTac === 1 ? 'posição' : 'posições'}, ${dueRep} de repertório`}</span></a>
       </div>
+
+      {recs.length > 0 && <div className="card"><PlanList recs={recs} /></div>}
 
       <div className="grid g2">
         <div className="card">
@@ -103,7 +112,7 @@ export default function Home() {
             {report.plan.map((p) => (
               <a key={p.title} className="card flat click" href={p.route}>
                 <b>{p.title}</b>
-                <p className="small muted" style={{ margin: '6px 0 0' }}>{p.why}</p>
+                <p className="small muted" style={{ margin: '6px 0 0' }}>{p.why.replace(/(\d)\.(\d)/g, '$1,$2')}</p>
                 {p.minutes > 0 && <span className="meta mt">{p.minutes} min por dia</span>}
               </a>
             ))}
@@ -125,7 +134,8 @@ export default function Home() {
         <h2>Trilhas de treino</h2>
         <div className="grid g3">
           {[
-            ['#/taticas', 'taticas', 'Táticas por tema', `${puzzles.length} puzzles conferidos pelo motor, o diário do Lichess, corrida contra o relógio e os erros das suas partidas.`],
+            ['#/taticas', 'taticas', 'Táticas por tema', `Mais de 2.400 puzzles por tema e nível, o diário do Lichess, corrida contra o relógio e os erros das suas partidas.`],
+            ['#/laboratorio', 'alvo', 'Laboratório', 'Treinos de visão, sacrifícios, trocas e posições misturadas, como numa partida real.'],
             ['#/estrategia', 'estrategia', 'Estratégia dos clássicos', 'Capablanca, Nimzowitsch e Lasker em lições de “encontre o plano”, com o motor conferindo.'],
             ['#/finais', 'finais', 'Finais teóricos', 'Lucena, Philidor, Réti, oposição e mates básicos, jogados contra o Stockfish.'],
             ['#/aberturas', 'repertorio', 'Repertório', 'Treine suas aberturas lance a lance, com repetição espaçada.'],

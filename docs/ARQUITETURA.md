@@ -8,7 +8,8 @@ Navegador do aluno
  ├─ Web Worker: Stockfish 18 lite WASM (análise, revisão, finais, Raio-X profundo)
  ├─ localStorage: progresso, XP, SRS, estudos, puzzles próprios
  ├─ fetch → api.chess.com (público) ── opcional via proxy-worker (cache)
- └─ fetch → lichess.org / explorer.lichess.ovh (OAuth PKCE)
+ ├─ fetch → lichess.org / explorer.lichess.ovh (OAuth PKCE)
+ └─ fetch → tablebase.lichess.ovh (só quando o aluno pede para conferir um final; envia só a posição)
 ```
 
 - **Custo: zero.** Qualquer hospedagem estática serve (Cloudflare Pages, Netlify, GitHub Pages).
@@ -24,6 +25,16 @@ Cada partida é analisada uma vez e vira um registro permanente. Todos os diagn�
 | `src/lib/memory.ts` | Guarda os registros em IndexedDB (`fortaleza` / `partidas`), entra no backup e em "Apagar tudo" |
 | `src/lib/coach.ts` | Padrões recorrentes, repertório, ameaças, estruturas, trocas, decisões críticas, comparação e memória de aprendizado. Funções puras, sem motor nem tela |
 | `src/lib/calc.ts`, `src/lib/mirror.ts` | Teste de cálculo e adversário que joga como o aluno |
+| `src/lib/themes.ts` | Detector de temas com vários rótulos. Conferido contra puzzles etiquetados do Lichess por `tools/validar_temas.ts`; só os temas com mais de 70% de precisão (`RELIABLE`) viram diagnóstico |
+| `src/lib/evidence.ts`, `src/lib/stats.ts` | Rótulos de cada erro, denominadores, intervalo de Wilson, tendência, confiança e reamostragem |
+| `src/lib/mastery.ts` | Estágios: corrigir, reter, generalizar, transferir. Liga cada padrão aos temas do banco |
+| `src/lib/srs.ts` | Revisão com FSRS (`ts-fsrs`). Converte itens do agendador antigo; `kept` conta acertos sem ajuda em outro dia |
+| `src/lib/plan.ts` | Plano do dia de 15, 20 ou 40 minutos |
+| `src/lib/advantage.ts`, `src/lib/tablebase.ts` | Conversão e salvamento de posições; finais com até 7 peças |
+| `src/lib/formations.ts`, `src/lib/habits.ts` | Formações de peões com nome; mapa de casas, relógio e fatos das trocas |
+| `src/lib/vision.ts`, `src/lib/bank.ts` | Perguntas do laboratório de visão; banco de puzzles |
+| `src/data/banco.json` | 2.432 puzzles do Lichess (CC0), equilibrados por tema e faixa de rating. Carregado só quando preciso |
+| `src/data/posicoes.json` | Posições calmas, sacrifícios que falham e trocas, geradas por `tools/posicoes.ts` com o mesmo Stockfish |
 | `src/data/referencia.json` | Médias por faixa de rating (torneios públicos do Lichess), geradas por `tools/gen_referencia.ts` |
 
 Regras que mantêm os números honestos:
@@ -32,6 +43,9 @@ Regras que mantêm os números honestos:
 - **Padrão recorrente** exige o mesmo erro em 3 partidas diferentes.
 - **"Caiu" ou "aumentou"** exige 10 partidas jogadas depois do treino e uma diferença que o acaso explicaria em menos de 10% das vezes.
 - **"Joga como"** só aparece nas métricas que melhoram faixa a faixa na base de referência.
+- **Generalizar** exige 8 posições inéditas com 70% de acerto sem dica. **Consolidado** exige também queda clara nas partidas.
+- **Confiança** depende das partidas (baixa até 14, média até 39, alta a partir de 40) e é sempre baixa com menos de 5 casos.
+- Chess.com e Lichess não entram juntos na comparação por rating.
 - Se a análise mudar, aumente `RECORD_V` (os registros antigos são refeitos) e gere de novo a referência.
 - Campo novo no registro precisa entrar em `src/lib/sanitize.ts`.
 

@@ -226,7 +226,7 @@ export function tradeReport(games: GameRecord[]) {
 /* ───────────── 7. decisões críticas ───────────── */
 /** Tempos em % do tempo inicial, para juntar blitz e rápidas na mesma conta. */
 export function criticalReport(games: GameRecord[]) {
-  const all = spots(games).filter((s) => s.move.phase !== 'abertura')
+  const all = spots(games).filter((s) => s.move.phase !== 'abertura' || s.move.crit)
   const share = (s: Spot) => (s.move.t! / s.game.initial) * 100
   const timed = all.filter((s) => s.move.t !== undefined)
   const crit = all.filter((s) => s.move.crit)
@@ -240,6 +240,11 @@ export function criticalReport(games: GameRecord[]) {
   return {
     total: crit.length, missed: crit.filter((s) => s.move.loss >= ERR), missRate: miss(crit), timed: tCrit.length,
     avgCrit: r1(avgCrit), avgRest: r1(avgRest), ratio: avgRest ? r1(avgCrit / avgRest) : 0,
+    kinds: ([['Defender uma posição pior', (w: number) => w < 40], ['Decidir uma posição equilibrada', (w: number) => w >= 40 && w <= 65], ['Converter uma vantagem', (w: number) => w > 65]] as const).map(([label, f]) => {
+      const l = crit.filter((s) => f(s.move.wp))
+      return { label, n: l.length, miss: miss(l) }
+    }),
+    hits: crit.filter((s) => s.move.loss < 2),
     fast: { n: fast.length, miss: miss(fast) }, slow: { n: slow.length, miss: miss(slow) },
   }
 }
@@ -268,7 +273,7 @@ export function metrics(games: GameRecord[]): Metrics {
     erros: rate(m, (x) => x.loss >= ERR),
     soltas: rate(m, (x) => !!x.err && patternOf(x.err, x.phase) === 'solta'),
     ameacas: rate(m.filter((x) => x.threat), (x) => x.threat!.o === 'ok'),
-    criticas: rate(m.filter((x) => x.crit), (x) => x.loss < ERR),
+    criticas: rate(m.filter((x) => x.crit === 1), (x) => x.loss < ERR),
   }
 }
 export interface Band { min: number; max: number; games: number; m: Metrics }

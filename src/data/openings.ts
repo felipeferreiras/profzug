@@ -41,4 +41,8 @@ export const THEMES: Record<string, string> = {
   mateBoden: 'Mate de Boden', mateArabe: 'Mate árabe', mateAnastasia: 'Mate de Anastasia', mateLegal: 'Mate de Légal',
   rupturaPeoes: 'Ruptura de peões', final: 'Final', promocao: 'Promoção', subpromocao: 'Subpromoção', abertura: 'Armadilha de abertura',
   grandeDiagonal: 'Grande diagonal', peao: 'Tática de peão', desvio: 'Desvio', eliminacaoDefensor: 'Eliminação do defensor',
+  mateEm3: 'Mate em 3', xequeDuplo: 'Xeque duplo', pecaSolta: 'Peça sem defesa', pecaPresa: 'Peça sem saída', atracao: 'Atração', interferencia: 'Interferência',
+  intermediario: 'Lance intermediário', liberacao: 'Liberação de linha', raioX: 'Raio-X', reiExposto: 'Rei exposto', ataqueRei: 'Ataque ao rei', f2f7: 'Ataque a f2 ou f7',
+  defesa: 'Defesa', lanceQuieto: 'Lance quieto', zugzwang: 'Zugzwang', peaoAvancado: 'Peão avançado', finalPeoes: 'Final de peões', finalTorres: 'Final de torres',
+  finalBispos: 'Final de bispos', finalCavalos: 'Final de cavalos', finalDamas: 'Final de damas', meioJogo: 'Meio-jogo', igualar: 'Salvar a posição',
 }
