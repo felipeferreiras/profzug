@@ -1,32 +1,45 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Board from '../../components/Board'
 import Coach from '../../components/Coach'
-import { mirrorMove, styleOf } from '../../lib/mirror'
+import { mirrorMove, styleOf, EMPTY, type Style } from '../../lib/mirror'
 import { safeChess, playUci, sanPt, type Color } from '../../lib/chessutil'
 import { sansToTree, toPgn } from '../../lib/pgn'
 import { sfxForSan } from '../../lib/sound'
 import { go } from '../../lib/router'
+import { HumanGate, LevelSelect, nearLevel, useHuman } from '../../components/Human'
+import { levelName } from '../../lib/human'
 import type { GameRecord } from '../../lib/record'
 
 export default function Mirror({ recs }: { recs: GameRecord[] }) {
   const [me, setMe] = useState<Color | null>(null)
-  if (!me)
-    return (
-      <div className="col" style={{ maxWidth: 760, gap: 18 }}>
-        <p style={{ margin: 0 }}>Um adversário que joga como você: repete suas aberturas e erra na mesma medida, em cada fase e nas posições críticas. Jogar contra ele mostra como é enfrentar os seus próprios hábitos.</p>
-        {recs.length < 20 && <div className="notice">Com {recs.length} partidas analisadas o retrato ainda é grosseiro. A partir de 20 ele fica mais fiel.</div>}
-        <div className="row">
-          <button className="btn pri" onClick={() => setMe('w')}>Jogar de brancas</button>
-          <button className="btn" onClick={() => setMe('b')}>Jogar de pretas</button>
-        </div>
+  const [who, setWho] = useState<'eu' | 'nivel'>('eu')
+  const mine = recs[recs.length - 1]?.myRating || 1500
+  const [level, setLevel] = useState(() => nearLevel(mine))
+  const h = useHuman()
+  const style = useMemo(() => (me && who === 'eu' ? styleOf(recs, me === 'w' ? 'b' : 'w') : EMPTY), [recs, me, who])
+  const ready = h.status === 'pronto'
+  if (me) return <Play key={me} style={style} me={me} who={who === 'eu' ? 'Seu espelho' : `Jogador ${level < 1100 || level >= 2000 ? '' : 'de '}${levelName(level)}`} rating={ready ? (who === 'eu' ? mine : level) : undefined} onExit={() => setMe(null)} />
+  return (
+    <div className="col" style={{ maxWidth: 760, gap: 18 }}>
+      <div className="tabs" style={{ alignSelf: 'flex-start' }}>
+        <button className={who === 'eu' ? 'on' : ''} aria-pressed={who === 'eu'} onClick={() => setWho('eu')}>Contra mim</button>
+        <button className={who === 'nivel' ? 'on' : ''} aria-pressed={who === 'nivel'} onClick={() => setWho('nivel')}>Contra um nível</button>
       </div>
-    )
-  return <Game key={me} recs={recs} me={me} onExit={() => setMe(null)} />
+      <p style={{ margin: 0 }}>{who === 'eu' ? <>Um adversário que repete suas aberturas e depois {ready ? 'joga como alguém do seu nível' : 'erra na mesma medida que você'}. Jogar contra ele mostra como é enfrentar os seus próprios hábitos.</> : 'Um adversário que escolhe os lances que pessoas daquele nível costumam escolher, com os erros típicos delas. Bem diferente de um motor enfraquecido.'}</p>
+      <HumanGate why={who === 'eu' ? 'Com o modelo de jogadores, seu espelho erra como gente do seu nível, e não como um motor enfraquecido. Sem ele, dá para jogar do mesmo jeito.' : 'Esse adversário precisa do modelo de jogadores.'}>
+        {who === 'nivel' && <LevelSelect value={level} onChange={setLevel} />}
+      </HumanGate>
+      {who === 'eu' && recs.length < 20 && <div className="notice">Com {recs.length} partidas analisadas o retrato ainda é grosseiro. A partir de 20 ele fica mais fiel.</div>}
+      <div className="row">
+        <button className="btn pri" disabled={who === 'nivel' && !ready} onClick={() => setMe('w')}>Jogar de brancas</button>
+        <button className="btn" disabled={who === 'nivel' && !ready} onClick={() => setMe('b')}>Jogar de pretas</button>
+      </div>
+    </div>
+  )
 }
 
-function Game({ recs, me, onExit }: { recs: GameRecord[]; me: Color; onExit: () => void }) {
-  const him: Color = me === 'w' ? 'b' : 'w'
-  const style = useMemo(() => styleOf(recs, him), [recs, him])
+/** Partida contra um adversário imitado. `rating` liga o modelo de jogadores. */
+export function Play({ style, me, who, rating, onExit }: { style: Style; me: Color; who: string; rating?: number; onExit: () => void }) {
   const [sans, setSans] = useState<string[]>([])
   const [info, setInfo] = useState('')
   const [err, setErr] = useState(false)
@@ -53,12 +66,12 @@ function Game({ recs, me, onExit }: { recs: GameRecord[]; me: Color; onExit: () 
     let ok = true
     void (async () => {
       try {
-        const [c] = await Promise.all([mirrorMove(ch.fen(), sans.length, style), new Promise((r) => setTimeout(r, 500))])
+        const [c] = await Promise.all([mirrorMove(ch.fen(), sans.length, style, undefined, undefined, rating ? { rating } : undefined), new Promise((r) => setTimeout(r, 500))])
         if (!ok || !live.current || !c) return
         const m = playUci(safeChess(ch.fen()), c.uci)
         if (!m) return
         sfxForSan(m.san)
-        setInfo(c.from === 'repertorio' ? `${sanPt(m.san)}: é o que você costuma jogar aqui.` : c.loss >= 10 ? `${sanPt(m.san)}: há um erro neste lance. Encontre a punição.` : `${sanPt(m.san)}.`)
+        setInfo(c.from === 'repertorio' ? `${sanPt(m.san)}: é o que ${who === 'Seu espelho' ? 'você' : who} costuma jogar aqui.` : c.loss >= 10 ? `${sanPt(m.san)}: há um erro neste lance. Encontre a punição.` : `${sanPt(m.san)}.`)
         setSans((s) => [...s, m.san])
       } catch {
         if (ok) setErr(true)
@@ -76,11 +89,11 @@ function Game({ recs, me, onExit }: { recs: GameRecord[]; me: Color; onExit: () 
   }
   const review = () => {
     const t = sansToTree(sans)
-    t.headers = { White: me === 'w' ? 'Você' : 'Seu espelho', Black: me === 'b' ? 'Você' : 'Seu espelho', Orientation: me === 'w' ? 'white' : 'black' }
+    t.headers = { White: me === 'w' ? 'Você' : who, Black: me === 'b' ? 'Você' : who, Orientation: me === 'w' ? 'white' : 'black' }
     sessionStorage.setItem('fx-analise', toPgn(t))
     go('/analise/sessao/' + me)
   }
-  const result = !over ? '' : ch.isCheckmate() ? (myTurn ? 'Seu espelho deu mate.' : 'Você deu mate no seu espelho.') : 'Empate.'
+  const result = !over ? '' : ch.isCheckmate() ? (myTurn ? `${who} deu mate.` : 'Você deu mate.') : 'Empate.'
   return (
     <div className="study">
       <div className="board-col">
@@ -92,7 +105,7 @@ function Game({ recs, me, onExit }: { recs: GameRecord[]; me: Color; onExit: () 
         </div>
       </div>
       <div className="panel">
-        {err ? <div className="notice err">O motor não abriu neste navegador.</div> : <Coach tone={over ? 'certo' : 'pensar'} text={over ? result : myTurn ? info || 'Sua vez.' : 'Seu espelho está pensando…'} />}
+        {err ? <div className="notice err">O motor não abriu neste navegador.</div> : <Coach tone={over ? 'certo' : 'pensar'} text={over ? result : myTurn ? info || 'Sua vez.' : `${who} está pensando…`} />}
         <div className="movetree" aria-label="Lances">{sans.map((s, i) => <span key={i}>{i % 2 === 0 && <span className="mvn">{i / 2 + 1}.</span>}{sanPt(s)} </span>)}</div>
       </div>
     </div>

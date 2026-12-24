@@ -10,5 +10,6 @@ export default defineConfig({
     // título e descrição do index.html vêm de src/config/brand.ts
     { name: 'brand-html', transformIndexHtml: (html) => html.replace(/%BRAND_NAME%/g, BRAND.name).replace(/%BRAND_DESCRIPTION%/g, BRAND.description) },
   ],
+  worker: { format: 'es' },
   build: { chunkSizeWarningLimit: 1200, rolldownOptions: { input: ['index.html', 'embed.html'] } },
 })

@@ -7,6 +7,7 @@ import EvalGraph from '../components/EvalGraph'
 import MoveTree from '../components/MoveTree'
 import EnginePanel, { useLiveEngine } from '../components/EnginePanel'
 import Explorer from '../components/Explorer'
+import HumanPanel from '../components/Human'
 import Coach, { type Tone } from '../components/Coach'
 import { useTree } from '../lib/useTree'
 import { parsePgn, newTree, toPgn, mainline, splitPgn, deleteNode, promoteVariation, findPath, type GameTree, type Shape } from '../lib/pgn'
@@ -35,7 +36,7 @@ export default function Analysis({ args }: { args: string[] }) {
   const t = useTree(useMemo(() => initialTree(args), [args.join('/')])) // eslint-disable-line
   const [orientation, setOrientation] = useState<Color>(() => (args[2] === 'b' || t.tree.headers.Orientation === 'black' ? 'b' : 'w'))
   const [engineOn, setEngineOn] = useState(true)
-  const [tab, setTab] = useState<'lances' | 'explorador' | 'importar'>('lances')
+  const [tab, setTab] = useState<'lances' | 'explorador' | 'humano' | 'importar'>('lances')
   const [review, setReview] = useState<GameReview | null>(null)
   const [reviewMap, setReviewMap] = useState<Record<string, Klass>>({})
   const [progress, setProgress] = useState<number | null>(null)
@@ -198,6 +199,7 @@ export default function Analysis({ args }: { args: string[] }) {
           <div className="tabs">
             <button className={tab === 'lances' ? 'on' : ''} onClick={() => setTab('lances')}>Lances</button>
             <button className={tab === 'explorador' ? 'on' : ''} onClick={() => setTab('explorador')}>Explorador</button>
+            <button className={tab === 'humano' ? 'on' : ''} onClick={() => setTab('humano')}>Humano</button>
             <button className={tab === 'importar' ? 'on' : ''} onClick={() => setTab('importar')}>Importar / Exportar</button>
           </div>
           {tab === 'lances' && (
@@ -247,6 +249,7 @@ export default function Analysis({ args }: { args: string[] }) {
             </>
           )}
           {tab === 'explorador' && <Explorer fen={t.node.fen} onPlay={playUciMove} />}
+          {tab === 'humano' && <HumanPanel fen={t.node.fen} onPlay={playUciMove} />}
           {tab === 'importar' && (
             <div className="col">
               <label className="lbl">Cole um PGN (Chess.com, Lichess, ChessBase…) ou um FEN</label>

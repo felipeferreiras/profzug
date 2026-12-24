@@ -19,11 +19,13 @@
 | F15 | Relógio e criticidade | Feito |
 | F16 | Base comparativa e relatório semanal | Feito: base própria para Lichess (só torneios) e para Chess.com, com faixas de incerteza |
 | F17 | Retenção e generalização | Feito |
-| F18, F20 | Maia-2, dificuldade humana | Não feito. Exige PyTorch ou conversão do modelo, e os pesos estão no Google Drive |
-| F19 | Adversário espelho revisado | Não feito: depende do Maia-2 |
+| F18, F20 | Maia-2 e dificuldade humana | Feito: aba Humano na Análise e "Erros ao seu alcance" no Treinador. Roda no navegador, sob pedido |
+| F19 | Adversário espelho revisado | Feito: fora do repertório, joga lances comuns no nível. Também dá para jogar contra um nível ou contra a imitação de um adversário |
 | F21 | Preparação contra adversários | Primeira versão |
 | F22 | Treinador conversacional | Não feito. Exige servidor, chave de API e decisão de custo |
 | F23 | Mapa de calor, estilo e diário | Feito: mapa de casas, hábitos e diário de pensamento |
 | F24 | Sacrifícios | Feito |
 | F25 | Jogue como os mestres | Não feito |
 | F26, F27 | Academia, professores, comunidade | Não feito. Exige contas e servidor |
+
+**Antes do lançamento:** quando o sistema for dado como pronto, lembrar o responsável da política de privacidade (rascunho pendente).

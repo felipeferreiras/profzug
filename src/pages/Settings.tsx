@@ -80,6 +80,7 @@ export default function Settings() {
             <h3>Créditos e licenças</h3>
             <ul className="small" style={{ paddingLeft: 18, margin: 0 }}>
               <li>Motor: Stockfish 18 (GPLv3) via stockfish.js — roda como arquivo separado; código-fonte em github.com/official-stockfish e github.com/nmrugg/stockfish.js.</li>
+              <li>Modelo de jogadores: Maia-2, do CSSLab da Universidade de Toronto (MIT), convertido e comprimido por nós. Roda com ONNX Runtime Web, da Microsoft (MIT).</li>
               <li>Puzzles: base pública do Lichess (CC0), além de 40 selecionados à mão.</li>
               <li>Repetição espaçada: ts-fsrs (MIT), do projeto Open Spaced Repetition.</li>
               <li>Peças: set “cburnett” de Colin M.L. Burnett (GPLv2+), com ajustes de cor.</li>

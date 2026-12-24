@@ -112,7 +112,7 @@ export interface State {
   plan: { minutes: number; day: string; done: string[] }
   /** De qual perfil de divulgação o aluno veio (?canal=). */
   origin: { first?: { id: string; at: string }; last?: { id: string; at: string }; visits: Record<string, number> }
-  settings: { sound: boolean; coords: boolean; boardTheme: 'verde' | 'madeira' | 'azul'; lichessToken?: string; pieceAnim: boolean; proxy?: string }
+  settings: { sound: boolean; coords: boolean; boardTheme: 'verde' | 'madeira' | 'azul'; lichessToken?: string; pieceAnim: boolean; proxy?: string; /** aceitou baixar o modelo de jogadores (Maia-2) */ humano?: boolean }
 }
 
 const KEY = 'fortaleza-v1'

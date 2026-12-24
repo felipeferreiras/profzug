@@ -5,6 +5,8 @@ import { fetchChessCom, fetchLichess, TERM_PT, type NGame, type Report } from '.
 import { repertoire, lineText, pctOf, type RepGame, type RepNode } from '../../lib/coach'
 import { wilson } from '../../lib/stats'
 import { sanPt, type Color } from '../../lib/chessutil'
+import { HumanGate } from '../../components/Human'
+import { Play } from './Mirror'
 
 const toRep = (g: NGame): RepGame => ({ color: g.color, result: g.result, moves: g.moves, url: g.url, family: g.family })
 /** Preparação contra um adversário, com as partidas públicas dele. Nada é guardado. */
@@ -51,6 +53,9 @@ function Prep({ name, games, mine }: { name: string; games: NGame[]; mine: NGame
   const rep = useMemo(() => repertoire(theirs.map(toRep), his), [theirs, his])
   const own = useMemo(() => repertoire(mine.filter((g) => g.color === me).map(toRep), me), [mine, me])
   const [path, setPath] = useState<string[]>([])
+  const [play, setPlay] = useState(false)
+  const style = useMemo(() => ({ book: rep, loss: {} }), [rep])
+  const rating = useMemo(() => [...games].sort((a, b) => b.date - a.date)[0]?.myRating || 1500, [games])
   // caminha pela árvore dele; a chave de cada nó é a posição
   let node: RepNode | undefined = rep.nodes.get(rep.root)
   let my: RepNode | undefined = own.nodes.get(own.root)
@@ -64,6 +69,7 @@ function Prep({ name, games, mine }: { name: string; games: NGame[]; mine: NGame
   const score = (n: number, pts: number) => `${pctOf(pts, n)}%`
   const ci = wilson(loss.length, theirs.length)
   const edges = [...(node?.edges.values() ?? [])].sort((a, b) => b.n - a.n).slice(0, 8)
+  if (play) return <Play style={style} me={me} who={name} rating={rating} onExit={() => setPlay(false)} />
   return (
     <>
       <div className="tabs" style={{ alignSelf: 'flex-start' }}>
@@ -86,6 +92,12 @@ function Prep({ name, games, mine }: { name: string; games: NGame[]; mine: NGame
               <a className="small" href={`#/analise/fen/${encodeURIComponent(node?.fen ?? '')}`}>Analisar esta posição</a>
             </div>
           </div>
+          <HumanGate why={`Com o modelo de jogadores, você pode treinar contra uma imitação de ${name}: as aberturas dele e, depois, lances comuns no nível dele.`}>
+            <div className="card row">
+              <span className="grow small">Uma imitação de {name}: as aberturas dele e, depois, lances comuns no nível dele ({rating}). Não reproduz o estilo pessoal fora da abertura.</span>
+              <button className="btn pri" onClick={() => setPlay(true)}>Jogar contra a imitação</button>
+            </div>
+          </HumanGate>
         </>
       )}
     </>

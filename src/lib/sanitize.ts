@@ -179,7 +179,7 @@ const STATE = obj<State>({
   settings: obj<State['settings']>({
     sound: bool(true), coords: bool(true), pieceAnim: bool(true),
     boardTheme: oneOf('verde', 'madeira', 'azul'),
-    lichessToken: optStr(500), proxy: optStr(500),
+    lichessToken: optStr(500), proxy: optStr(500), humano: bool(false),
   }),
 })
 
