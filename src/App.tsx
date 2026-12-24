@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRoute, setToastHandler } from './lib/router'
 import { useStore, levelOf, ensureMissions } from './lib/store'
 import { Logo } from './components/Logo'
@@ -35,6 +35,15 @@ const NAV = [
   { r: 'config', ic: 'config', t: 'Configurações' },
 ] as const
 
+/** A folha "Mais" do celular só mostra o que a barra inferior não tem. */
+const BAR = ['inicio', 'taticas', 'perfil', 'estudos']
+const SHEET_NAV = NAV.filter((n, i) => {
+  if ('r' in n) return !BAR.includes(n.r)
+  const rest = NAV.slice(i + 1)
+  const end = rest.findIndex((x) => 'sec' in x)
+  return (end < 0 ? rest : rest.slice(0, end)).some((x) => 'r' in x && !BAR.includes(x.r))
+})
+
 export default function App() {
   const route = useRoute()
   const xp = useStore((s) => s.xp)
@@ -43,6 +52,36 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null)
   const [more, setMore] = useState(false)
   useEffect(() => setMore(false), [route.join('/')])
+  const sheetRef = useRef<HTMLElement>(null)
+  const moreRef = useRef<HTMLButtonElement>(null)
+  const closeSheet = () => {
+    setMore(false)
+    moreRef.current?.focus()
+  }
+  // ao abrir a folha, o foco vai para o primeiro link
+  useEffect(() => {
+    if (more) sheetRef.current?.querySelector<HTMLElement>('a')?.focus()
+  }, [more])
+  // Esc fecha e Tab fica preso dentro da folha
+  const onSheetKey = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      closeSheet()
+      return
+    }
+    if (e.key !== 'Tab' || !sheetRef.current) return
+    const links = [...sheetRef.current.querySelectorAll<HTMLElement>('a')]
+    if (!links.length) return
+    const first = links[0]
+    const last = links[links.length - 1]
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault()
+      last.focus()
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault()
+      first.focus()
+    }
+  }
   useEffect(() => {
     captureChannel()
     ensureMissions()
@@ -106,8 +145,16 @@ export default function App() {
       <main className="main">{page}</main>
       {more && (
         <div className="sheet-back" onClick={() => setMore(false)}>
-          <nav className="sheet" aria-label="Todas as seções" onClick={(e) => e.stopPropagation()}>
-            {NAV.map((n, i) =>
+          <nav
+            ref={sheetRef}
+            className="sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Todas as seções"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={onSheetKey}
+          >
+            {SHEET_NAV.map((n, i) =>
               'sec' in n ? (
                 <div key={i} className="nav-sec">{n.sec}</div>
               ) : (
@@ -132,7 +179,7 @@ export default function App() {
             {t}
           </a>
         ))}
-        <button type="button" className={more || !['inicio', 'taticas', 'perfil', 'estudos'].includes(active) ? 'on' : ''} aria-expanded={more} onClick={() => setMore((m) => !m)}>
+        <button ref={moreRef} type="button" className={more || !['inicio', 'taticas', 'perfil', 'estudos'].includes(active) ? 'on' : ''} aria-expanded={more} onClick={() => setMore((m) => !m)}>
           <Icon n="mais" size={18} />
           Mais
         </button>

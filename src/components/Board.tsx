@@ -80,6 +80,8 @@ function matchPieces(prev: PieceInst[], fen: string): PieceInst[] {
   return out as PieceInst[]
 }
 
+const PIECE_PT: Record<string, string> = { p: 'peão', n: 'cavalo', b: 'bispo', r: 'torre', q: 'dama', k: 'rei' }
+
 export const pieceUrl = (p: string) => new URL(`pieces/${p}.svg`, document.baseURI).href
 
 export default function Board(props: BoardProps) {
@@ -119,6 +121,10 @@ export default function Board(props: BoardProps) {
   const [drawStart, setDrawStart] = useState<{ sq: string; brush: Shape['brush'] } | null>(null)
   const [drawHover, setDrawHover] = useState<string | null>(null)
   const noAnim = useRef<number | null>(null)
+  // teclado: casa sob o cursor e se o tabuleiro está com foco
+  const [cursor, setCursor] = useState<string | null>(null)
+  const [focused, setFocused] = useState(false)
+  const [said, setSaid] = useState('')
 
   useEffect(() => {
     setSel(null)
@@ -208,6 +214,56 @@ export default function Board(props: BoardProps) {
     }
   }
 
+  const describe = (sq: string) => {
+    const pc = chess?.get(sq as never) as { type: string; color: Color } | undefined
+    return pc ? `${sq}, ${PIECE_PT[pc.type]} ${pc.color === 'w' ? 'branco' : 'preto'}` : `${sq}, vazia`
+  }
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const cur = cursor ?? sel ?? (orientation === 'w' ? 'e2' : 'e7')
+    const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+    if (e.key in arrows) {
+      e.preventDefault()
+      e.stopPropagation() // não deixa as setas trocarem de lance na partida
+      const [dx, dy] = arrows[e.key]
+      const [x, y] = sqToXY(cur, orientation)
+      const nx = Math.min(7, Math.max(0, x + dx))
+      const ny = Math.min(7, Math.max(0, y + dy))
+      const next = xyToSq(nx, ny, orientation)
+      setCursor(next)
+      setSaid(describe(next))
+      return
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      if (promo) return
+      if (sel && sel !== cur && tryMove(sel, cur)) {
+        setSel(null)
+        return
+      }
+      if (canMove(cur)) {
+        setSel(cur)
+        setSaid(`${describe(cur)} selecionado. Escolha a casa de destino.`)
+      } else {
+        setSel(null)
+        setSaid(sel ? `Lance impossível para ${cur}.` : describe(cur))
+      }
+      return
+    }
+    if (e.key === 'Escape' && sel) {
+      e.stopPropagation()
+      setSel(null)
+      setSaid('Seleção cancelada.')
+    }
+  }
+
+  // anuncia o último lance para leitores de tela
+  useEffect(() => {
+    if (!lastMove || !chess) return
+    const pc = chess.get(lastMove[1] as never) as { type: string; color: Color } | undefined
+    const who = pc ? `${pc.color === 'w' ? 'Brancas' : 'Pretas'}: ${PIECE_PT[pc.type]} de ${lastMove[0]} para ${lastMove[1]}` : `${lastMove[0]} para ${lastMove[1]}`
+    setSaid(who + (chess.isCheckmate() ? ', xeque-mate.' : chess.inCheck() ? ', xeque.' : '.'))
+  }, [fen])
+
   const pct = (sq: string) => {
     const [x, y] = sqToXY(sq, orientation)
     return { x, y }
@@ -230,7 +286,16 @@ export default function Board(props: BoardProps) {
       onPointerUp={onPointerUp}
       onContextMenu={(e) => e.preventDefault()}
       style={{ touchAction: 'none' }}
+      role="application"
+      aria-roledescription="tabuleiro de xadrez"
+      aria-label={onMove && movable !== 'none' ? 'Tabuleiro. Use as setas para escolher a casa e Enter para pegar e soltar a peça. Esc cancela.' : 'Tabuleiro'}
+      tabIndex={0}
+      onKeyDown={onKeyDown}
+      onFocus={(e) => setFocused(e.currentTarget.matches(':focus-visible'))}
+      onKeyUp={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
     >
+      <span className="sr-only" aria-live="polite">{said}</span>
       <svg viewBox="0 0 8 8" className="board-squares" shapeRendering="crispEdges">
         {Array.from({ length: 64 }, (_, i) => {
           const x = i % 8, y = Math.floor(i / 8)
@@ -264,6 +329,10 @@ export default function Board(props: BoardProps) {
               <rect x={x} y={y} width={1} height={1} fill="url(#chk)" />
             </g>
           )
+        })()}
+        {focused && (() => {
+          const { x, y } = pct(cursor ?? sel ?? (orientation === 'w' ? 'e2' : 'e7'))
+          return <rect x={x + 0.04} y={y + 0.04} width={0.92} height={0.92} fill="none" stroke="var(--ouro2, #d8b878)" strokeWidth={0.08} />
         })()}
       </svg>
       {coords && (

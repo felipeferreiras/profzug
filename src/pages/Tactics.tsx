@@ -77,18 +77,16 @@ function Trail({ initialId }: { initialId?: string }) {
   const spec = useMemo(() => toSpec(cur), [cur])
   return (
     <div className="col">
-      <div className="row">
+      <div className="row chips" role="group" aria-label="Filtrar por tema">
         <button className={'theme-chip' + (!theme ? ' on' : '')} onClick={() => { setTheme(null); setCur(pickNext(null, cur.id)) }}>Todos</button>
         {themes.map((t) => (
           <button key={t} className={'theme-chip' + (theme === t ? ' on' : '')} onClick={() => { setTheme(t); setCur(pickNext(t, cur.id)) }}>{THEMES[t] ?? t}</button>
         ))}
       </div>
-      <div className="row small muted">
-        <span>Seu rating de puzzles: <b className="gold">{rating}</b></span>
-        <span>· Puzzle <b>{cur.id}</b> · rating {cur.rating}</span>
-        <span>· {cur.themes.map((t) => THEMES[t] ?? t).join(', ')}</span>
-      </div>
       <PuzzlePlayer spec={spec} onResult={(ok, i) => record(cur, ok, i.hint)} onNext={() => setCur(pickNext(theme, cur.id))} />
+      <div className="small muted">
+        Seu rating de puzzles: <b className="gold">{rating}</b> · Puzzle <b>{cur.id}</b>, rating {cur.rating} · {cur.themes.map((t) => THEMES[t] ?? t).join(', ')}
+      </div>
     </div>
   )
 }
