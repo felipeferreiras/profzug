@@ -9,7 +9,7 @@ export function logLab(id: string, ok: boolean, xp = 5) {
   })
   if (ok) gainXp(xp, 'puzzles')
 }
-export interface Position { k: 'quieta' | 'falso' | 'troca'; fen: string; uci?: string; keep?: 1; loss?: number; line?: string[]; best?: string }
+export interface Position { k: 'quieta' | 'falso' | 'troca' | 'ameaca' | 'calma'; t?: string; fen: string; uci?: string; keep?: 1; loss?: number; line?: string[]; best?: string }
 export const loadPositions = () => import('../../data/posicoes.json').then((m) => m.default as unknown as Position[])
 /** Últimas posições vistas nesta sessão, para não repetir de uma rodada para a outra. */
 const recent = new Set<string>()

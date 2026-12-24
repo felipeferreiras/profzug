@@ -260,7 +260,7 @@ export const METRICS = [
   { id: 'criticas', label: 'Decisões críticas', unit: '% acertadas', low: false },
 ] as const
 export type MetricId = (typeof METRICS)[number]['id']
-export type Metrics = Record<MetricId, { v: number; n: number }>
+export type Metrics = Record<MetricId, { v: number; n: number; lo?: number; hi?: number }>
 /** Mínimo de observações para uma métrica valer. */
 export const MIN_N: Record<MetricId, number> = { abertura: 80, meio: 80, final: 60, erros: 200, soltas: 200, ameacas: 15, criticas: 15 }
 export function metrics(games: GameRecord[]): Metrics {

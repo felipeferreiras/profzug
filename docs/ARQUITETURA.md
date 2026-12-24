@@ -32,10 +32,12 @@ Cada partida é analisada uma vez e vira um registro permanente. Todos os diagn�
 | `src/lib/plan.ts` | Plano do dia de 15, 20 ou 40 minutos |
 | `src/lib/advantage.ts`, `src/lib/tablebase.ts` | Conversão e salvamento de posições; finais com até 7 peças |
 | `src/lib/formations.ts`, `src/lib/habits.ts` | Formações de peões com nome; mapa de casas, relógio e fatos das trocas |
+| `src/lib/coverage.ts`, `src/lib/lines.ts` | Cobertura do repertório: o que se joga em cada faixa contra o que o aluno sabe responder. Lance raro e posição com menos de 25 partidas ficam fora da conta |
+| `src/data/livro.json` | Contagem de lances de abertura por site e faixa, sem nomes (`tools/gen_livro.ts`) |
 | `src/lib/vision.ts`, `src/lib/bank.ts` | Perguntas do laboratório de visão; banco de puzzles |
 | `src/data/banco.json` | 2.432 puzzles do Lichess (CC0), equilibrados por tema e faixa de rating. Carregado só quando preciso |
-| `src/data/posicoes.json` | Posições calmas, sacrifícios que falham e trocas, geradas por `tools/posicoes.ts` com o mesmo Stockfish |
-| `src/data/referencia.json` | Médias por faixa de rating (torneios públicos do Lichess), geradas por `tools/gen_referencia.ts` |
+| `src/data/posicoes.json` | Posições calmas, sacrifícios que falham, trocas e ameaças (reais e aparentes), geradas por `tools/posicoes.ts` com o mesmo Stockfish |
+| `src/data/referencia.json` | Médias por site, ritmo e faixa de rating (partidas públicas), geradas por `tools/gen_referencia.ts` |
 
 Regras que mantêm os números honestos:
 
@@ -45,7 +47,7 @@ Regras que mantêm os números honestos:
 - **"Joga como"** só aparece nas métricas que melhoram faixa a faixa na base de referência.
 - **Generalizar** exige 8 posições inéditas com 70% de acerto sem dica. **Consolidado** exige também queda clara nas partidas.
 - **Confiança** depende das partidas (baixa até 14, média até 39, alta a partir de 40) e é sempre baixa com menos de 5 casos.
-- Chess.com e Lichess não entram juntos na comparação por rating.
+- Chess.com e Lichess têm cada um a sua base e nunca entram na mesma conta: as escalas de rating são diferentes.
 - Se a análise mudar, aumente `RECORD_V` (os registros antigos são refeitos) e gere de novo a referência.
 - Campo novo no registro precisa entrar em `src/lib/sanitize.ts`.
 

@@ -1,33 +1,17 @@
 import { useMemo, useState } from 'react'
 import Board from '../components/Board'
 import Coach from '../components/Coach'
-import { STUDIES } from '../data/studies'
 import { useStore, setState, gainXp, srsReview } from '../lib/store'
-import { parsePgn, mainline, splitPgn } from '../lib/pgn'
-import { sanPt, safeChess, playUci, type Color } from '../lib/chessutil'
+import { repertoireLines, type Line } from '../lib/lines'
+import { parsePgn, mainline } from '../lib/pgn'
+import { sanPt, safeChess, playUci } from '../lib/chessutil'
 import { sfx, sfxForSan } from '../lib/sound'
 import NextSteps from '../components/NextSteps'
-
-interface Line { id: string; title: string; color: Color; pgn: string }
 
 export default function Repertoire({ args }: { args: string[] }) {
   const own = useStore((s) => s.studies)
   const rep = useStore((s) => s.repertoire)
-  const lines = useMemo<Line[]>(() => {
-    const out: Line[] = []
-    for (const s of STUDIES) for (const c of s.chapters) {
-      const h = parsePgn(c.pgn).headers
-      if (h.Treino) out.push({ id: s.id, title: s.title, color: h.Treino as Color, pgn: c.pgn })
-    }
-    for (const s of own) {
-      const first = splitPgn(s.pgn)[0]
-      const tree = parsePgn(first)
-      const treino = tree.headers.Treino
-      // Só entra no repertório o estudo marcado com [Treino "w"] ou [Treino "b"] e com lances.
-      if ((treino === 'w' || treino === 'b') && mainline(tree.root).length > 2) out.push({ id: s.id, title: s.title, color: treino, pgn: first })
-    }
-    return out
-  }, [own])
+  const lines = useMemo(() => repertoireLines(own), [own])
   const cur = lines.find((l) => l.id === args[0])
   if (cur) {
     const next = lines.find((l) => l.id !== cur.id && (!rep[l.id] || rep[l.id].due <= Date.now()))
@@ -57,7 +41,7 @@ export default function Repertoire({ args }: { args: string[] }) {
           )
         })}
       </div>
-      <p className="small muted mt">Para adicionar suas linhas: crie um estudo e coloque a tag <code>[Treino "w"]</code> ou <code>[Treino "b"]</code> no PGN.</p>
+      <p className="small muted mt">Para adicionar suas linhas: abra <a href="#/treinador/repertorio">Repertório no Treinador</a>, que mostra o que falta e cria a linha, ou crie um estudo e coloque a tag <code>[Treino "w"]</code> ou <code>[Treino "b"]</code> no PGN.</p>
     </div>
   )
 }

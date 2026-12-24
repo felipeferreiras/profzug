@@ -114,7 +114,7 @@ function Labels({ recs }: { recs: GameRecord[] }) {
       </div>
       {cur && <div className="mt"><Proof e={evidenceOf(cur.spots, recs)} /><Spots key={cur.id} list={cur.spots} /></div>}
       <details className="small mt"><summary>Como isto é calculado</summary>
-        <p className="muted mt">Os temas vêm só do tabuleiro: lance jogado, resposta que pune e melhor linha do Stockfish. Conferi o detector em 8.852 puzzles já etiquetados do Lichess e só uso os temas em que ele acerta mais de 70% das vezes; cravada, desvio e eliminação do defensor ficaram de fora por isso. A confiança depende do número de partidas: baixa até 14, média de 15 a 39, alta a partir de 40. Com menos de 5 casos ela é sempre baixa.</p>
+        <p className="muted mt">Os temas vêm só do tabuleiro: lance jogado, resposta que pune e melhor linha do Stockfish. Conferi o detector em 8.852 puzzles já etiquetados do Lichess e só uso temas em que ele acerta mais de 70% das vezes. Ele deixa passar parte dos casos, principalmente desvios, então a contagem de um tema é um mínimo. A confiança depende do número de partidas: baixa até 14, média de 15 a 39, alta a partir de 40. Com menos de 5 casos ela é sempre baixa.</p>
       </details>
     </div>
   )

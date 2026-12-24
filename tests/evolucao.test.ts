@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Chess } from 'chess.js'
+import { flipped } from '../src/lib/explain'
 import { themesOf } from '../src/lib/themes.ts'
 import { evidenceOf, labelsOf, labelRows } from '../src/lib/evidence.ts'
 import { wilson, trustOf, bootstrap } from '../src/lib/stats.ts'
@@ -194,8 +195,12 @@ test('dados: todo puzzle e toda posição são legais e usam temas conhecidos', 
     for (const u of l) ch.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] })
   }
   for (const x of p) play(x[1], x[2].split(' '))
-  for (const x of json('posicoes.json') as { fen: string; uci?: string; line?: string[]; best?: string }[]) {
-    play(x.fen, [...(x.uci ? [x.uci] : []), ...(x.line ?? [])])
+  for (const x of json('posicoes.json') as { k: string; fen: string; uci?: string; line?: string[]; best?: string }[]) {
+    if (x.k === 'ameaca' || x.k === 'calma') {
+      // a linha é do adversário, com a vez passada a ele, e já começa pelo lance dele
+      assert.equal(x.line![0], x.uci)
+      play(flipped(new Chess(x.fen)).fen(), x.line!)
+    } else play(x.fen, [...(x.uci ? [x.uci] : []), ...(x.line ?? [])])
     if (x.best) play(x.fen, [x.best])
   }
 })

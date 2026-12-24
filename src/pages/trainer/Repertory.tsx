@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import Board from '../../components/Board'
+import CoverageCard from './Coverage'
 import { repertoire, breaks, br, lineText, pctOf, type RepGame } from '../../lib/coach'
 import { sanPt, safeChess, START_FEN, type Color } from '../../lib/chessutil'
 import type { GameRecord } from '../../lib/record'
@@ -57,6 +58,7 @@ export default function Repertory({ report, recs }: { report: Report; recs: Game
           ))}
         </div>
       </div>
+      <CoverageCard key={color} nodes={rep.nodes} report={report} color={color} onShow={setPath} />
       <div className="card" id="rep-arvore">
         <h3>Sua árvore</h3>
         <div className="spots">

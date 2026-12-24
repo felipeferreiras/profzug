@@ -4,13 +4,16 @@
  *  - quieta: não há tática; vários lances servem
  *  - falso: um sacrifício tentador que não funciona
  *  - troca (tradesOf): trocar é claramente bom ou claramente ruim
+ *  - ameaca / calma (threatsOf): o adversário ameaça algo concreto, ou só parece ameaçar
  */
 import { engine, winPct } from '../src/lib/engine'
 import { safeChess, playUci, moveToUci, VALUE, turnOf } from '../src/lib/chessutil'
 import { isSacrifice } from '../src/lib/review'
+import { flipped, materialSwing } from '../src/lib/explain'
+import { threatKind } from '../src/lib/record'
 import type { Square } from 'chess.js'
 
-export interface Made { k: 'quieta' | 'falso' | 'troca'; fen: string; uci?: string; keep?: 1; loss?: number; line?: string[]; best?: string }
+export interface Made { k: 'quieta' | 'falso' | 'troca' | 'ameaca' | 'calma'; t?: string; fen: string; uci?: string; keep?: 1; loss?: number; line?: string[]; best?: string }
 export async function fromGame(pgn: string, r: number): Promise<Made[]> {
   const sans = pgn.split(' ')
   const ch = safeChess()
@@ -77,4 +80,30 @@ export async function tradesOf(pgn: string, r: number): Promise<Made[]> {
   const x = (await engine.analyse(b.fen(), { depth: 13 })).lines[0]
   const loss = wp[0] - pov(winPct(x))
   return x.pv[0]?.slice(2, 4) === s.u[0].slice(2, 4) && loss >= 8 && loss < 45 ? [{ k: 'troca', fen: s.fen, uci: s.u[0], keep: 1, loss: Math.round(loss), line: x.pv.slice(0, 7), best }] : []
+}
+
+/** Profilaxia: o que o adversário faria se fosse a vez dele. */
+export async function threatsOf(pgn: string, r: number): Promise<Made[]> {
+  const sans = pgn.split(' ')
+  const ch = safeChess()
+  const at = Math.min(sans.length - 1, 12 + Math.floor(r * Math.max(1, sans.length - 14)))
+  for (const s of sans.slice(0, at)) ch.move(s)
+  if (ch.isGameOver() || ch.inCheck()) return []
+  const fen = ch.fen(), me = turnOf(fen)
+  const pass = flipped(ch)
+  if (pass.isGameOver()) return []
+  const pov = (x: number) => (me === 'w' ? x : 100 - x)
+  const now = (await engine.analyse(fen, { depth: 13, multipv: 2 })).lines[0]
+  const wp = pov(winPct(now))
+  if (wp < 30 || wp > 85) return []
+  const l = (await engine.analyse(pass.fen(), { depth: 13, multipv: 2 })).lines.filter(Boolean)
+  if (l.length < 2) return []
+  const drop = l.map((x) => wp - pov(winPct(x)))
+  const mate = l[0].mate !== null && (l[0].mate > 0) !== (me === 'w')
+  const base = { fen, best: now.pv[0], loss: Math.round(drop[0]) }
+  // uma ameaça só, concreta: mate ou material, e bem pior que o segundo lance dele
+  if (drop[0] >= 20 && drop[0] - drop[1] >= 10 && (mate || materialSwing(pass.fen(), l[0].pv, me) <= -2)) return [{ k: 'ameaca', ...base, uci: l[0].pv[0], line: l[0].pv.slice(0, 7), t: threatKind(pass.fen(), l[0].pv, me, mate) }]
+  // parece ameaça (ele pode capturar uma peça ou dar xeque), mas nada muda
+  const noisy = pass.moves({ verbose: true }).some((m) => (m.captured && m.captured !== 'p') || (/\+/.test(m.san) && 'qrbn'.includes(m.piece)))
+  return drop[0] <= 7 && noisy ? [{ k: 'calma', ...base, uci: l[0].pv[0], line: l[0].pv.slice(0, 5) }] : []
 }

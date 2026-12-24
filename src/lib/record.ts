@@ -81,7 +81,7 @@ export interface GameRecord {
 export const keyOf = (g: Pick<NGame, 'site' | 'id' | 'me'>) => `${g.site}:${g.id}:${g.me.toLowerCase()}`
 const r1 = (n: number) => Math.round(n * 10) / 10
 
-function threatKind(fen: string, pv: string[], me: Color, mate: boolean): ThreatKind {
+export function threatKind(fen: string, pv: string[], me: Color, mate: boolean): ThreatKind {
   if (mate) return 'mate'
   const ch = safeChess(fen)
   const from = ch.get(pv[0].slice(0, 2) as Square)

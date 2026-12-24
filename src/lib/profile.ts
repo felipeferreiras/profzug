@@ -207,7 +207,8 @@ export async function fetchLichess(user: string, maxGames = 150, log?: FetchProg
   const tok = getState().settings.lichessToken
   if (tok) headers.Authorization = 'Bearer ' + tok
   const r = await fetch(proxied(url), { headers })
-  if (r.status === 404) throw new Error('Usuário não encontrado no Lichess')
+  // o perfil já foi encontrado acima: aqui o 404 é da entrega de partidas, não do usuário
+  if (r.status === 404) throw new Error('O Lichess encontrou o usuário, mas não entregou as partidas agora. Tente de novo mais tarde')
   if (!r.ok) throw new Error('Lichess HTTP ' + r.status)
   const text = await r.text()
   const games: NGame[] = []

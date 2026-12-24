@@ -33,9 +33,39 @@ export interface TrainLog {
 export interface CalcLog {
   at: number
   n: number
+  /** o lance certo estava entre os candidatos */
   ver: number
   calcular: number
   avaliar: number
+  /** Campos dos testes novos; os antigos não mediam isto. */
+  escolher?: number
+  resposta?: number
+  /** quantas vezes a resposta do adversário foi perguntada */
+  respostas?: number
+  /** quantos lances seguintes foram perguntados */
+  linhas?: number
+  /** vezes em que disse ter certeza do lance, e quantas acertou */
+  certo?: number
+  certoOk?: number
+  /** segundos até escolher o lance, em média */
+  secs?: number
+}
+/** Uma página do diário: o que o aluno pensou antes de ver o motor. */
+export interface DiaryEntry {
+  at: number
+  /** partida e lance */
+  key: string
+  ply: number
+  fen: string
+  cands: string[]
+  move: string
+  band: number
+  sure: 1 | 2 | 3
+  plan: string
+  /** depois do motor: melhor lance, quanto o escolhido custou e a chance de vitória */
+  best: string
+  loss: number
+  wp: number
 }
 export interface Mission {
   id: string
@@ -75,6 +105,7 @@ export interface State {
   /** Treinador: sessões por padrão de erro e testes de cálculo. */
   training: TrainLog[]
   calc: CalcLog[]
+  diary: DiaryEntry[]
   /** Laboratório: acertos por exercício e nível atual. */
   labs: Record<string, { ok: number; total: number; level: number }>
   /** Plano do dia: tempo escolhido e tarefas abertas hoje. */
@@ -107,6 +138,7 @@ const DEFAULT: State = {
   profile: { chesscom: '', lichess: '' },
   training: [],
   calc: [],
+  diary: [],
   labs: {},
   plan: { minutes: 20, day: '', done: [] },
   origin: { visits: {} },

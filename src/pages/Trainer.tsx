@@ -14,6 +14,7 @@ import Repertory from './trainer/Repertory'
 import { Threats, Structures, Trades, Critical } from './trainer/Reports'
 import Compare from './trainer/Compare'
 import Calc from './trainer/Calc'
+import Diary from './trainer/Diary'
 import Mirror from './trainer/Mirror'
 import { patterns, PATTERNS } from '../lib/coach'
 import { recordsOf } from '../lib/scan'
@@ -24,7 +25,7 @@ import type { Report } from '../lib/profile'
 const GROUPS: { label: string; tabs: [string, string][] }[] = [
   { label: 'Hoje', tabs: [['', 'Hoje']] },
   { label: 'Diagnóstico', tabs: [['erros', 'Suas dificuldades'], ['ameacas', 'Ameaças'], ['criticos', 'Momentos críticos'], ['vantagens', 'Vantagens'], ['finais', 'Seus finais'], ['trocas', 'Trocas'], ['estruturas', 'Estruturas'], ['habitos', 'Hábitos e relógio']] },
-  { label: 'Preparação', tabs: [['repertorio', 'Repertório'], ['adversario', 'Adversário'], ['calculo', 'Teste de cálculo'], ['espelho', 'Jogar contra mim']] },
+  { label: 'Preparação', tabs: [['repertorio', 'Repertório'], ['adversario', 'Adversário'], ['calculo', 'Teste de cálculo'], ['diario', 'Diário'], ['espelho', 'Jogar contra mim']] },
   { label: 'Progresso', tabs: [['relatorio', 'Relatório da semana'], ['comparar', 'Comparação']] },
 ]
 
@@ -80,6 +81,7 @@ export default function Trainer({ args }: { args: string[] }) {
       case 'estruturas': return <Structures recs={recs} />
       case 'comparar': return <Compare recs={recs} />
       case 'espelho': return <Mirror recs={recs} />
+      case 'diario': return <Diary recs={recs} />
       case 'vantagens': return <Advantage recs={recs} />
       case 'finais': return <MyEndings recs={recs} />
       case 'habitos': return <Habits recs={recs} />

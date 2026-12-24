@@ -11,8 +11,8 @@ export type Theme =
   | 'garfo' | 'cravada' | 'espeto' | 'ataqueDescoberto' | 'xequeDuplo' | 'pecaSolta' | 'desvio' | 'atracao' | 'eliminacaoDefensor'
   | 'sacrificio' | 'primeiraFileira' | 'mateAbafado' | 'mate' | 'promocao'
 
-/** Temas em que o detector acerta mais de 70% das vezes; os outros não viram diagnóstico. */
-export const RELIABLE: Theme[] = ['garfo', 'espeto', 'ataqueDescoberto', 'xequeDuplo', 'pecaSolta', 'atracao', 'sacrificio', 'primeiraFileira', 'mateAbafado', 'mate', 'promocao']
+/** Temas em que o detector acerta mais de 70% das vezes; um tema novo só entra aqui depois de conferido. */
+export const RELIABLE: Theme[] = ['garfo', 'cravada', 'desvio', 'eliminacaoDefensor', 'espeto', 'ataqueDescoberto', 'xequeDuplo', 'pecaSolta', 'atracao', 'sacrificio', 'primeiraFileira', 'mateAbafado', 'mate', 'promocao']
 
 const other = (c: Color): Color => (c === 'w' ? 'b' : 'w')
 function balance(ch: Chess, me: Color): number {
@@ -50,13 +50,16 @@ export function themesOf(fen: string, line: string[]): Theme[] {
 
     const own = pinAt(a, m.to as Square, opp)
     if (own && own.frontType !== 'k' && VALUE[own.frontType] >= VALUE[own.backType] && own.backType !== 'k' && nextTakes(own.back, m.to)) out.add('espeto')
-    // cravada só conta quando a peça presa cai ou não consegue cumprir a defesa que fazia
+    // cravada ao rei só conta quando a peça presa não pode tomar o meu lance, não segura o alvo seguinte ou cai para outra peça
     for (const row of a.board()) for (const p of row) {
       if (!p || p.color !== me || !'brq'.includes(p.type)) continue
       const pin = pinAt(a, p.square, opp)
-      if (!pin || (pin.backType !== 'k' && VALUE[pin.frontType] >= VALUE[pin.backType])) continue
+      if (pin?.backType !== 'k') continue
       const guards = (sq: string) => a.attackers(sq as Square, opp).includes(pin.front)
-      if (next ? next.to === pin.front || (guards(next.to) && reply?.from !== pin.front) : pin.backType === 'k' && guards(m.to)) out.add('cravada')
+      const cannotTake = guards(m.to) && (a.inCheck() || !m.captured)
+      const falls = !!next && next.to === pin.front && next.from !== p.square && pinAt(b, p.square, opp)?.front === pin.front
+      const cannotHold = !!next && next.to !== pin.front && guards(next.to) && reply?.from !== pin.front
+      if (cannotTake || falls || cannotHold) out.add('cravada')
     }
     // rei à frente, em xeque, e uma peça atrás dele que cai em seguida
     if (a.inCheck() && next && next.from === m.to && next.captured && 'brq'.includes(m.piece) && reply?.piece === 'k' && inLine(m.to, reply.from, next.to)) out.add('espeto')
@@ -74,14 +77,17 @@ export function themesOf(fen: string, line: string[]): Theme[] {
     if (i === 0 && m.captured && m.captured !== 'p' && b.attackers(m.to as Square, opp).length === 0) out.add('pecaSolta')
 
     if (reply && next && follow) {
-      if (m.captured && next.captured && next.to !== m.to && b.attackers(next.to as Square, opp).includes(m.to as Square) && follow.attackers(next.to as Square, opp).length === 0) out.add('eliminacaoDefensor')
+      const target = next.to as Square
+      // o alvo já estava lá e continua parado
+      const still = b.get(target)?.color === opp && reply.to !== next.to && reply.from !== next.to
+      // capturei quem defendia; ele retoma, e outra peça minha leva o que ficou sem defesa
+      if (m.captured && reply.to === m.to && next.captured && still && next.from !== m.to && !a.inCheck() && !/#/.test(next.san) && b.attackers(target, opp).includes(m.to as Square) && follow.attackers(target, opp).length === 0) out.add('eliminacaoDefensor')
       // o adversário tomou a peça entregue: ela tirou o defensor do lugar ou trouxe o alvo para a casa ruim
       if (reply.captured && reply.to === m.to) {
-        const target = next.to as Square
         const forkNext = forkAt(safeChess(steps[i + 2].after), target, opp)
         const lured = (reply.piece === 'k' && /[+#]/.test(next.san)) || next.to === reply.to || forkNext?.some((t) => t.sq === reply.to)
         if (lured && next.to !== reply.to) out.add('atracao')
-        else if (next.to !== reply.to && (next.captured || /#/.test(next.san)) && a.attackers(target, opp).includes(reply.from as Square) && !follow.attackers(target, opp).length) out.add('desvio')
+        else if (still && next.captured && next.captured !== 'p' && !/#/.test(next.san) && VALUE[m.captured ?? 'k'] !== VALUE[m.piece] && b.attackers(target, me).length <= 1 && a.attackers(target, opp).includes(reply.from as Square) && !follow.attackers(target, opp).length) out.add('desvio')
       } 
     }
     // material entregue de verdade: continua faltando depois do lance seguinte

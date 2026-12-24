@@ -4,7 +4,7 @@
  * está aqui não passa, então todo campo novo de State precisa entrar em `STATE`
  * (o TypeScript acusa se faltar).
  */
-import type { State, SrsItem, OwnPuzzle, StudyRef, Mission, TrainLog, CalcLog } from './store'
+import type { State, SrsItem, OwnPuzzle, StudyRef, Mission, TrainLog, CalcLog, DiaryEntry } from './store'
 import type { GameRecord, MyMove, ErrorRec, Threat } from './record'
 import type { Report, NGame, OpeningRow } from './profile'
 
@@ -168,7 +168,11 @@ const STATE = obj<State>({
   repertoire: srs,
   profile: obj<State['profile']>({ chesscom: str(), lichess: str(), report: opt(report), scannedAt: optNum }),
   training: list(obj<TrainLog>({ p: str(40), at: num(), ok: num(0, 0), total: num(0, 0), k: maybe('new') })),
-  calc: list(obj<CalcLog>({ at: num(), n: num(0, 0), ver: num(0, 0), calcular: num(0, 0), avaliar: num(0, 0) })),
+  calc: list(obj<CalcLog>({ at: num(), n: num(0, 0), ver: num(0, 0), calcular: num(0, 0), avaliar: num(0, 0), escolher: optNum, resposta: optNum, respostas: optNum, linhas: optNum, certo: optNum, certoOk: optNum, secs: optNum })),
+  diary: list(
+    obj<DiaryEntry>({ at: num(), key: str(200), ply: int(1, 1, 1000), fen: str(120), cands: strs, move: str(12), band: int(2, 0, 4), sure: int(2, 1, 3) as never, plan: str(600), best: str(12), loss: num(0, 0, 100), wp: num(50, 0, 100) }),
+    (v) => isObj(v) && typeof v.key === 'string' && isFen(v.fen),
+  ),
   labs: map(obj<State['labs'][string]>({ ok: num(0, 0), total: num(0, 0), level: int(1, 1, 3) })),
   plan: obj<State['plan']>({ minutes: int(20, 5, 120), day: str(10), done: strs }),
   origin: obj<State['origin']>({ first: visit, last: visit, visits: numMap }),

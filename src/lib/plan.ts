@@ -29,6 +29,7 @@ export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'pu
     { id: 'visao', min: 5, title: 'Laboratório de visão', why: 'Xeques, capturas e casas de fuga em posições novas.', href: '#/laboratorio/visao', icon: 'raiox' },
     { id: 'fin', min: 5, title: 'Um final teórico', why: `Você já dominou ${fin}.`, href: '#/finais', icon: 'finais' },
     { id: 'sac', min: 5, title: 'Sacrifícios: funciona ou não?', why: 'Separar o sacrifício correto do bonito.', href: '#/laboratorio/sacrificios', icon: 'dica' },
+    { id: 'prof', min: 5, title: 'O que ele quer?', why: 'Achar a ameaça antes de escolher o seu lance.', href: '#/laboratorio/profilaxia', icon: 'alerta' },
     { id: 'calc', min: 5, title: 'Teste de cálculo', why: 'Ver, calcular e avaliar em separado.', href: '#/treinador/calculo', icon: 'revisar' },
   ]
   const reps: RepGame[] = recs.map((r) => ({ color: r.color, result: r.result, moves: r.moves, url: r.url, family: r.family, losses: new Map(r.my.map((m) => [m.ply, m.loss])) }))
