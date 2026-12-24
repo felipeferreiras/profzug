@@ -8,17 +8,17 @@ import type { Square } from 'chess.js'
 
 export type Klass = 'brilhante' | 'otimo' | 'melhor' | 'excelente' | 'bom' | 'livro' | 'imprecisao' | 'erro' | 'capivarada' | 'perdido'
 
-export const KLASS_INFO: Record<Klass, { label: string; sym: string; color: string; zug: string[] }> = {
-  brilhante: { label: 'Brilhante', sym: '!!', color: '#1bb3b3', zug: ['Isso foi de cinema!', 'Sacrifício de quem leu os clássicos.'] },
-  otimo: { label: 'Ótimo', sym: '!', color: '#5c8bb0', zug: ['Único lance bom — e você achou.'] },
-  melhor: { label: 'Melhor', sym: '★', color: '#81b64c', zug: ['O motor concorda com você.'] },
-  excelente: { label: 'Excelente', sym: '✓', color: '#81b64c', zug: ['Quase perfeito.'] },
-  bom: { label: 'Bom', sym: '·', color: '#95b776', zug: ['Lance sólido.'] },
-  livro: { label: 'Teoria', sym: 'T', color: '#a88865', zug: ['Teoria de abertura.'] },
-  imprecisao: { label: 'Imprecisão', sym: '?!', color: '#f7c045', zug: ['Hmm… tinha coisa melhor.', 'Não é grave, mas eu reparei.'] },
-  erro: { label: 'Erro', sym: '?', color: '#e58f2a', zug: ['Isso doeu. Veja a linha do motor.', 'Eu só estou comentando…'] },
-  capivarada: { label: 'Capivarada', sym: '??', color: '#ca3431', zug: ['CAPIVARADA! Nem eu, que sou cavalo, faria isso.', 'Relincho de tristeza.'] },
-  perdido: { label: 'Chance perdida', sym: '×', color: '#d46b8a', zug: ['O adversário errou e você não puniu.'] },
+export const KLASS_INFO: Record<Klass, { label: string; sym: string; color: string; notes: string[] }> = {
+  brilhante: { label: 'Brilhante', sym: '!!', color: '#1bb3b3', notes: ['Lance de cinema.', 'Sacrifício de quem leu os clássicos.'] },
+  otimo: { label: 'Ótimo', sym: '!', color: '#5c8bb0', notes: ['Único lance bom, e você achou.'] },
+  melhor: { label: 'Melhor', sym: '★', color: '#81b64c', notes: ['O motor concorda com você.'] },
+  excelente: { label: 'Excelente', sym: '✓', color: '#81b64c', notes: ['Quase perfeito.'] },
+  bom: { label: 'Bom', sym: '·', color: '#95b776', notes: ['Lance sólido.'] },
+  livro: { label: 'Teoria', sym: 'T', color: '#a88865', notes: ['Teoria de abertura.'] },
+  imprecisao: { label: 'Imprecisão', sym: '?!', color: '#f7c045', notes: ['Tinha coisa melhor.', 'Não é grave, mas vale rever.'] },
+  erro: { label: 'Erro', sym: '?', color: '#e58f2a', notes: ['Isso doeu. Veja a linha do motor.', 'Compare com a linha do motor.'] },
+  capivarada: { label: 'Capivarada', sym: '??', color: '#ca3431', notes: ['Capivarada: perdeu muito de uma vez.', 'Esse lance entrega a partida. Veja o que o motor sugeria.'] },
+  perdido: { label: 'Chance perdida', sym: '×', color: '#d46b8a', notes: ['O adversário errou e você não puniu.'] },
 }
 
 export interface MoveReview {

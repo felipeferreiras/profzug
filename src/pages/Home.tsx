@@ -1,6 +1,7 @@
 import { Icon, PieceBadge, type IconName } from '../components/Icon'
 import { useStore, levelOf, dueItems, today } from '../lib/store'
-import { ZugAvatar } from '../components/Zug'
+import { lastChannel } from '../lib/channel'
+import { BRAND } from '../config/brand'
 import Board from '../components/Board'
 import puzzles from '../data/puzzles.json'
 import { STUDIES } from '../data/studies'
@@ -12,7 +13,7 @@ const TIPS = [
   'No final, o rei vira peça de ataque. Centralize.',
   'Perdeu duas seguidas? Levante, beba água e volte em 10 minutos.',
   'Torres adoram colunas abertas e a 7ª fileira.',
-  'Cavalo na borda é triste. (Eu sei bem.)',
+  'Cavalo na borda é triste.',
 ]
 
 export default function Home() {
@@ -21,6 +22,10 @@ export default function Home() {
   const due = dueItems(s.srs).length + dueItems(s.repertoire).length
   const tip = TIPS[new Date().getDate() % TIPS.length]
   const daily = puzzles[new Date().getDate() % puzzles.length]
+  const ch = lastChannel()
+  const fromChannel = ch?.featuredStudy ? STUDIES.find((x) => x.id === ch.featuredStudy) : undefined
+  const featured = fromChannel ?? STUDIES[0]
+  void BRAND
   const days = Array.from({ length: 28 }, (_, i) => {
     const d = new Date(Date.now() - (27 - i) * 864e5).toISOString().slice(0, 10)
     return s.activity[d] ?? 0
@@ -30,16 +35,19 @@ export default function Home() {
     <div className="col" style={{ gap: 22 }}>
       <section className="hero">
         <div>
-                    <h1>{s.name ? `Bora treinar, ${s.name}?` : 'Seu xadrez, sob a lupa do Prof. Zug'}</h1>
+          <h1>{s.name ? `Bora treinar, ${s.name}?` : 'Seu xadrez, lance a lance, com o motor do seu lado'}</h1>
           <p>
-            Conecte seus perfis do Chess.com e do Lichess, descubra onde você perde pontos e treine exatamente isso: táticas, finais, estratégia dos clássicos e os estudos que acompanham os vídeos do canal.
+            Conecte seus perfis do Chess.com e do Lichess, descubra onde você perde pontos e treine exatamente isso: táticas, finais, estratégia dos clássicos e os estudos que acompanham os vídeos.
           </p>
           <div className="row">
             <a className="btn pri" href="#/perfil"><Icon n="raiox" />Fazer meu Raio-X</a>
             <a className="btn" href="#/taticas"><Icon n="taticas" />Treinar táticas</a>
-                      </div>
+          </div>
         </div>
-        <ZugAvatar expr="bemHumorado" arms="point" size={260} />
+        <a className="hero-board" href={`#/taticas/p/${daily.id}`} aria-label={`Puzzle do dia: ${daily.title}`}>
+          <Board fen={daily.fen} orientation={daily.fen.split(' ')[1] as 'w' | 'b'} coords={false} />
+          <span className="hero-cap"><b>Puzzle do dia</b> · {daily.title} · {daily.fen.split(' ')[1] === 'w' ? 'brancas' : 'pretas'} jogam</span>
+        </a>
       </section>
 
       <div className="grid g4">
@@ -71,19 +79,15 @@ export default function Home() {
             </div>
           </div>
         </div>
-        <div className="card">
-          <h3>Puzzle do dia</h3>
-          <div className="row" style={{ alignItems: 'flex-start' }}>
-            <div style={{ width: 240 }}>
-              <Board fen={daily.fen} orientation={daily.fen.split(' ')[1] as 'w' | 'b'} coords={false} />
-            </div>
-            <div className="grow">
-              <b>{daily.title}</b>
-              <p className="small muted">{daily.fen.split(' ')[1] === 'w' ? 'Brancas' : 'Pretas'} jogam. Rating {daily.rating}.</p>
-              <a className="btn pri sm" href={`#/taticas/p/${daily.id}`}>Resolver</a>
-              <p className="small mt quote">“{tip}” <span className="muted">· Prof. Zug</span></p>
-            </div>
-          </div>
+        <div className="card col">
+          <h3>{fromChannel ? 'Estudo do vídeo' : 'Estudo em destaque'}</h3>
+          <a className="feat-study" href={`#/estudos/${featured.id}`}>
+            <b>{featured.title}</b>
+            <span className="small muted">{featured.chapters.length} {featured.chapters.length === 1 ? 'capítulo' : 'capítulos'} · {featured.tags.join(' · ')}</span>
+          </a>
+          <p className="small muted" style={{ margin: 0 }}>{featured.subtitle}</p>
+          <div className="row"><a className="btn sm" href={`#/estudos/${featured.id}`}>Abrir estudo</a><a className="btn ghost sm" href="#/estudos">Ver todos</a></div>
+          <p className="small quote" style={{ marginTop: 'auto', marginBottom: 0 }}>Dica do dia: {tip}</p>
         </div>
       </div>
 
@@ -104,8 +108,8 @@ export default function Home() {
         <div className="card">
           <div className="row">
             <div className="grow">
-              <h3>Ainda não sei nada do seu jogo…</h3>
-              <p className="muted small">Faça o Raio-X: eu leio suas últimas partidas e monto um plano de treino só seu.</p>
+              <h3>Nenhum diagnóstico ainda</h3>
+              <p className="muted small">Faça o Raio-X: suas últimas partidas viram um plano de treino só seu.</p>
             </div>
             <a className="btn gold" href="#/perfil">Começar Raio-X</a>
           </div>
@@ -113,14 +117,14 @@ export default function Home() {
       )}
 
       <div>
-        <h2>Trilhas da Fortaleza</h2>
+        <h2>Trilhas de treino</h2>
         <div className="grid g3">
           {[
             ['#/taticas', 'taticas', 'Táticas por tema', `${puzzles.length} puzzles conferidos pelo motor, o diário do Lichess, corrida contra o relógio e os erros das suas partidas.`],
             ['#/estrategia', 'estrategia', 'Estratégia dos clássicos', 'Capablanca, Nimzowitsch e Lasker em lições de “encontre o plano”, com o motor conferindo.'],
             ['#/finais', 'finais', 'Finais teóricos', 'Lucena, Philidor, Réti, oposição e mates básicos, jogados contra o Stockfish.'],
             ['#/aberturas', 'repertorio', 'Repertório', 'Treine suas aberturas lance a lance, com repetição espaçada.'],
-            ['#/estudos', 'estudos', 'Estudos do Zug', `${STUDIES.length} estudos interativos. Crie, compartilhe por link/QR no vídeo e importe do Lichess.`],
+            ['#/estudos', 'estudos', 'Estudos', `${STUDIES.length} estudos interativos. Crie, compartilhe por link ou QR no vídeo e importe do Lichess.`],
             ['#/analise', 'analise', 'Análise de partidas', 'Cole um PGN ou link, veja os lances classificados e a precisão de cada lado.'],
           ].map(([href, ic, t, d]) => (
             <a key={href} className="card click" href={href}>

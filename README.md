@@ -1,8 +1,8 @@
-# Fortaleza do Prof. Zug ♞
+# Fortaleza do Xadrez
 
-Plataforma web de **análise e treino de xadrez** do canal Prof. Zug. É um MVP completo que roda 100% no navegador: o Stockfish 18 em WebAssembly fica no computador do aluno, então o MVP não precisa de servidor de análise.
+Plataforma web de **análise e treino de xadrez** independente de canal ou professor: serve para qualquer perfil de divulgação (Instagram, YouTube, TikTok). É um MVP completo que roda 100% no navegador: o Stockfish 18 em WebAssembly fica no computador do aluno, então o MVP não precisa de servidor de análise.
 
-> "Aqui ninguém passa vergonha sozinho: a gente erra junto e aprende junto." — Prof. Zug
+> O nome, a descrição e os canais ficam em `src/config/`: troque ali, sem mexer no resto do código.
 
 ## Como rodar
 
@@ -25,18 +25,26 @@ O build usa caminhos relativos (`base: './'`): dá para publicar `dist/` em GitH
 | **Estratégia** | Lições "encontre o plano" inspiradas em clássicos de domínio público (Capablanca, Nimzowitsch, Réti, Philidor). Aceita os planos certos e usa o motor como juiz para lances alternativos. |
 | **Finais** | 11 finais essenciais (Lucena, Philidor, oposição, mate de D/T…) jogados **contra o Stockfish**, com objetivo (mate, promover, empatar) e desfazer lance. |
 | **Repertório** | Treino de linhas com repetição espaçada, por cor (tags `[Treino "w"]`/`"b"` no PGN). |
-| **Estudos do Zug** | Biblioteca de estudos com capítulos, comentários, setas e casas coloridas; editor completo; importação de estudos do Lichess; **compartilhar por link, QR Code, iframe ou PGN**. O estudo inteiro vai dentro do link, sem banco de dados. Modo "praticar" (adivinhe o lance). |
+| **Estudos** | Biblioteca de estudos com capítulos, comentários, setas e casas coloridas; editor completo; importação de estudos do Lichess; **compartilhar por link, QR Code, iframe ou PGN**. O estudo inteiro vai dentro do link, sem banco de dados. Modo "praticar" (adivinhe o lance). |
 | **Análise** | Tabuleiro com variantes, NAGs, setas (clique direito), Stockfish MultiPV, barra e gráfico de avaliação, **revisão de partida** com precisão no estilo Lichess e classificação dos lances (Brilhante, Ótimo, Melhor… Capivarada, Chance perdida), explorador de aberturas (mestres e Lichess), importação e exportação PGN, "Treinar meus erros". |
-| **Planos** | Vitrine de assinatura: Peão (grátis), Aluno do Zug, Turma (para professores e escolas). |
+| **Canais de divulgação** | Cada perfil divulga um link próprio (`?canal=…`). O app registra de qual canal o aluno veio, destaca na tela inicial o estudo do vídeo daquele canal e gera link e QR por canal em Configurações e no compartilhamento de estudos. |
+| **Planos** | Vitrine de assinatura: Peão (grátis), Aluno, Turma (para professores e escolas). |
 | **Configurações** | Temas de tabuleiro, som, animação, login com Lichess (OAuth PKCE), proxy do Chess.com, backup e restauração. |
 
 Todo o progresso fica no `localStorage`. Exporte o backup em Configurações.
+
+## Marca e canais
+
+- `src/config/brand.ts`: nome, nome curto, linha de apoio, descrição e identificador (`slug`, usado no login do Lichess e nos arquivos exportados). O título da aba e a descrição do `index.html` saem daqui no build.
+- `src/config/channels.ts`: um item por perfil de divulgação, com `id` (vai no link), nome, plataforma e, se quiser, o estudo em destaque. Os dois canais que vêm no código são exemplos.
+- Link de um canal: `https://seusite/?canal=insta-aberturas` ou, para abrir direto num estudo, `https://seusite/?canal=insta-aberturas#/estudos/italiana`.
+- No MVP a origem fica só no navegador do aluno. Em produção ela vai para o servidor e o analytics (ver `docs/ARQUITETURA.md`).
 
 ## Estrutura
 
 ```
 src/lib/         motor (engine.ts), PGN, revisão, Raio-X (profile.ts), estado/SRS/XP (store.ts), Lichess OAuth, compartilhamento
-src/components/  Board (SVG próprio), EvalBar, EvalGraph, MoveTree, PuzzlePlayer, StudyBoard, Explorer, Charts, Zug (mascote)
+src/components/  Board (SVG próprio), EvalBar, EvalGraph, MoveTree, PuzzlePlayer, StudyBoard, Explorer, Charts, Coach (dicas do treino), Logo, ChannelLinks
 src/pages/       uma página por módulo
 src/data/        puzzles.json, endgames.json, lessons.json, studies.ts, openings.ts, demo.ts
 public/engine/   Stockfish 18 lite (WASM, single-thread, GPLv3)
@@ -64,6 +72,6 @@ Um puzzle só é aprovado com solução **única**: o melhor lance precisa ser p
 - **chess.js** (BSD-2), **lz-string** (MIT), **qrcode** (MIT), **React** (MIT).
 - APIs: Chess.com Published-Data API e Lichess API. O puzzle diário vem do Lichess; a base de puzzles do Lichess é CC0.
 - Textos das lições: autoria própria, com ideias de clássicos em domínio público.
-- Mascote, marca e textos: © Prof. Zug.
+- Textos: autoria própria.
 
 Como o app distribui o Stockfish (GPLv3), publique o código-fonte do front-end junto com o site, ou mantenha o motor como download separado. Mais detalhes em `docs/ARQUITETURA.md`.

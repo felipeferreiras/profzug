@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useRoute, setToastHandler } from './lib/router'
 import { useStore, levelOf, ensureMissions } from './lib/store'
-import { ZugLogo } from './components/Zug'
+import { Logo } from './components/Logo'
+import { BRAND } from './config/brand'
+import { captureChannel } from './lib/channel'
 import { Icon, PieceBadge, type IconName } from './components/Icon'
 import { handleLichessCallback } from './lib/lichessAuth'
 import Home from './pages/Home'
@@ -26,7 +28,7 @@ const NAV = [
   { r: 'finais', ic: 'finais', t: 'Finais' },
   { r: 'aberturas', ic: 'repertorio', t: 'Repertório' },
   { sec: 'Estudar' },
-  { r: 'estudos', ic: 'estudos', t: 'Estudos do Zug' },
+  { r: 'estudos', ic: 'estudos', t: 'Estudos' },
   { r: 'analise', ic: 'analise', t: 'Análise' },
   { sec: 'Conta' },
   { r: 'planos', ic: 'planos', t: 'Planos' },
@@ -40,6 +42,7 @@ export default function App() {
   const lvl = levelOf(xp)
   const [toast, setToast] = useState<string | null>(null)
   useEffect(() => {
+    captureChannel()
     ensureMissions()
     handleLichessCallback()
     setToastHandler((m) => {
@@ -70,10 +73,10 @@ export default function App() {
     <div className="app">
       <aside className="side">
         <a className="brand" href="#/inicio">
-          <ZugLogo size={42} />
+          <Logo size={40} />
           <div>
-            <b>Fortaleza do Zug</b>
-            <small>Xadrez com o Prof. Zug</small>
+            <b>{BRAND.name}</b>
+            <small>{BRAND.tagline}</small>
           </div>
         </a>
         <div className="lvl">

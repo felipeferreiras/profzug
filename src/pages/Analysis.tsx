@@ -7,7 +7,7 @@ import EvalGraph from '../components/EvalGraph'
 import MoveTree from '../components/MoveTree'
 import EnginePanel, { useLiveEngine } from '../components/EnginePanel'
 import Explorer from '../components/Explorer'
-import ZugCoach, { type Expr } from '../components/Zug'
+import Coach, { type Tone } from '../components/Coach'
 import { useTree } from '../lib/useTree'
 import { parsePgn, newTree, toPgn, mainline, splitPgn, deleteNode, promoteVariation, findPath, type GameTree, type Shape } from '../lib/pgn'
 import { START_FEN, sanPt, uciLineToSan, formatLine, type Color } from '../lib/chessutil'
@@ -21,7 +21,7 @@ function initialTree(args: string[]): GameTree {
     if (args[0] === 'fen' && args[1]) return newTree(decodeURIComponent(args[1]))
     if (args[0] === 'pgn' && args[1]) return parsePgn(LZ.decompressFromEncodedURIComponent(args[1]) || '')
     if (args[0] === 'sessao') {
-      const p = sessionStorage.getItem('zug-analise')
+      const p = sessionStorage.getItem('fx-analise')
       if (p) return parsePgn(p)
     }
   } catch {
@@ -77,11 +77,11 @@ export default function Analysis({ args }: { args: string[] }) {
   const white = t.tree.headers.White || 'Brancas'
   const black = t.tree.headers.Black || 'Pretas'
 
-  const coach = (): { text: React.ReactNode; expr: Expr } => {
-    if (!mr) return { text: review ? 'Navegue pelos lances: eu comento cada um.' : 'Cole um PGN em "Importar" ou jogue no tabuleiro. Depois clique em "Revisar partida" e eu classifico cada lance.', expr: 'confiante' }
+  const coach = (): { text: React.ReactNode; tone: Tone } => {
+    if (!mr) return { text: review ? 'Navegue pelos lances para ver o comentário de cada um.' : 'Cole um PGN em "Importar" ou jogue no tabuleiro. Depois clique em "Revisar partida" para classificar cada lance.', tone: 'neutro' }
     const k = KLASS_INFO[mr.klass]
     const bestSan = mr.bestUci ? uciLineToSan(mr.fenBefore, mr.bestLine, 6) : []
-    const phrase = k.zug[mr.ply % k.zug.length]
+    const phrase = k.notes[mr.ply % k.notes.length]
     return {
       text: (
         <span>
@@ -96,7 +96,7 @@ export default function Analysis({ args }: { args: string[] }) {
           )}
         </span>
       ),
-      expr: mr.klass === 'capivarada' ? 'impaciente' : mr.klass === 'erro' || mr.klass === 'perdido' ? 'surpreso' : mr.klass === 'brilhante' || mr.klass === 'otimo' ? 'entusiasmado' : 'confiante',
+      tone: mr.klass === 'capivarada' ? 'atencao' : mr.klass === 'erro' || mr.klass === 'perdido' ? 'atencao' : mr.klass === 'brilhante' || mr.klass === 'otimo' ? 'certo' : 'neutro',
     }
   }
   const c = coach()
@@ -136,7 +136,7 @@ export default function Analysis({ args }: { args: string[] }) {
     const blob = new Blob([toPgn(t.tree)], { type: 'application/x-chess-pgn' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = 'analise-zug.pgn'
+    a.download = 'analise.pgn'
     a.click()
   }
   const curPath = findPath(t.tree.root, t.node.id) ?? []
@@ -178,7 +178,7 @@ export default function Analysis({ args }: { args: string[] }) {
           {review && <EvalGraph wp={review.wp} current={Math.max(0, mlIndex)} onSelect={(i) => t.goTo(ml[i].id)} moves={review.moves} />}
         </div>
         <div className="panel">
-          <ZugCoach text={c.text} expr={c.expr} compact />
+          <Coach text={c.text} tone={c.tone} compact />
           {engineOn && <EnginePanel fen={t.node.fen} res={live} onPlay={playUciMove} />}
           <div className="tabs">
             <button className={tab === 'lances' ? 'on' : ''} onClick={() => setTab('lances')}>Lances</button>

@@ -19,7 +19,7 @@ export const BRUSH: Record<Shape['brush'], string> = {
   P: '#7A4BC2',
 }
 const THEMES = {
-  zug: ['#EBECD0', '#779556'],
+  verde: ['#EBECD0', '#779556'],
   madeira: ['#F0D9B5', '#B58863'],
   azul: ['#DEE3E6', '#8CA2AD'],
 }
@@ -86,7 +86,7 @@ export default function Board(props: BoardProps) {
   const { fen, orientation = 'w', onMove, lastMove, shapes = [], autoShapes = [], onShapesChange, highlights } = props
   const settings = useStore((s) => s.settings)
   const coords = props.coords ?? settings.coords
-  const [light, dark] = THEMES[settings.boardTheme] ?? THEMES.zug
+  const [light, dark] = THEMES[settings.boardTheme] ?? THEMES.verde
   const ref = useRef<HTMLDivElement>(null)
   const prevPieces = useRef<PieceInst[]>([])
   const pieces = useMemo(() => {

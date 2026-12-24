@@ -1,6 +1,7 @@
 /** Visualizador mínimo para incorporar em sites/blogs (iframe). */
 import StudyBoard from '../components/StudyBoard'
-import { ZugLogo } from '../components/Zug'
+import { Logo } from '../components/Logo'
+import { BRAND } from '../config/brand'
 import { decodeStudy, baseUrl } from '../lib/share'
 
 export default function Embed({ args }: { args: string[] }) {
@@ -9,10 +10,10 @@ export default function Embed({ args }: { args: string[] }) {
   return (
     <div className="embed-body">
       <div className="row" style={{ marginBottom: 8 }}>
-        <ZugLogo size={28} />
+        <Logo size={28} />
         <b>{s.t}</b>
         <div className="spacer" />
-        <a className="small" href={baseUrl() + '#/estudo/x/' + args[0]} target="_blank" rel="noreferrer">Abrir na Fortaleza do Zug ↗</a>
+        <a className="small" href={baseUrl() + '#/estudo/x/' + args[0]} target="_blank" rel="noreferrer">Abrir na {BRAND.name} ↗</a>
       </div>
       <StudyBoard pgn={s.c[0]?.p ?? ''} compact />
     </div>

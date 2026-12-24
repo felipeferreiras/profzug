@@ -24,9 +24,9 @@ Navegador do aluno
 | Autenticação | E-mail mágico + "Entrar com Lichess" (OAuth) + Google | O Lichess já tem PKCE pronto no front. O Chess.com não oferece OAuth público, então o vínculo é pelo nome de usuário, com verificação opcional por código no perfil. |
 | Fila | Redis + BullMQ | Para o Raio-X profundo no servidor (alunos com celular fraco), a sincronização noturna de partidas e o envio de e-mail. |
 | Workers de análise | Stockfish **nativo** em contêiner (Fly.io ou Hetzner), 1 núcleo por job | É de 10 a 20× mais rápido que o WASM. Guarde o resultado em cache por FEN+profundidade (tabela `evals`, chave = hash da FEN). |
-| Puzzles | Importar a **base de puzzles do Lichess** (CC0, ~5 milhões) | Filtrar por popularidade e número de jogadas, mapear os temas para o português e indexar por tema e rating. A trilha atual vira o "currículo do Zug" por cima dela. |
+| Puzzles | Importar a **base de puzzles do Lichess** (CC0, ~5 milhões) | Filtrar por popularidade e número de jogadas, mapear os temas para o português e indexar por tema e rating. A trilha atual vira o "currículo da plataforma" por cima dela. |
 | Pagamentos | **Mercado Pago** (Pix + cartão recorrente) ou Stripe (já aceita Pix) | Pix é obrigatório no Brasil. Use webhooks para ativar e cancelar o plano. |
-| Vídeos ↔ estudos | Tabela `videos` (URL do Instagram/YouTube, estudo vinculado, UTM) | Medir quantos alunos cada vídeo traz e converte. |
+| Canais e vídeos | Tabelas `channels` (perfil, plataforma, estudo em destaque) e `videos` (URL, canal, estudo vinculado). O `?canal=` capturado no front (`src/lib/channel.ts`) vai junto no cadastro e nos eventos | Medir quantos alunos cada perfil e cada vídeo trazem e convertem. Os canais saem de `src/config/channels.ts` e passam a ser editados num painel. |
 | Observabilidade | Sentry (front e API) + PostHog (funil) | Funil: vídeo → estudo → cadastro → Raio-X → assinatura. |
 
 ### Migração do estado local
@@ -52,7 +52,7 @@ O `store.ts` já tem um formato único (`State`) e funções de exportar e impor
 - Ranking semanal e "desafio do vídeo" (puzzle do vídeo com placar).
 
 **Fase 4: inteligência (contínuo)**
-- Explicações em linguagem natural dos erros: um LLM recebe as linhas do Stockfish e as características da posição e responde na voz do Zug. O LLM só explica o que o motor provou, nunca inventa lances.
+- Explicações em linguagem natural dos erros: um LLM recebe as linhas do Stockfish e as características da posição e responde em linguagem simples. O LLM só explica o que o motor provou, nunca inventa lances.
 - Adversário "humano" para treinar aberturas: o motor com nível limitado mais a árvore de partidas do Lichess no rating do aluno.
 - Treino de cálculo às cegas e visualização.
 - App instalável (PWA) com notificação da ofensiva diária.
@@ -60,7 +60,7 @@ O `store.ts` já tem um formato único (`State`) e funções de exportar e impor
 ## 4. Licenças: cuidados
 
 - **Stockfish (GPLv3).** O motor está como arquivo separado (`public/engine/`), junto com a licença. Se o código do front for distribuído junto com ele num único pacote, publique o código-fonte do front (este repositório). Alternativa: mantenha o motor como componente separado, com download e licença próprios. Rodar o Stockfish **no servidor** não obriga a abrir o código da API.
-- **Peças cburnett (GPLv2+).** Mantenha o crédito. Para uma identidade 100% própria, encomende um conjunto de peças da marca Zug.
+- **Peças cburnett (GPLv2+).** Mantenha o crédito. Para uma identidade 100% própria, encomende um conjunto de peças próprio.
 - **Puzzles do Lichess (CC0).** Uso livre. Recomenda-se dar o crédito mesmo assim.
 - **Livros.** Use só obras em domínio público (autor morto há mais de 70 anos, como Capablanca, Nimzowitsch, Réti e Philidor) e textos próprios. Livros modernos podem ser **recomendados**, mas não reproduzidos.
 

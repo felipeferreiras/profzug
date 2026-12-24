@@ -16,7 +16,7 @@
  *
  * Deploy:
  *   npm i -g wrangler
- *   wrangler deploy server/proxy-worker.js --name zug-proxy --compatibility-date 2026-01-01
+ *   wrangler deploy server/proxy-worker.js --name fortaleza-proxy --compatibility-date 2026-01-01
  */
 
 const ALLOWED_HOSTS = new Set(['api.chess.com', 'lichess.org'])
@@ -67,14 +67,14 @@ export default {
     if (hit) {
       const r = new Response(hit.body, hit)
       Object.entries(cors(origin)).forEach(([k, v]) => r.headers.set(k, v))
-      r.headers.set('X-Zug-Cache', 'HIT')
+      r.headers.set('X-Proxy-Cache', 'HIT')
       return r
     }
 
     let upstream
     for (let i = 0; i < 3; i++) {
       upstream = await fetch(target.toString(), {
-        headers: { 'User-Agent': 'fortaleza-zug-proxy/1.0', Accept: request.headers.get('Accept') || 'application/json' },
+        headers: { 'User-Agent': 'fortaleza-xadrez-proxy/1.0', Accept: request.headers.get('Accept') || 'application/json' },
       })
       if (upstream.status !== 429) break
       await new Promise((res) => setTimeout(res, 1000 * (i + 1)))
@@ -83,7 +83,7 @@ export default {
     const headers = new Headers(upstream.headers)
     headers.delete('set-cookie')
     Object.entries(cors(origin)).forEach(([k, v]) => headers.set(k, v))
-    headers.set('X-Zug-Cache', 'MISS')
+    headers.set('X-Proxy-Cache', 'MISS')
     const resp = new Response(upstream.body, { status: upstream.status, headers })
 
     if (upstream.ok) {

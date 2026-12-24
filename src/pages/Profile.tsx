@@ -1,6 +1,6 @@
 import { Icon } from '../components/Icon'
 import { useState } from 'react'
-import ZugCoach from '../components/Zug'
+import Coach from '../components/Coach'
 import { Radar, LineChart, WdlBar, Bars } from '../components/Charts'
 import { fetchChessCom, fetchLichess, buildReport, diagnose, TERM_PT, TC_PT, type NGame, type Report } from '../lib/profile'
 import { demoGames } from '../data/demo'
@@ -155,7 +155,7 @@ export default function Profile() {
   const openGame = (g: NGame) => {
     const t = sansToTree(g.moves)
     t.headers = { White: g.color === 'w' ? g.me : g.opp, Black: g.color === 'b' ? g.me : g.opp, Site: g.url, Opening: g.family, Result: g.result === 'draw' ? '1/2-1/2' : (g.result === 'win') === (g.color === 'w') ? '1-0' : '0-1', Orientation: g.color === 'w' ? 'white' : 'black' }
-    sessionStorage.setItem('zug-analise', toPgn(t))
+    sessionStorage.setItem('fx-analise', toPgn(t))
     go('/analise/sessao/' + g.color)
   }
 
@@ -189,10 +189,9 @@ export default function Profile() {
           {log.length > 0 && <div className="small muted mt" style={{ whiteSpace: 'pre-line' }}>{log.join('\n')}</div>}
           <p className="tiny muted mt">Usamos só dados públicos (API pública do Chess.com e API do Lichess). Nada é publicado. Até 150 partidas por site.</p>
         </div>
-        <ZugCoach
-          expr={report ? 'pensativo' : 'confiante'}
-          arms={report ? 'chin' : 'point'}
-          text={report ? (isDemo ? 'Este é um perfil de DEMONSTRAÇÃO com dados fictícios. Coloque seu usuário para ver o seu.' : `Analisei ${report.total} partidas. Abaixo está o que eu vi — sem rodeios, como sempre.`) : 'Me dê seu usuário e eu digo onde você perde pontos: aberturas, relógio, tilt, finais… Depois rode o Raio-X profundo e eu transformo seus erros em puzzles.'}
+        <Coach
+          tone={report ? 'pensar' : 'neutro'}
+          text={report ? (isDemo ? 'Este é um perfil de DEMONSTRAÇÃO com dados fictícios. Coloque seu usuário para ver o seu.' : `${report.total} partidas analisadas. Abaixo, o que elas mostram.`) : 'Informe seu usuário para ver onde você perde pontos: aberturas, relógio, tilt, finais. Depois rode o Raio-X profundo e seus erros viram puzzles.'}
         />
       </div>
 
@@ -217,7 +216,7 @@ export default function Profile() {
               <p className="tiny muted">{report.deep ? `Com Raio-X profundo (${report.deep.games} partidas, ${report.deep.moves} lances analisados pelo Stockfish).` : 'Estimativa por estatísticas. Rode o Raio-X profundo para notas medidas pelo motor.'}</p>
             </div>
             <div className="card">
-              <h3>Diagnóstico do Zug</h3>
+              <h3>Diagnóstico</h3>
               {report.strengths.map((s) => <p key={s} className="small li-ic"><Icon n="forte" className="ok" />{s}</p>)}
               {report.weaknesses.map((s) => <p key={s} className="small li-ic"><Icon n="alerta" className="warn" />{s}</p>)}
               <h3 className="mt">Plano de treino</h3>

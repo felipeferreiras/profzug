@@ -1,8 +1,10 @@
+import { BRAND } from '../config/brand'
 import { useState } from 'react'
 import { useStore, setState, resetAll, exportBackup, importBackup } from '../lib/store'
 import { loginLichess, logoutLichess } from '../lib/lichessAuth'
 import { toast } from '../lib/router'
 import Board from '../components/Board'
+import ChannelLinks from '../components/ChannelLinks'
 
 export default function Settings() {
   const s = useStore((x) => x)
@@ -13,11 +15,11 @@ export default function Settings() {
       <div className="grid g2">
         <div className="card col">
           <h3>Você</h3>
-          <div><label className="lbl">Como o Zug deve te chamar?</label><input className="input" value={s.name} onChange={(e) => setState((st) => (st.name = e.target.value))} /></div>
+          <div><label className="lbl">Como devemos te chamar?</label><input className="input" value={s.name} onChange={(e) => setState((st) => (st.name = e.target.value))} /></div>
           <h3 className="mt">Tabuleiro</h3>
           <div className="row">
-            {(['zug', 'madeira', 'azul'] as const).map((t) => (
-              <button key={t} className={'theme-chip' + (s.settings.boardTheme === t ? ' on' : '')} onClick={() => setState((st) => (st.settings.boardTheme = t))}>{t === 'zug' ? 'Verde Zug' : t === 'madeira' ? 'Madeira' : 'Azul'}</button>
+            {(['verde', 'madeira', 'azul'] as const).map((t) => (
+              <button key={t} className={'theme-chip' + (s.settings.boardTheme === t ? ' on' : '')} onClick={() => setState((st) => (st.settings.boardTheme = t))}>{t === 'verde' ? 'Verde' : t === 'madeira' ? 'Madeira' : 'Azul'}</button>
             ))}
           </div>
           <div style={{ maxWidth: 220 }}><Board fen="r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3" /></div>
@@ -43,11 +45,12 @@ export default function Settings() {
               <button className="btn sm" onClick={() => { setState((st) => (st.settings.proxy = proxy || undefined)); toast('Proxy salvo') }}>Salvar</button>
             </div>
           </div>
+          <ChannelLinks />
           <div className="card col">
             <h3>Seus dados</h3>
             <p className="small muted" style={{ margin: 0 }}>No MVP tudo fica salvo neste navegador (localStorage). Faça backup para levar para outro aparelho.</p>
             <div className="row">
-              <button className="btn sm" onClick={() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportBackup()], { type: 'application/json' })); a.download = 'fortaleza-zug-backup.json'; a.click() }}>Exportar backup</button>
+              <button className="btn sm" onClick={() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportBackup()], { type: 'application/json' })); a.download = `${BRAND.slug}-backup.json`; a.click() }}>Exportar backup</button>
               <label className="btn sm">Importar backup<input type="file" hidden accept=".json" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { importBackup(await f.text()); toast('Backup importado') } }} /></label>
               <button className="btn sm ghost" onClick={() => { if (confirm('Apagar todo o progresso?')) resetAll() }}>Apagar tudo</button>
             </div>
@@ -56,7 +59,7 @@ export default function Settings() {
             <h3>Créditos e licenças</h3>
             <ul className="small" style={{ paddingLeft: 18, margin: 0 }}>
               <li>Motor: Stockfish 18 (GPLv3) via stockfish.js — roda como arquivo separado; código-fonte em github.com/official-stockfish e github.com/nmrugg/stockfish.js.</li>
-              <li>Peças: set “cburnett” de Colin M.L. Burnett (GPLv2+), re-estilizado pela marca Prof. Zug.</li>
+              <li>Peças: set “cburnett” de Colin M.L. Burnett (GPLv2+), com ajustes de cor.</li>
               <li>Regras/PGN: chess.js (BSD-2). QR: qrcode (MIT). Compressão: lz-string (MIT).</li>
               <li>Dados: API pública do Chess.com e API do Lichess. Puzzle diário e explorador: Lichess (dados CC0).</li>
               <li>Lições inspiradas em obras em domínio público (Capablanca 1921, Nimzowitsch 1925, Philidor 1749, Réti 1921); textos originais.</li>

@@ -1,3 +1,4 @@
+import { BRAND } from '../config/brand'
 /**
  * Login com Lichess via OAuth2 PKCE direto do navegador (sem servidor, sem segredo).
  * O token libera o Explorador de Aberturas (que exige autenticação desde 2025)
@@ -6,7 +7,7 @@
 import { setState, getState } from './store'
 import { toast } from './router'
 
-const CLIENT_ID = 'fortaleza-prof-zug'
+const CLIENT_ID = BRAND.slug
 const b64url = (buf: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 const redirectUri = () => window.location.origin + window.location.pathname
 

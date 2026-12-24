@@ -1,7 +1,7 @@
 import { Icon } from '../components/Icon'
 import { useMemo, useState } from 'react'
 import Board from '../components/Board'
-import ZugCoach, { type Expr } from '../components/Zug'
+import Coach, { type Tone } from '../components/Coach'
 import data from '../data/lessons.json'
 import { engine, winPct } from '../lib/engine'
 import { safeChess, playUci, sanPt, turnOf } from '../lib/chessutil'
@@ -23,7 +23,7 @@ export default function Strategy({ args }: { args: string[] }) {
       <div className="page-head">
         <div>
           <h1>Estratégia dos clássicos</h1>
-          <p>Lições “encontre o plano” inspiradas em livros em domínio público (Capablanca, Nimzowitsch). Texto original do Zug; o Stockfish confere cada resposta.</p>
+          <p>Lições “encontre o plano” inspiradas em livros em domínio público (Capablanca, Nimzowitsch). Texto original; o Stockfish confere cada resposta.</p>
         </div>
       </div>
       <div className="grid g3">
@@ -48,14 +48,14 @@ function LessonView({ lesson }: { lesson: Lesson }) {
   const step = lesson.steps[i]
   const [fen, setFen] = useState(step.fen)
   const [phase, setPhase] = useState<'intro' | 'play' | 'checking' | 'right' | 'ok' | 'wrong'>('intro')
-  const [msg, setMsg] = useState<{ t: string; e: Expr }>({ t: lesson.concept, e: 'confiante' })
+  const [msg, setMsg] = useState<{ t: string; e: Tone }>({ t: lesson.concept, e: 'neutro' })
   const [score, setScore] = useState(0)
   const [last, setLast] = useState<[string, string] | null>(null)
   const shapes = useMemo(() => (phase === 'right' || phase === 'ok' || phase === 'wrong' ? toShapes(step.arrows) : []), [phase, step])
 
   const start = () => {
     setPhase('play')
-    setMsg({ t: step.prompt, e: 'pensativo' })
+    setMsg({ t: step.prompt, e: 'pensar' })
   }
   const onMove = async (from: string, to: string, promotion?: string) => {
     const ch = safeChess(step.fen)
@@ -68,22 +68,22 @@ function LessonView({ lesson }: { lesson: Lesson }) {
       setPhase('right')
       setScore((s) => s + 1)
       sfx('ok')
-      setMsg({ t: `${sanPt(m.san)} — exatamente! ${step.explain}`, e: 'entusiasmado' })
+      setMsg({ t: `${sanPt(m.san)} — exatamente! ${step.explain}`, e: 'certo' })
       return
     }
     setPhase('checking')
-    setMsg({ t: 'Hmm, lance diferente do que eu esperava. Deixa eu consultar o motor…', e: 'pensativo' })
+    setMsg({ t: 'Lance diferente do esperado. Consultando o motor…', e: 'pensar' })
     const [best, mine] = await Promise.all([engine.analyse(step.fen, { depth: 14 }), engine.analyse(ch.fen(), { depth: 13 })])
     const pov = (x: number) => (turnOf(step.fen) === 'w' ? x : 100 - x)
     const loss = pov(winPct(best.lines[0])) - pov(winPct(mine.lines[0]))
     if (loss <= 4) {
       setPhase('ok')
       setScore((s) => s + 0.5)
-      setMsg({ t: `${sanPt(m.san)} é um lance aceitável segundo o motor, mas não é o princípio desta lição. ${step.explain}`, e: 'bemHumorado' })
+      setMsg({ t: `${sanPt(m.san)} é um lance aceitável segundo o motor, mas não é o princípio desta lição. ${step.explain}`, e: 'neutro' })
     } else {
       setPhase('wrong')
       sfx('fail')
-      setMsg({ t: `${sanPt(m.san)} piora a posição. ${step.explain}`, e: 'impaciente' })
+      setMsg({ t: `${sanPt(m.san)} piora a posição. ${step.explain}`, e: 'atencao' })
     }
   }
   const nextStep = () => {
@@ -93,21 +93,21 @@ function LessonView({ lesson }: { lesson: Lesson }) {
       setFen(n.fen)
       setLast(null)
       setPhase('play')
-      setMsg({ t: n.prompt, e: 'pensativo' })
+      setMsg({ t: n.prompt, e: 'pensar' })
     } else {
       const final = Math.round(score)
       setState((s) => (s.lessons[lesson.id] = { done: true, score: Math.max(final, s.lessons[lesson.id]?.score ?? 0) }))
       gainXp(30 + final * 10, 'lesson')
       sfx('win')
       setPhase('intro')
-      setMsg({ t: `Lição concluída: ${final}/${lesson.steps.length}. Volte amanhã e refaça sem olhar — é assim que o conceito gruda.`, e: 'entusiasmado' })
+      setMsg({ t: `Lição concluída: ${final}/${lesson.steps.length}. Volte amanhã e refaça sem olhar — é assim que o conceito gruda.`, e: 'certo' })
     }
   }
   const retry = () => {
     setFen(step.fen)
     setLast(null)
     setPhase('play')
-    setMsg({ t: step.prompt, e: 'pensativo' })
+    setMsg({ t: step.prompt, e: 'pensar' })
   }
 
   return (
@@ -124,7 +124,7 @@ function LessonView({ lesson }: { lesson: Lesson }) {
           <Board fen={fen} orientation={turnOf(step.fen)} onMove={phase === 'play' ? onMove : undefined} lastMove={last} autoShapes={shapes} />
         </div>
         <div className="panel">
-          <ZugCoach text={msg.t} expr={msg.e} arms={phase === 'intro' ? 'point' : 'chin'} />
+          <Coach text={msg.t} tone={msg.e} />
           <div className="card flat lesson-step">
             <b>O conceito</b>
             <p className="small" style={{ margin: '6px 0 0' }}>{lesson.concept}</p>

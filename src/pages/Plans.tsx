@@ -1,9 +1,9 @@
-import ZugCoach from '../components/Zug'
+import Coach from '../components/Coach'
 
 const PLANS = [
   { name: 'Peão', price: 'Grátis', sub: 'para sempre', cta: 'Você já está aqui', feats: ['Raio-X básico (estatísticas)', 'Puzzles do dia + 5 puzzles/dia', 'Estudos públicos do canal', 'Análise com Stockfish no navegador', '1 final teórico por semana'], hl: false },
-  { name: 'Aluno do Zug', price: 'R$ 29,90', sub: '/mês · ou R$ 249/ano', cta: 'Assinar (em breve)', feats: ['Raio-X profundo ilimitado + atualização semanal automática', 'Seus erros viram puzzles (ilimitado)', 'Todas as trilhas: táticas, estratégia, finais, repertório', 'Plano semanal adaptativo + missões', 'Estudos exclusivos de cada vídeo', 'Relatório mensal em PDF'], hl: true },
-  { name: 'Turma / Clube', price: 'R$ 149', sub: '/mês · até 25 alunos', cta: 'Falar com o Zug', feats: ['Painel do professor: Raio-X de cada aluno', 'Tarefas e estudos para a turma', 'Ranking e torneios internos de puzzles', 'Ideal para escolas, projetos e clubes', 'Integração com aulas ao vivo'], hl: false },
+  { name: 'Aluno', price: 'R$ 29,90', sub: '/mês · ou R$ 249/ano', cta: 'Assinar (em breve)', feats: ['Raio-X profundo ilimitado + atualização semanal automática', 'Seus erros viram puzzles (ilimitado)', 'Todas as trilhas: táticas, estratégia, finais, repertório', 'Plano semanal adaptativo + missões', 'Estudos exclusivos de cada vídeo', 'Relatório mensal em PDF'], hl: true },
+  { name: 'Turma / Clube', price: 'R$ 149', sub: '/mês · até 25 alunos', cta: 'Falar com a equipe', feats: ['Painel do professor: Raio-X de cada aluno', 'Tarefas e estudos para a turma', 'Ranking e torneios internos de puzzles', 'Ideal para escolas, projetos e clubes', 'Integração com aulas ao vivo'], hl: false },
 ]
 
 export default function Plans() {
@@ -28,7 +28,7 @@ export default function Plans() {
         ))}
       </div>
       <div className="mt">
-        <ZugCoach expr="bemHumorado" arms="point" text="Pagamento previsto via Pix e cartão (Mercado Pago/Stripe/Asaas). Seguidores do Instagram ganham 7 dias grátis com o cupom do vídeo." />
+        <Coach tone="neutro" text="Pagamento previsto via Pix e cartão (Mercado Pago/Stripe/Asaas). Seguidores do Instagram ganham 7 dias grátis com o cupom do vídeo." />
       </div>
     </div>
   )

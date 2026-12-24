@@ -1,13 +1,15 @@
 import { Icon } from '../components/Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import StudyBoard from '../components/StudyBoard'
-import ZugCoach from '../components/Zug'
+import Coach from '../components/Coach'
 import { STUDIES, type StudySeed } from '../data/studies'
 import { useStore, setState, gainXp, type StudyRef } from '../lib/store'
 import { encodeStudy, decodeStudy, baseUrl, qrDataUrl, type SharedStudy } from '../lib/share'
 import { splitPgn, parsePgn } from '../lib/pgn'
 import { fetchLichessStudy } from '../lib/lichessAuth'
 import { go, toast } from '../lib/router'
+import { CHANNELS } from '../config/channels'
+import { channelLink } from '../lib/channel'
 
 interface Study { id: string; title: string; subtitle?: string; tags: string[]; chapters: { title: string; pgn: string }[]; video?: string; own?: boolean }
 
@@ -66,7 +68,7 @@ function Library() {
     <div>
       <div className="page-head">
         <div>
-          <h1>Estudos do Zug</h1>
+          <h1>Estudos</h1>
           <p>Os complementos dos vídeos: aberturas, planos e partidas clássicas, interativos. Mande o link ou o QR no vídeo.</p>
         </div>
         <div className="spacer" />
@@ -95,11 +97,12 @@ function Library() {
 
 function SharePanel({ study, code }: { study: Study; code?: string }) {
   const [qr, setQr] = useState('')
+  const [canal, setCanal] = useState(CHANNELS[0]?.id ?? '')
   const url = useMemo(() => {
     const isSeed = STUDIES.some((s) => s.id === study.id)
     const z = code ?? encodeStudy({ t: study.title, v: study.video, c: study.chapters.map((c) => ({ t: c.title, p: c.pgn })) })
-    return baseUrl() + (isSeed ? '#/estudos/' + study.id : '#/estudo/x/' + z)
-  }, [study, code])
+    return channelLink(canal || undefined, isSeed ? '#/estudos/' + study.id : '#/estudo/x/' + z)
+  }, [study, code, canal])
   const embed = useMemo(() => {
     const z = encodeStudy({ t: study.title, c: study.chapters.slice(0, 1).map((c) => ({ t: c.title, p: c.pgn })) })
     return `<iframe src="${baseUrl()}#/embed/${z}" width="720" height="440" style="border:0;border-radius:12px" title="${study.title.replace(/"/g, '')}"></iframe>`
@@ -113,6 +116,11 @@ function SharePanel({ study, code }: { study: Study; code?: string }) {
       <div className="row" style={{ alignItems: 'flex-start' }}>
         {qr && <div className="qr"><img src={qr} alt="QR code do estudo" /></div>}
         <div className="grow col" style={{ gap: 8 }}>
+          <label className="lbl" htmlFor="share-canal" style={{ margin: 0 }}>Canal de divulgação</label>
+          <select id="share-canal" className="input" value={canal} onChange={(e) => setCanal(e.target.value)}>
+            {CHANNELS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            <option value="">Sem canal</option>
+          </select>
           <input className="input" readOnly value={url} onFocus={(e) => e.target.select()} />
           <div className="row">
             <button className="btn sm" onClick={() => { navigator.clipboard?.writeText(url); toast('Link copiado') }}>Copiar link</button>
@@ -120,7 +128,7 @@ function SharePanel({ study, code }: { study: Study; code?: string }) {
             <button className="btn sm" onClick={() => { navigator.clipboard?.writeText(embed); toast('Código de incorporação copiado') }}>Copiar &lt;iframe&gt;</button>
             <button className="btn sm" onClick={() => { navigator.clipboard?.writeText(study.chapters.map((c) => c.pgn).join('\n\n')); toast('PGN copiado (cole no Lichess → Estudo → Importar)') }}>PGN p/ Lichess</button>
           </div>
-          <p className="tiny muted" style={{ margin: 0 }}>Estudos próprios vão inteiros dentro do link (comprimidos) — funcionam sem servidor. No produto final, o link fica curto (zug.app/e/abc123) e com estatísticas de acesso por vídeo.</p>
+          <p className="tiny muted" style={{ margin: 0 }}>Estudos próprios vão inteiros dentro do link (comprimidos) — funcionam sem servidor. Escolha o canal para saber de qual perfil cada aluno veio. No produto final, o link fica curto e com estatísticas de acesso por vídeo.</p>
         </div>
       </div>
     </div>
@@ -171,7 +179,7 @@ function Editor({ existing }: { existing?: StudyRef }) {
   const [title, setTitle] = useState(initial?.title ?? '')
   const [video, setVideo] = useState(initial?.video ?? '')
   const [tags, setTags] = useState((initial?.tags ?? ['Vídeo']).join(', '))
-  const [chapters, setChapters] = useState<{ title: string; pgn: string }[]>(initial?.chapters ?? [{ title: 'Capítulo 1', pgn: '[Event "Estudo do Zug"]\n\n*' }])
+  const [chapters, setChapters] = useState<{ title: string; pgn: string }[]>(initial?.chapters ?? [{ title: 'Capítulo 1', pgn: '[Event "Estudo"]\n\n*' }])
   const latest = useRef(chapters.map((c) => c.pgn))
   const [cur, setCur] = useState(0)
   const [ver, setVer] = useState(0) // força remontar o tabuleiro ao trocar/colar capítulo
@@ -191,8 +199,8 @@ function Editor({ existing }: { existing?: StudyRef }) {
     go('/estudos/' + id.current)
   }
   const addChapter = () => {
-    latest.current.push('[Event "Estudo do Zug"]\n\n*')
-    setChapters((c) => [...c, { title: `Capítulo ${c.length + 1}`, pgn: '[Event "Estudo do Zug"]\n\n*' }])
+    latest.current.push('[Event "Estudo"]\n\n*')
+    setChapters((c) => [...c, { title: `Capítulo ${c.length + 1}`, pgn: '[Event "Estudo"]\n\n*' }])
     setCur(chapters.length)
     setVer((v) => v + 1)
   }
@@ -242,7 +250,7 @@ function Editor({ existing }: { existing?: StudyRef }) {
         <textarea className="input" value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="Cole aqui um PGN (com comentários e [%cal]) ou um FEN" />
         <button className="btn mt" onClick={usePaste}>Usar</button>
       </div>
-      <div className="mt"><ZugCoach compact expr="bemHumorado" text="Dica de professor: um estudo bom tem uma pergunta por capítulo. Comente o PORQUÊ, não só o lance." /></div>
+      <div className="mt"><Coach compact tone="neutro" text="Dica de professor: um estudo bom tem uma pergunta por capítulo. Comente o PORQUÊ, não só o lance." /></div>
     </div>
   )
 }

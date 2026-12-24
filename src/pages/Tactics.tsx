@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import PuzzlePlayer, { type PuzzleSpec } from '../components/PuzzlePlayer'
-import ZugCoach from '../components/Zug'
+import Coach from '../components/Coach'
 import puzzles from '../data/puzzles.json'
 import { THEMES } from '../data/openings'
 import { useStore, setState, getState, gainXp, srsReview, dueItems, updatePuzzleRating } from '../lib/store'
@@ -9,9 +9,9 @@ import { parsePgn, mainline } from '../lib/pgn'
 import { sfx } from '../lib/sound'
 import { toast } from '../lib/router'
 
-interface P { id: string; fen: string; moves: string[]; san: string[]; themes: string[]; rating: number; title: string; hint: string; zug: string }
+interface P { id: string; fen: string; moves: string[]; san: string[]; themes: string[]; rating: number; title: string; hint: string; note: string }
 const ALL = puzzles as P[]
-const toSpec = (p: P): PuzzleSpec => ({ id: p.id, fen: p.fen, solution: p.moves, title: p.title, hint: p.hint, zug: p.zug })
+const toSpec = (p: P): PuzzleSpec => ({ id: p.id, fen: p.fen, solution: p.moves, title: p.title, hint: p.hint, note: p.note })
 
 function record(p: P, ok: boolean, hint: boolean) {
   const s = getState()
@@ -126,10 +126,9 @@ function Rush() {
   if (phase === 'idle' || phase === 'end')
     return (
       <div className="card" style={{ maxWidth: 640 }}>
-        <ZugCoach
-          expr={phase === 'end' ? 'entusiasmado' : 'confiante'}
-          arms="point"
-          text={phase === 'end' ? `Fim! Você fez ${score} ponto(s). ${score >= best && score > 0 ? 'Novo recorde!' : `Recorde: ${best}.`}` : '3 minutos, 3 vidas. Puzzles cada vez mais difíceis. Velocidade de cálculo é o antídoto para perder no relógio.'}
+        <Coach
+          tone={phase === 'end' ? 'certo' : 'neutro'}
+          text={phase === 'end' ? `Fim. Você fez ${score} ponto(s). ${score >= best && score > 0 ? 'Novo recorde.' : `Recorde: ${best}.`}` : '3 minutos, 3 vidas. Puzzles cada vez mais difíceis. Velocidade de cálculo é o antídoto para perder no relógio.'}
         />
         <button className="btn gold mt" onClick={start}>{phase === 'end' ? 'Jogar de novo' : 'Começar corrida'}</button>
       </div>
@@ -169,7 +168,7 @@ function Review() {
   const p = cur ?? ALL.find((x) => x.id === due[0]) ?? null
   const spec = useMemo(() => (p ? toSpec(p) : null), [p])
   if (!p || !spec)
-    return <ZugCoach expr="bemHumorado" text={`Nada para revisar agora. Os puzzles que você erra voltam aqui em intervalos crescentes (1, 3, 8 dias…). Total na memória: ${Object.keys(srs).length}.`} />
+    return <Coach tone="neutro" text={`Nada para revisar agora. Os puzzles que você erra voltam aqui em intervalos crescentes (1, 3, 8 dias…). Total na memória: ${Object.keys(srs).length}.`} />
   return (
     <div className="col">
       <div className="small muted">{due.length} revisão(ões) pendente(s)</div>
@@ -182,11 +181,11 @@ function Own() {
   const own = useStore((s) => s.own)
   const [i, setI] = useState(0)
   const p = own[i % Math.max(1, own.length)]
-  const spec = useMemo<PuzzleSpec | null>(() => (p ? { id: p.id, fen: p.fen, solution: [p.best], title: `Da sua partida (${p.phase})`, hint: `Na partida você jogou ${p.played}. Havia algo bem melhor.`, zug: `Na partida foi ${p.played}; o certo era ${p.bestSan}.`, acceptByEngine: true } : null), [p])
+  const spec = useMemo<PuzzleSpec | null>(() => (p ? { id: p.id, fen: p.fen, solution: [p.best], title: `Da sua partida (${p.phase})`, hint: `Na partida você jogou ${p.played}. Havia algo bem melhor.`, note: `Na partida foi ${p.played}; o certo era ${p.bestSan}.`, acceptByEngine: true } : null), [p])
   if (!spec)
     return (
       <div className="card" style={{ maxWidth: 680 }}>
-        <ZugCoach expr="pensativo" arms="chin" text="Aqui aparecem as posições das SUAS partidas em que você errou feio. Faça o Raio-X profundo no seu perfil e eu transformo cada erro em um puzzle." />
+        <Coach tone="pensar" text="Aqui aparecem as posições das SUAS partidas em que você errou feio. Faça o Raio-X profundo no seu perfil e cada erro vira um puzzle." />
         <a className="btn gold mt" href="#/perfil">Ir para o Raio-X</a>
       </div>
     )
@@ -242,7 +241,7 @@ function Daily() {
 function ThemeStats() {
   const p = useStore((s) => s.puzzle)
   const rows = Object.entries(p.byTheme).map(([t, v]) => ({ t, ...v, pct: Math.round((v.ok / v.total) * 100) })).sort((a, b) => a.pct - b.pct)
-  if (!rows.length) return <ZugCoach text="Resolva alguns puzzles e eu mostro seus temas fortes e fracos aqui." />
+  if (!rows.length) return <Coach text="Resolva alguns puzzles para ver aqui seus temas fortes e fracos." />
   return (
     <div className="grid g2">
       <div className="card">
@@ -258,9 +257,8 @@ function ThemeStats() {
         </div>
       </div>
       <div className="card">
-        <ZugCoach
-          expr="pensativo"
-          arms="chin"
+        <Coach
+          tone="pensar"
           text={rows[0].pct < 60 ? `Seu ponto fraco é "${THEMES[rows[0].t] ?? rows[0].t}" (${rows[0].pct}%). Filtre a trilha por esse tema por alguns dias.` : 'Você está equilibrado nos temas. Suba a dificuldade com a Corrida.'}
         />
         <div className="grid g3 mt">

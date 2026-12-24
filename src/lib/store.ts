@@ -55,10 +55,13 @@ export interface State {
   studyProgress: Record<string, number> // capítulos vistos
   repertoire: Record<string, SrsItem>
   profile: { chesscom: string; lichess: string; report?: unknown; scannedAt?: number }
-  settings: { sound: boolean; coords: boolean; boardTheme: 'zug' | 'madeira' | 'azul'; lichessToken?: string; pieceAnim: boolean; proxy?: string }
+  /** De qual perfil de divulgação o aluno veio (?canal=). */
+  origin: { first?: { id: string; at: string }; last?: { id: string; at: string }; visits: Record<string, number> }
+  settings: { sound: boolean; coords: boolean; boardTheme: 'verde' | 'madeira' | 'azul'; lichessToken?: string; pieceAnim: boolean; proxy?: string }
 }
 
-const KEY = 'zug-fortaleza-v1'
+const KEY = 'fortaleza-v1'
+const OLD_KEY = 'zug-fortaleza-v1'
 export const today = () => new Date().toISOString().slice(0, 10)
 
 const DEFAULT: State = {
@@ -77,15 +80,16 @@ const DEFAULT: State = {
   studyProgress: {},
   repertoire: {},
   profile: { chesscom: '', lichess: '' },
-  settings: { sound: true, coords: true, boardTheme: 'zug', pieceAnim: true },
+  origin: { visits: {} },
+  settings: { sound: true, coords: true, boardTheme: 'verde', pieceAnim: true },
 }
 
 function load(): State {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY)
     if (!raw) return structuredClone(DEFAULT)
     const s = JSON.parse(raw)
-    return { ...structuredClone(DEFAULT), ...s, settings: { ...DEFAULT.settings, ...s.settings }, puzzle: { ...DEFAULT.puzzle, ...s.puzzle } }
+    return { ...structuredClone(DEFAULT), ...s, settings: { ...DEFAULT.settings, ...s.settings, boardTheme: s.settings?.boardTheme === 'zug' ? 'verde' : (s.settings?.boardTheme ?? 'verde') }, origin: { ...DEFAULT.origin, ...s.origin }, puzzle: { ...DEFAULT.puzzle, ...s.puzzle } }
   } catch {
     return structuredClone(DEFAULT)
   }
@@ -143,7 +147,7 @@ export const LEVELS = [
   { xp: 2500, name: 'Torre de aço', icon: 'wR' },
   { xp: 5000, name: 'Dama tática', icon: 'wQ' },
   { xp: 9000, name: 'Rei da Fortaleza', icon: 'wK' },
-  { xp: 15000, name: 'Lenda do Zug', icon: 'wK' },
+  { xp: 15000, name: 'Lenda da Fortaleza', icon: 'wK' },
 ]
 export function levelOf(xp: number) {
   let i = 0
@@ -182,7 +186,7 @@ export function ensureMissions() {
     { id: 'rv', label: 'Revise 1 partida com o motor', target: 1, xp: 50, kind: 'review' },
     { id: 'eg', label: 'Complete 1 final teórico', target: 1, xp: 50, kind: 'endgame' },
     { id: 'ls', label: 'Faça 1 lição de estratégia', target: 1, xp: 40, kind: 'lesson' },
-    { id: 'st', label: 'Estude 1 capítulo do Zug', target: 1, xp: 30, kind: 'study' },
+    { id: 'st', label: 'Estude 1 capítulo', target: 1, xp: 30, kind: 'study' },
   ]
   // sorteio determinístico pelo dia
   const seed = [...d].reduce((a, c) => a * 31 + c.charCodeAt(0), 7)

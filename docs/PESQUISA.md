@@ -1,10 +1,10 @@
-# Pesquisa — Fortaleza do Prof. Zug
+# Pesquisa — Fortaleza do Xadrez
 
 Mercado, concorrentes, decisões técnicas e diferenciais. Levantamento feito em dezembro de 2026.
 
-## 1. O problema do aluno do canal
+## 1. O problema de quem aprende por vídeo
 
-Quem assiste aos vídeos do Prof. Zug hoje:
+Quem assiste a vídeos de xadrez no Instagram ou no YouTube hoje:
 
 1. aprende uma ideia no vídeo (abertura, plano, tática);
 2. vai ao Lichess montar ou abrir um estudo para revisar;
@@ -12,7 +12,7 @@ Quem assiste aos vídeos do Prof. Zug hoje:
 4. não sabe **o que** estudar em seguida, nem se está melhorando.
 
 Esse ciclo fica espalhado por 3 ou 4 sites. A Fortaleza junta tudo num lugar só:
-**diagnóstico do perfil → plano → treino → revisão espaçada → novo diagnóstico**. Tudo em português e com a voz do Zug.
+**diagnóstico do perfil → plano → treino → revisão espaçada → novo diagnóstico**. Tudo em português, e independente de um canal: vários perfis de divulgação levam alunos para a mesma plataforma.
 
 ## 2. Concorrentes
 
@@ -31,8 +31,8 @@ Fontes: veja a seção 6.
 
 - diagnóstico **multiplataforma** (Chess.com + Lichess);
 - treino **gerado dos próprios erros**;
-- conteúdo **autoral de um professor com canal**;
-- tudo **em português**, com mascote e humor.
+- conteúdo **ligado aos vídeos**, com um link por perfil de divulgação;
+- tudo **em português**.
 
 Esse é o nosso "fosso".
 
@@ -47,7 +47,7 @@ Esse é o nosso "fosso".
 4. **Conteúdo conferido por motor.** Puzzles com solução única, finais e lições estratégicas passam por um verificador automático com Stockfish nativo antes de publicar. Isso evita o "puzzle quebrado" comum em apps amadores.
 5. **Estratégia baseada em clássicos.** Capablanca, Nimzowitsch, Réti e Philidor (domínio público) viram lições interativas do tipo "encontre o plano", e o motor julga os planos alternativos.
 6. **Finais contra o motor.** Não basta decorar a posição de Lucena: é preciso ganhar dela contra o Stockfish.
-7. **Gamificação com personalidade.** Níveis com nomes de peças, ofensiva diária, missões, classificação "Capivarada" e as falas do Zug. O tom do canal fica dentro do produto.
+7. **Gamificação com personalidade.** Níveis com nomes de peças, ofensiva diária, missões, classificação "Capivarada" e dicas diretas. A plataforma não depende de um personagem, então qualquer perfil pode divulgá-la.
 8. **Privacidade e custo quase zero.** O motor roda no aparelho do aluno, então não há custo de servidor por análise. Os dados ficam no navegador até existir conta.
 
 ## 4. Decisões técnicas e por quê
@@ -69,8 +69,8 @@ Esse é o nosso "fosso".
 - **Peão (grátis):**
   - Raio-X básico, 3 análises profundas por mês;
   - trilha de táticas, puzzle do dia;
-  - estudos públicos do canal.
-- **Aluno do Zug (R$ 29,90/mês ou R$ 249/ano):**
+  - estudos públicos dos vídeos.
+- **Aluno (R$ 29,90/mês ou R$ 249/ano):**
   - Raio-X profundo ilimitado e "Seus erros" ilimitado;
   - todos os finais e lições, repertório, corrida sem limite;
   - selo no perfil.
@@ -78,7 +78,7 @@ Esse é o nosso "fosso".
   - para professores e escolas: painel da turma, lições atribuídas, ranking, relatório de evolução.
 - **Funil:**
   - vídeo → link do estudo → treino grátis → Raio-X → plano pago.
-  - Cada vídeo vira uma porta de entrada mensurável: o link do estudo pode levar UTM.
+  - Cada vídeo vira uma porta de entrada mensurável: cada perfil tem o próprio link (`?canal=`), então dá para medir quantos alunos cada canal e cada vídeo trazem.
 
 ## 6. Fontes
 

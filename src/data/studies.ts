@@ -1,5 +1,5 @@
 /**
- * Estudos do Zug — complementos dos vídeos. PGN com comentários e desenhos no
+ * Estudos da biblioteca — complementos dos vídeos. PGN com comentários e desenhos no
  * formato do Lichess ([%cal Ge2e4] setas, [%csl Rd4] círculos), então dá para
  * importar/exportar entre a Fortaleza e o Lichess sem perder nada.
  * Tag [Treino "w"|"b"] = pode ser treinado como repertório.
@@ -22,7 +22,7 @@ export const STUDIES: StudySeed[] = [
     chapters: [
       {
         title: 'Linha principal (Giuoco Piano)',
-        pgn: `[Event "Estudo do Zug"]
+        pgn: `[Event "Estudo"]
 [Treino "w"]
 
 { O Jogo Italiano mira f7, o ponto mais fraco das pretas no começo. }
@@ -38,7 +38,7 @@ export const STUDIES: StudySeed[] = [
     chapters: [
       {
         title: 'O ataque 4.Cg5 e a defesa 5...Ca5!',
-        pgn: `[Event "Estudo do Zug"]
+        pgn: `[Event "Estudo"]
 [Treino "b"]
 
 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 { A Defesa dos Dois Cavalos: contra-ataque em e4. } 4. Ng5 { [%cal Gg5f7,Gc4f7] Cavalo e bispo miram f7 juntos. } 4... d5 { A única defesa boa: fechar a diagonal do bispo. } 5. exd5 Na5! { O lance correto: tira o cavalo do ataque e ataca o bispo. [%cal Ga5c4] } (5... Nxd5? { Natural, mas errado. } 6. Nxf7! { O Fried Liver: o cavalo se sacrifica em f7. [%csl Rf7] } 6... Kxf7 7. Qf3+ { [%cal Rf3f7] } 7... Ke6 8. Nc3 { O rei preto está no meio do tabuleiro e cercado. Na prática, as brancas ganham muitas vezes. }) 6. Bb5+ c6 7. dxc6 bxc6 8. Be2 h6 { Expulsa o cavalo; as pretas entregaram um peão, mas ganham tempo e desenvolvimento. } 9. Nf3 e4 10. Ne5 Bd6 { Compensação clara pelas pretas. Moral: no xadrez, o contra-ataque é a melhor defesa. } *`,
@@ -53,7 +53,7 @@ export const STUDIES: StudySeed[] = [
     chapters: [
       {
         title: 'A estrutura básica',
-        pgn: `[Event "Estudo do Zug"]
+        pgn: `[Event "Estudo"]
 [Treino "w"]
 
 1. d4 d5 2. Bf4 { O bispo sai ANTES de e3 — senão ele fica preso. [%cal Gc1f4] } 2... Nf6 3. e3 e6 4. Nf3 c5 { As pretas atacam o centro. } 5. c3 { A pirâmide: c3–d4–e3. [%csl Gc3,Gd4,Ge3] } 5... Nc6 6. Nbd2 Bd6 { As pretas oferecem a troca de bispos. } 7. Bg3 { Mantém o bispo e, se ...Bxg3, hxg3 abre a coluna h! [%cal Gh1h7] } 7... O-O 8. Bd3 { Desenvolvimento completo. Plano: Ce5, f4 e ataque na ala do rei. [%cal Gf3e5,Gf2f4] } *`,
@@ -68,7 +68,7 @@ export const STUDIES: StudySeed[] = [
     chapters: [
       {
         title: 'A defesa ...g6 e o contra-ataque',
-        pgn: `[Event "Estudo do Zug"]
+        pgn: `[Event "Estudo"]
 [Treino "b"]
 
 1. e4 e5 2. Qh5 { A dama sai cedo, ameaçando e5 e preparando Bc4. [%cal Rh5e5,Rh5f7] } 2... Nc6 { Defende e5. } 3. Bc4 { Agora a ameaça é Dxf7#. [%csl Rf7] } 3... g6! { Expulsa a dama COM ganho de tempo. } (3... Nf6?? 4. Qxf7# { O mate pastor. }) 4. Qf3 { Nova ameaça em f7. } 4... Nf6 { Defende f7 e desenvolve. [%cal Gf6h5] } 5. Ne2 Bg7 { Bispo em fianqueto. } 6. Nbc3 d6 7. d3 Bg4! { Ataca a dama de novo. Quem tirou a dama cedo vai perder tempo com ela o jogo todo. [%cal Rg4f3] } 8. Qg3 *`,
@@ -123,7 +123,7 @@ export const STUDIES: StudySeed[] = [
 [FEN "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4"]
 [SetUp "1"]
 
-{ [%csl Rf7] Posição do vídeo: as pretas acabaram de jogar ...Cf6?? Encontre o lance das brancas antes de avançar. } 4. Qxf7# { Mate pastor. No vídeo eu explico por que ...g6 era obrigatório. } 1-0`,
+{ [%csl Rf7] Posição do vídeo: as pretas acabaram de jogar ...Cf6?? Encontre o lance das brancas antes de avançar. } 4. Qxf7# { Mate pastor. No vídeo: por que ...g6 era obrigatório. } 1-0`,
       },
     ],
   },

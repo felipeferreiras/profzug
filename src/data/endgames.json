@@ -14,7 +14,7 @@
    "Quando o rei preto estiver na borda, traga o SEU rei para ajudar.",
    "Cuidado com o afogamento: sempre deixe uma casa livre até o último lance."
   ],
-  "zug": "Dez lances, no máximo. Se passar disso, eu vou relinchar."
+  "note": "Dez lances, no máximo. Dá para fazer em menos."
  },
  {
   "id": "e02",
@@ -31,7 +31,7 @@
    "Use a oposição dos reis: quando estiverem frente a frente, a torre dá xeque e empurra.",
    "Lance de espera com a torre quando precisar passar a vez."
   ],
-  "zug": "Torre + rei contra rei: todo aluno do Zug precisa fazer isso de olhos fechados."
+  "note": "Torre + rei contra rei: todo jogador precisa fazer isso de olhos fechados."
  },
  {
   "id": "e03",
@@ -48,7 +48,7 @@
    "Ganhe a oposição ou contorne pelo lado.",
    "Avance o peão só quando o rei já controla a casa de coroação."
   ],
-  "zug": "Rei na frente, peão atrás. Rei é escolta, não espectador."
+  "note": "Rei na frente, peão atrás. Rei é escolta, não espectador."
  },
  {
   "id": "e04",
@@ -59,13 +59,13 @@
   "maxMoves": 20,
   "side": "w",
   "level": 2,
-  "book": "Teoria das casas-chave (Averbakh, Dvoretsky) — explicação original do Zug",
+  "book": "Teoria das casas-chave (Averbakh, Dvoretsky) — explicação original",
   "ideas": [
    "Para um peão na 2ª–4ª fileira, as casas-chave estão duas fileiras à frente dele (aqui d4, e4, f4).",
    "Se o seu rei chega a uma casa-chave, o final está ganho.",
    "Não empurre o peão cedo: ele tira casas do seu próprio rei."
   ],
-  "zug": "Primeiro o rei, depois o peão. Quem empurra o peão cedo, empata."
+  "note": "Primeiro o rei, depois o peão. Quem empurra o peão cedo, empata."
  },
  {
   "id": "e05",
@@ -82,7 +82,7 @@
    "Quando o rei branco avançar, tome a oposição (reis frente a frente, com uma casa entre eles, e a vez é dele).",
    "Se o rei for empurrado para a 8ª, vá para a frente do peão, nunca para o lado."
   ],
-  "zug": "Defender também é arte. A oposição é o seu escudo."
+  "note": "Defender também é arte. A oposição é o seu escudo."
  },
  {
   "id": "e06",
@@ -99,7 +99,7 @@
    "Se o seu rei entra no quadrado, ele alcança o peão.",
    "Ande na diagonal: ela cobre fileira e coluna ao mesmo tempo."
   ],
-  "zug": "Conte casas, não esperança."
+  "note": "Conte casas, não esperança."
  },
  {
   "id": "e07",
@@ -116,7 +116,7 @@
    "Andando na diagonal ele persegue o peão preto E se aproxima do próprio peão.",
    "Duas ameaças com um caminho só: geometria do tabuleiro."
   ],
-  "zug": "O estudo mais famoso da história. Parece impossível — até você ver."
+  "note": "O estudo mais famoso da história. Parece impossível — até você ver."
  },
  {
   "id": "e08",
@@ -133,7 +133,7 @@
    "Leve a torre para a 4ª fileira (Td4!): ela vai virar a 'ponte'.",
    "Saia com o rei; quando a torre preta der xeques, a sua torre interpõe."
   ],
-  "zug": "Lucena se ganha construindo uma ponte. Engenharia de cavalaria."
+  "note": "Lucena se ganha construindo uma ponte."
  },
  {
   "id": "e09",
@@ -150,7 +150,7 @@
    "Quando o peão avançar para a 6ª, a torre vai para trás e dá xeques por trás.",
    "Rei preto fica na casa de coroação."
   ],
-  "zug": "Philidor descobriu isso em 1749. Você não tem desculpa."
+  "note": "Philidor descobriu isso em 1749. Você não tem desculpa."
  },
  {
   "id": "e10",
@@ -167,7 +167,7 @@
    "Rei preto no canto: ninguém o tira de lá.",
    "Cuidado só com o afogamento… para o lado certo: afogar você mesmo é empate!"
   ],
-  "zug": "Uma fortaleza de verdade — combina com o nome da casa."
+  "note": "Uma fortaleza de verdade: o lado mais fraco segura o empate."
  },
  {
   "id": "e11",
@@ -184,6 +184,6 @@
    "Empurre o rei para a borda e depois para o canto.",
    "O seu rei precisa participar."
   ],
-  "zug": "Desafio para quem já domina dama e torre."
+  "note": "Desafio para quem já domina dama e torre."
  }
 ]

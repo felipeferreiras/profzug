@@ -8,7 +8,7 @@ import { Icon } from './Icon'
  */
 import { useEffect, useRef, useState } from 'react'
 import Board from './Board'
-import ZugCoach, { type Expr } from './Zug'
+import Coach, { type Tone } from './Coach'
 import { safeChess, playUci, turnOf, uciLineToSan, sanPt, formatLine } from '../lib/chessutil'
 import { engine, winPct } from '../lib/engine'
 import { sfx, sfxForSan } from '../lib/sound'
@@ -21,7 +21,7 @@ export interface PuzzleSpec {
   setup?: string
   title?: string
   hint?: string
-  zug?: string
+  note?: string
   acceptByEngine?: boolean
 }
 type Status = 'play' | 'wrong' | 'solved' | 'shown' | 'checking'
@@ -32,7 +32,7 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
   const [status, setStatus] = useState<Status>('play')
   const [last, setLast] = useState<[string, string] | null>(null)
   const [hint, setHint] = useState<Shape[]>([])
-  const [msg, setMsg] = useState<{ t: string; e: Expr }>({ t: spec.title ? `${spec.title}. ${turnOf(spec.fen) === 'w' ? 'Brancas' : 'Pretas'} jogam.` : 'Encontre o melhor lance.', e: 'pensativo' })
+  const [msg, setMsg] = useState<{ t: string; e: Tone }>({ t: spec.title ? `${spec.title}. ${turnOf(spec.fen) === 'w' ? 'Brancas' : 'Pretas'} jogam.` : 'Encontre o melhor lance.', e: 'pensar' })
   const reported = useRef(false)
   const tries = useRef(0)
   const usedHint = useRef(false)
@@ -53,21 +53,21 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
       solverColor.current = m ? ch.turn() : turnOf(spec.fen)
       startFen.current = ch.fen()
       setFen(spec.fen)
-      setMsg({ t: 'Observe o lance do adversário…', e: 'pensativo' })
+      setMsg({ t: 'Observe o lance do adversário…', e: 'pensar' })
       const t = setTimeout(() => {
         if (m) {
           setFen(ch.fen())
           setLast([m.from, m.to])
           sfxForSan(m.san)
         }
-        setMsg({ t: `${solverColor.current === 'w' ? 'Brancas' : 'Pretas'} jogam. Encontre o melhor lance.`, e: 'pensativo' })
+        setMsg({ t: `${solverColor.current === 'w' ? 'Brancas' : 'Pretas'} jogam. Encontre o melhor lance.`, e: 'pensar' })
       }, 700)
       return () => clearTimeout(t)
     } else {
       solverColor.current = turnOf(spec.fen)
       startFen.current = spec.fen
       setFen(spec.fen)
-      setMsg({ t: spec.title ? `${spec.title}. ${turnOf(spec.fen) === 'w' ? 'Brancas' : 'Pretas'} jogam.` : 'Encontre o melhor lance.', e: 'pensativo' })
+      setMsg({ t: spec.title ? `${spec.title}. ${turnOf(spec.fen) === 'w' ? 'Brancas' : 'Pretas'} jogam.` : 'Encontre o melhor lance.', e: 'pensar' })
     }
   }, [spec])
 
@@ -89,7 +89,7 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
     setHint([])
     if (!correct && spec.acceptByEngine && idx === 0) {
       setStatus('checking')
-      setMsg({ t: 'Deixa eu conferir esse lance com o motor…', e: 'pensativo' })
+      setMsg({ t: 'Conferindo esse lance com o motor…', e: 'pensar' })
       const [best, mine] = await Promise.all([
         engine.analyse(fen, { depth: 14 }),
         engine.analyse(ch.fen(), { depth: 13 }),
@@ -105,7 +105,7 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
       tries.current++
       setStatus('wrong')
       sfx('fail')
-      setMsg({ t: `${sanPt(m.san)}? Não é isso. Volte e tente de novo — ou peça a solução.`, e: 'impaciente' })
+      setMsg({ t: `${sanPt(m.san)}? Não é isso. Volte e tente de novo — ou peça a solução.`, e: 'atencao' })
       finish(false)
       return
     }
@@ -113,12 +113,12 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
     if (nextIdx >= spec.solution.length || isMate || spec.acceptByEngine) {
       setStatus('solved')
       sfx('ok')
-      setMsg({ t: spec.zug ? `Isso! ${spec.zug}` : isMate ? 'Xeque-mate! Bonito.' : 'Resolvido. Bom olho.', e: 'entusiasmado' })
+      setMsg({ t: spec.note ? `Isso. ${spec.note}` : isMate ? 'Xeque-mate.' : 'Resolvido. Bom olho.', e: 'certo' })
       finish(true)
       return
     }
     setStatus('play')
-    setMsg({ t: 'Boa! Continue…', e: 'confiante' })
+    setMsg({ t: 'Boa! Continue…', e: 'neutro' })
     setTimeout(() => {
       const reply = spec.solution[nextIdx]
       const m2 = playUci(ch, reply)
@@ -142,13 +142,13 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
     for (let i = 0; i < idx; i++) playUci(ch, spec.solution[i])
     setFen(ch.fen())
     setStatus('play')
-    setMsg({ t: 'De novo. Calma: xeques, capturas e ameaças.', e: 'pensativo' })
+    setMsg({ t: 'De novo. Calma: xeques, capturas e ameaças.', e: 'pensar' })
   }
   const showHint = () => {
     usedHint.current = true
     const u = spec.solution[idx]
     if (u) setHint([{ orig: u.slice(0, 2), brush: 'P' }])
-    setMsg({ t: spec.hint ?? 'Olhe para a peça marcada…', e: 'pensativo' })
+    setMsg({ t: spec.hint ?? 'Olhe para a peça marcada…', e: 'pensar' })
   }
   const showSolution = () => {
     finish(false)
@@ -158,7 +158,7 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
     setHint(spec.solution.slice(idx, idx + 1).map((u) => ({ orig: u.slice(0, 2), dest: u.slice(2, 4), brush: 'G' as const })))
     setFen(ch.fen())
     setStatus('shown')
-    setMsg({ t: `Solução: ${formatLine(ch.fen(), sans)}. ${spec.zug ?? ''}`, e: 'confiante' })
+    setMsg({ t: `Solução: ${formatLine(ch.fen(), sans)}. ${spec.note ?? ''}`, e: 'neutro' })
   }
 
   return (
@@ -167,7 +167,7 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
         <Board fen={fen} orientation={solverColor.current} onMove={status === 'play' ? onMove : undefined} movable={status === 'play' ? solverColor.current : 'none'} lastMove={last} autoShapes={hint} />
       </div>
       <div className="panel">
-        <ZugCoach text={msg.t} expr={msg.e} arms={status === 'solved' ? 'point' : status === 'wrong' ? 'crossed' : 'chin'} compact={compact} />
+        <Coach text={msg.t} tone={msg.e} compact={compact} />
         {status === 'solved' && <div className="result-banner ok"><Icon n="check" />Resolvido</div>}
         {status === 'wrong' && <div className="result-banner bad"><Icon n="x" />Errou. Conta como falha, mas dá para tentar de novo</div>}
         {status === 'shown' && <div className="result-banner info">Solução mostrada</div>}

@@ -62,7 +62,7 @@ export function demoGames(): NGame[] {
       timeClass: tc,
       rated: true,
       color,
-      me: 'AlunoDoZug',
+      me: 'AlunoDemo',
       opp: 'Adversario' + Math.floor(rnd() * 900),
       myRating: rating,
       oppRating,

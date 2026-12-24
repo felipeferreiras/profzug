@@ -3,7 +3,7 @@ import { Icon } from './Icon'
 import { useEffect, useMemo, useState } from 'react'
 import Board from './Board'
 import MoveTree from './MoveTree'
-import ZugCoach from './Zug'
+import Coach from './Coach'
 import EnginePanel, { useLiveEngine } from './EnginePanel'
 import EvalBar from './EvalBar'
 import { useTree } from '../lib/useTree'
@@ -66,7 +66,7 @@ export default function StudyBoard({ pgn, editable, onChange, compact }: { pgn: 
     setPScore({ ok: 0, total: 0 })
     t.first()
     setOrientation(myColor)
-    setPMsg(`Jogue os lances das ${myColor === 'w' ? 'brancas' : 'pretas'}. Eu respondo com a linha do estudo.`)
+    setPMsg(`Jogue os lances das ${myColor === 'w' ? 'brancas' : 'pretas'}. O tabuleiro responde com a linha do estudo.`)
     const root = t.tree.root
     if (safeChess(root.fen).turn() !== myColor && root.children[0]) setTimeout(() => t.goTo(root.children[0].id), 400)
   }
@@ -100,7 +100,7 @@ export default function StudyBoard({ pgn, editable, onChange, compact }: { pgn: 
       <div className="panel">
         {practice ? (
           <div className="card flat">
-            <ZugCoach compact text={pMsg} expr={pMsg.startsWith('Certo') || pMsg.startsWith('Fim') ? 'entusiasmado' : 'pensativo'} />
+            <Coach compact text={pMsg} tone={pMsg.startsWith('Certo') || pMsg.startsWith('Fim') ? 'certo' : 'pensar'} />
             <div className="row mt">
               <span className="tag ok">{pScore.ok}/{pScore.total} certos</span>
               <button className="btn sm" onClick={() => setPractice(false)}>Sair da prática</button>

@@ -10,7 +10,7 @@
   "rating": 600,
   "title": "Corredor fatal",
   "hint": "O rei preto está preso pelos próprios peões.",
-  "zug": "Peões na frente do rei sem 'luft' = corredor sem saída."
+  "note": "Peões na frente do rei sem 'luft' = corredor sem saída."
  },
  {
   "id": "z002",
@@ -23,7 +23,7 @@
   "rating": 700,
   "title": "Abafado de bolso",
   "hint": "Quem pula por cima de tudo?",
-  "zug": "Mate abafado: o rei morre sufocado pelas próprias peças. Especialidade da casa — eu sou um cavalo."
+  "note": "Mate abafado: o rei morre sufocado pelas próprias peças. Só o cavalo consegue dar esse mate."
  },
  {
   "id": "z003",
@@ -37,7 +37,7 @@
   "rating": 1300,
   "title": "O mate de Philidor",
   "hint": "Entregue a dama numa casa que a torre é obrigada a tomar.",
-  "zug": "Clássico do séc. XVIII: sacrifício de dama em g8 e cavalo em f7."
+  "note": "Clássico do séc. XVIII: sacrifício de dama em g8 e cavalo em f7."
  },
  {
   "id": "z004",
@@ -49,7 +49,7 @@
   "rating": 900,
   "title": "Garfo real",
   "hint": "Um xeque que também ataca a dama.",
-  "zug": "Rei e dama na mesma 'pata' do cavalo: é garfo real."
+  "note": "Rei e dama na mesma 'pata' do cavalo: é garfo real."
  },
  {
   "id": "z005",
@@ -61,7 +61,7 @@
   "rating": 1000,
   "title": "Espeto na diagonal",
   "hint": "Dê xeque na diagonal em que a dama está atrás do rei.",
-  "zug": "Espeto é a cravada ao contrário: a peça mais valiosa está na frente."
+  "note": "Espeto é a cravada ao contrário: a peça mais valiosa está na frente."
  },
  {
   "id": "z006",
@@ -73,7 +73,7 @@
   "rating": 1200,
   "title": "A cortina se abre",
   "hint": "O bispo esconde a dama branca. Tire-o com ameaça.",
-  "zug": "Ataque descoberto: uma peça sai e outra ataca. Duas ameaças, um lance."
+  "note": "Ataque descoberto: uma peça sai e outra ataca. Duas ameaças, um lance."
  },
  {
   "id": "z007",
@@ -87,7 +87,7 @@
   "rating": 1500,
   "title": "Os bispos cruzados",
   "hint": "Abra a coluna b à força.",
-  "zug": "Mate de Boden: dois bispos em X matam o rei grande-roque."
+  "note": "Mate de Boden: dois bispos em X matam o rei grande-roque."
  },
  {
   "id": "z008",
@@ -100,7 +100,7 @@
   "rating": 700,
   "title": "Mate árabe",
   "hint": "Torre e cavalo: a dupla mais antiga do xadrez.",
-  "zug": "O mate árabe já aparecia em manuscritos de mais de mil anos."
+  "note": "O mate árabe já aparecia em manuscritos de mais de mil anos."
  },
  {
   "id": "z009",
@@ -114,7 +114,7 @@
   "rating": 1400,
   "title": "A ruptura",
   "hint": "Sacrifique o peão do meio.",
-  "zug": "Três contra três e os reis longe? O peão do meio abre caminho."
+  "note": "Três contra três e os reis longe? O peão do meio abre caminho."
  },
  {
   "id": "z010",
@@ -127,7 +127,7 @@
   "rating": 1600,
   "title": "Nem toda promoção é dama",
   "hint": "Promova para a peça que dá xeque.",
-  "zug": "Subpromoção para cavalo: raro, lindo e mortal."
+  "note": "Subpromoção para cavalo: raro, lindo e mortal."
  },
  {
   "id": "z011",
@@ -139,7 +139,7 @@
   "rating": 900,
   "title": "Peça cravada não foge",
   "hint": "Ataque a peça que não pode se mexer.",
-  "zug": "Cravada absoluta: atrás do cavalo está o rei. Ataque com o menor valor possível — um peão!"
+  "note": "Cravada absoluta: atrás do cavalo está o rei. Ataque com o menor valor possível — um peão!"
  },
  {
   "id": "z012",
@@ -152,7 +152,7 @@
   "rating": 500,
   "title": "O mate pastor",
   "hint": "f7 só é defendido pelo rei.",
-  "zug": "Todo mundo já levou ou deu esse mate. O segredo para se defender é ...g6 ou ...De7 antes."
+  "note": "Todo mundo já levou ou deu esse mate. O segredo para se defender é ...g6 ou ...De7 antes."
  },
  {
   "id": "z013",
@@ -167,7 +167,7 @@
   "rating": 1200,
   "title": "O mate de Légal",
   "hint": "Ignore a dama perdida. Ataque f7.",
-  "zug": "Legall de Kermeur, 1750: entregou a dama e deu mate com peças menores."
+  "note": "Legall de Kermeur, 1750: entregou a dama e deu mate com peças menores."
  },
  {
   "id": "z014",
@@ -180,7 +180,7 @@
   "rating": 400,
   "title": "O mate do louco",
   "hint": "A diagonal e1–h4 está aberta.",
-  "zug": "Mate em dois lances de partida. Por favor, não abra f3 e g4 juntos."
+  "note": "Mate em dois lances de partida. Por favor, não abra f3 e g4 juntos."
  },
  {
   "id": "z015",
@@ -194,7 +194,7 @@
   "rating": 1400,
   "title": "Mate de Anastasia",
   "hint": "Abra a coluna h com a dama.",
-  "zug": "O cavalo em e7 tranca g8 e g6. A torre faz o resto."
+  "note": "O cavalo em e7 tranca g8 e g6. A torre faz o resto."
  },
  {
   "id": "z018",
@@ -207,7 +207,7 @@
   "rating": 500,
   "title": "Corredor ao contrário",
   "hint": "Agora são as pretas que exploram a primeira fileira.",
-  "zug": "Mesma doença, outra cor."
+  "note": "Mesma doença, outra cor."
  },
  {
   "id": "z019",
@@ -220,7 +220,7 @@
   "rating": 1000,
   "title": "Espeto na quarta fileira",
   "hint": "Xeque na fileira do rei e da torre.",
-  "zug": "No final, torres soltas viram alvo de espeto."
+  "note": "No final, torres soltas viram alvo de espeto."
  },
  {
   "id": "z021",
@@ -232,7 +232,7 @@
   "rating": 1000,
   "title": "Xeque descoberto",
   "hint": "O cavalo pode capturar com xeque da torre.",
-  "zug": "Xeque descoberto: o cavalo come o que quiser porque o rei precisa sair do xeque."
+  "note": "Xeque descoberto: o cavalo come o que quiser porque o rei precisa sair do xeque."
  },
  {
   "id": "z023",
@@ -245,7 +245,7 @@
   "rating": 600,
   "title": "Bateria na grande diagonal",
   "hint": "Dama na frente, bispo atrás.",
-  "zug": "Dama + bispo na mesma diagonal = bateria. g7 cai."
+  "note": "Dama + bispo na mesma diagonal = bateria. g7 cai."
  },
  {
   "id": "z024",
@@ -258,7 +258,7 @@
   "rating": 1100,
   "title": "f7, o ponto fraco",
   "hint": "Cavalo e bispo miram a mesma casa.",
-  "zug": "No começo da partida, f7 (e f2) só tem o rei como defensor."
+  "note": "No começo da partida, f7 (e f2) só tem o rei como defensor."
  },
  {
   "id": "z026",
@@ -271,7 +271,7 @@
   "rating": 1200,
   "title": "Torre na oitava",
   "hint": "A dama protege a torre na entrada.",
-  "zug": "Coluna aberta + rei sem luft = alguém vai entrar na 8ª."
+  "note": "Coluna aberta + rei sem luft = alguém vai entrar na 8ª."
  },
  {
   "id": "z028",
@@ -284,7 +284,7 @@
   "rating": 800,
   "title": "Invasão na 8ª",
   "hint": "A torre preta foi passear.",
-  "zug": "Sem luft, qualquer torre na 8ª é ameaça de mate."
+  "note": "Sem luft, qualquer torre na 8ª é ameaça de mate."
  },
  {
   "id": "z031",
@@ -297,7 +297,7 @@
   "rating": 700,
   "title": "Duas portas para o mate",
   "hint": "Há mais de um mate — ache um!",
-  "zug": "Cavalo em f5 + dama na grande diagonal: g7 é uma casa maldita."
+  "note": "Cavalo em f5 + dama na grande diagonal: g7 é uma casa maldita."
  },
  {
   "id": "z032",
@@ -310,7 +310,7 @@
   "rating": 700,
   "title": "A bateria das pretas",
   "hint": "Dama na frente, bispo atrás, alvo em g2.",
-  "zug": "Bispo em b7 e dama na diagonal: g2 sem defesa é mate."
+  "note": "Bispo em b7 e dama na diagonal: g2 sem defesa é mate."
  },
  {
   "id": "z037",
@@ -322,7 +322,7 @@
   "rating": 900,
   "title": "Espeto na coluna d",
   "hint": "Rei e dama na mesma coluna aberta.",
-  "zug": "Xeque primeiro, dama depois."
+  "note": "Xeque primeiro, dama depois."
  },
  {
   "id": "z038",
@@ -336,7 +336,7 @@
   "rating": 1200,
   "title": "Sacrifício na oitava",
   "hint": "Entregue a dama em d8.",
-  "zug": "Duas torres... digo, dama e torre dobradas: a primeira vai de presente, a segunda dá mate."
+  "note": "Dama e torre dobradas: a primeira vai de presente, a segunda dá mate."
  },
  {
   "id": "z041",
@@ -349,6 +349,6 @@
   "rating": 1000,
   "title": "O garfo do peão (pretas)",
   "hint": "Bispo e cavalo lado a lado na 3ª fileira.",
-  "zug": "Peão no centro ataca para os dois lados."
+  "note": "Peão no centro ataca para os dois lados."
  }
 ]

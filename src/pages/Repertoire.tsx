@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import Board from '../components/Board'
-import ZugCoach from '../components/Zug'
+import Coach from '../components/Coach'
 import { STUDIES } from '../data/studies'
 import { useStore, setState, gainXp, srsReview } from '../lib/store'
 import { parsePgn, mainline, splitPgn } from '../lib/pgn'
@@ -114,7 +114,7 @@ function Drill({ line }: { line: Line }) {
           <Board fen={node.fen} orientation={line.color} onMove={done ? undefined : onMove} movable={line.color} lastMove={node.uci ? [node.uci.slice(0, 2), node.uci.slice(2, 4)] : null} shapes={done ? node.shapes : []} />
         </div>
         <div className="panel">
-          <ZugCoach text={msg} expr={done ? 'entusiasmado' : msg.startsWith('Certo') ? 'confiante' : msg.includes('não é') ? 'impaciente' : 'pensativo'} />
+          <Coach text={msg} tone={done ? 'certo' : msg.startsWith('Certo') ? 'neutro' : msg.includes('não é') ? 'atencao' : 'pensar'} />
           <div className="bar"><i style={{ width: `${(i / (nodes.length - 1)) * 100}%` }} /></div>
           {done && <div className="row"><button className="btn gold" onClick={restart}>Treinar de novo</button><a className="btn" href={'#/estudos/' + line.id}>Ver estudo comentado</a></div>}
         </div>

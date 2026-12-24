@@ -450,7 +450,7 @@ export function buildReport(games: NGame[], users: Report['users'], ratings: Rep
   return report
 }
 
-/** Habilidades 0–100 e diagnóstico em linguagem do Zug. */
+/** Habilidades 0–100 e diagnóstico em linguagem direta. */
 export function diagnose(r: Report) {
   const clamp = (v: number) => Math.max(5, Math.min(98, Math.round(v)))
   const losses = r.wdl.l || 1
@@ -482,7 +482,7 @@ export function diagnose(r: Report) {
     plan.push({ title: `Conserte a ${worstOp.family}`, why: `Seu pior resultado frequente (${worstOp.score}%).`, route: '#/estudos', minutes: 20 })
   }
   if (timeLossPct >= 20) {
-    W.push(`${timeLossPct}% das suas derrotas são no relógio. Eu só estou comentando…`)
+    W.push(`${timeLossPct}% das suas derrotas são no relógio.`)
     plan.push({ title: 'Corrida de puzzles (3 min)', why: 'Velocidade de cálculo para não afundar no tempo.', route: '#/taticas/corrida', minutes: 10 })
   } else if (r.timeTrouble.gamesWithClock > 5) S.push('Você administra bem o relógio — raramente perde por tempo.')
   if (shortPct >= 25) {
@@ -491,7 +491,7 @@ export function diagnose(r: Report) {
   }
   if (r.afterLoss.n >= 5 && r.afterLoss.score < r.score - 6) {
     W.push(`Tilt detectado: depois de uma derrota seu aproveitamento cai para ${r.afterLoss.score}% (média ${r.score}%).`)
-    plan.push({ title: 'Regra do Zug: perdeu 2 seguidas, pare 10 minutos', why: 'Seu desempenho cai após derrotas.', route: '#/perfil', minutes: 0 })
+    plan.push({ title: 'Regra das duas derrotas: perdeu 2 seguidas, pare 10 minutos', why: 'Seu desempenho cai após derrotas.', route: '#/perfil', minutes: 0 })
   }
   if (r.vsStrength[0].n >= 3 && r.vsStrength[0].score >= 35) S.push(`Você incomoda os mais fortes: ${r.vsStrength[0].score}% contra +150 de rating.`)
   if (r.vsStrength[4].n >= 3 && r.vsStrength[4].score < 70) W.push(`Contra bem mais fracos você faz só ${r.vsStrength[4].score}% — falta converter vantagem.`)

@@ -1,14 +1,14 @@
 import { Icon } from '../components/Icon'
 import { useEffect, useRef, useState } from 'react'
 import Board from '../components/Board'
-import ZugCoach, { type Expr } from '../components/Zug'
+import Coach, { type Tone } from '../components/Coach'
 import data from '../data/endgames.json'
 import { engine, winPct } from '../lib/engine'
 import { safeChess, playUci, piecesFromFen, type Color } from '../lib/chessutil'
 import { sfx, sfxForSan } from '../lib/sound'
 import { useStore, setState, gainXp, getState as useStoreSnapshot } from '../lib/store'
 
-interface EG { id: string; cat: string; title: string; fen: string; goal: 'mate' | 'promote' | 'draw' | 'stop'; maxMoves: number; side: Color; level: number; book: string; ideas: string[]; zug: string }
+interface EG { id: string; cat: string; title: string; fen: string; goal: 'mate' | 'promote' | 'draw' | 'stop'; maxMoves: number; side: Color; level: number; book: string; ideas: string[]; note: string }
 const LIST = data as EG[]
 const GOAL_TXT = { mate: 'Dê xeque-mate', promote: 'Promova o peão (e vença)', draw: 'Segure o empate', stop: 'Impeça a promoção' }
 
@@ -53,7 +53,7 @@ function Trainer({ eg }: { eg: EG }) {
   const [history, setHistory] = useState<string[]>([eg.fen])
   const [last, setLast] = useState<[string, string] | null>(null)
   const [state, setStateL] = useState<'play' | 'thinking' | 'won' | 'lost'>('play')
-  const [msg, setMsg] = useState<{ t: string; e: Expr }>({ t: `${GOAL_TXT[eg.goal]}. ${eg.zug}`, e: 'confiante' })
+  const [msg, setMsg] = useState<{ t: string; e: Tone }>({ t: `${GOAL_TXT[eg.goal]}. ${eg.note}`, e: 'neutro' })
   const [showIdeas, setShowIdeas] = useState(false)
   const userMoves = useRef(0)
   const fen = history[history.length - 1]
@@ -80,7 +80,7 @@ function Trainer({ eg }: { eg: EG }) {
     if (eg.goal === 'stop' && pawns(f, opp) === 0) return win('Peão capturado. Regra do quadrado aplicada!')
     if (ch.isDraw() || ch.isStalemate()) {
       if (eg.goal === 'draw' || eg.goal === 'stop') return win('Empate garantido. Defesa perfeita!')
-      return lose(ch.isStalemate() ? 'Afogamento! Você deixou o rei sem lances. Empate — e um relincho meu.' : 'Empate. A vitória escapou.')
+      return lose(ch.isStalemate() ? 'Afogamento: você deixou o rei sem lances. Empate.' : 'Empate. A vitória escapou.')
     }
     if (eg.goal === 'mate' && userMoves.current >= eg.maxMoves) return lose(`Passou de ${eg.maxMoves} lances. Dá para ser mais eficiente!`)
     if (eg.goal === 'promote' || eg.goal === 'mate') {
@@ -103,7 +103,7 @@ function Trainer({ eg }: { eg: EG }) {
   }
   const win = (t: string) => {
     setStateL('won')
-    setMsg({ t, e: 'entusiasmado' })
+    setMsg({ t, e: 'certo' })
     sfx('win')
     const first = !useStoreSnapshot().endgames[eg.id]?.done
     setState((s) => (s.endgames[eg.id] = { done: true, tries: (s.endgames[eg.id]?.tries ?? 0) + 1 }))
@@ -112,7 +112,7 @@ function Trainer({ eg }: { eg: EG }) {
   }
   const lose = (t: string) => {
     setStateL('lost')
-    setMsg({ t, e: 'impaciente' })
+    setMsg({ t, e: 'atencao' })
     sfx('fail')
     setState((s) => (s.endgames[eg.id] = { done: s.endgames[eg.id]?.done ?? false, tries: (s.endgames[eg.id]?.tries ?? 0) + 1 }))
     return true
@@ -153,14 +153,14 @@ function Trainer({ eg }: { eg: EG }) {
     setHistory((h) => h.slice(0, -2))
     setLast(null)
     setStateL('play')
-    setMsg({ t: 'Voltamos. Pense no plano antes de mexer.', e: 'pensativo' })
+    setMsg({ t: 'Voltamos. Pense no plano antes de mexer.', e: 'pensar' })
   }
   const reset = () => {
     userMoves.current = 0
     setHistory([eg.fen])
     setLast(null)
     setStateL('play')
-    setMsg({ t: `${GOAL_TXT[eg.goal]}. ${eg.zug}`, e: 'confiante' })
+    setMsg({ t: `${GOAL_TXT[eg.goal]}. ${eg.note}`, e: 'neutro' })
     if (safeChess(eg.fen).turn() !== eg.side) engineMove(eg.fen)
   }
 
@@ -183,7 +183,7 @@ function Trainer({ eg }: { eg: EG }) {
           </div>
         </div>
         <div className="panel">
-          <ZugCoach text={msg.t} expr={msg.e} arms={state === 'won' ? 'point' : 'crossed'} />
+          <Coach text={msg.t} tone={msg.e} />
           {state === 'thinking' && <div className="result-banner info">Stockfish pensando…</div>}
           {state === 'won' && <div className="result-banner ok"><Icon n="check" />Final dominado em {userMoves.current} lances</div>}
           {state === 'lost' && <div className="result-banner bad"><Icon n="x" />Ainda não. Use “Voltar lance” ou recomece</div>}

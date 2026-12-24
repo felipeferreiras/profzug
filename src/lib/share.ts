@@ -12,5 +12,5 @@ export function decodeStudy(z: string): SharedStudy | null {
 }
 export const baseUrl = () => window.location.href.split('#')[0]
 export async function qrDataUrl(text: string): Promise<string> {
-  return QRCode.toDataURL(text, { width: 480, margin: 1, color: { dark: '#19372F', light: '#FFFFFF' }, errorCorrectionLevel: 'M' })
+  return QRCode.toDataURL(text, { width: 480, margin: 1, color: { dark: '#14241F', light: '#FFFFFF' }, errorCorrectionLevel: 'M' })
 }
