@@ -40,6 +40,10 @@ Todo o progresso fica no `localStorage`. Exporte o backup em Configurações.
 - Link de um canal: `https://seusite/?canal=insta-aberturas` ou, para abrir direto num estudo, `https://seusite/?canal=insta-aberturas#/estudos/italiana`.
 - No MVP a origem fica só no navegador do aluno. Em produção ela vai para o servidor e o analytics (ver `docs/ARQUITETURA.md`).
 
+## Agentes do projeto
+
+Oito agentes especialistas (pesquisa no GitHub, concorrentes, comunidade, UX/UI, identidade visual, animações, segurança e mapa do site) ficam em `.claude/agents/`. Papéis e regras comuns em [`docs/agentes/README.md`](docs/agentes/README.md).
+
 ## Estrutura
 
 ```
