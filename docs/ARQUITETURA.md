@@ -130,3 +130,9 @@ Rode os dois no CI antes de cada publicação de conteúdo.
 - **Conferência em partidas públicas de 2026, que o modelo não viu** (5.031 posições depois do 5º lance, com 30 s ou mais no relógio quando informado): acerta o lance jogado em 52% e o tem entre os três primeiros em 80%. A versão original faz 53% e 80%. As chances batem com a frequência real (dá 35% e acontece 35%). O resultado é parecido no Chess.com e em blitz.
 - **Dificuldade:** soma das chances dos lances que perdem menos de 5 pontos. Crua, é pessimista em posições difíceis. A curva em `calibrate` foi ajustada em 898 posições e conferida em outras 899: a perda logarítmica cai de 0,372 para 0,353 (lance bom) e de 0,202 para 0,190 (erro).
 - Limites: treinado sem os 5 primeiros lances de cada lado, então a abertura usa `livro.json` ou fica de fora; 11 faixas, de "até 1100" a "2000 ou mais"; não vê o relógio; não reproduz o estilo pessoal.
+
+## Partidas de mestres
+
+`src/data/mestres.json` sai de `tools/mestres.ts` (Stockfish em profundidade 16, seis candidatos, mais a estimativa do Maia-2). Entram só lances e cabeçalho; comentários de terceiros ficam de fora. As partidas de 1972 em diante vieram da base de mestres do Lichess. Os momentos marcados são os lances que custam menos de 8 pontos e que são sacrifício, único bom ou difíceis de achar.
+
+O desafio da semana sorteia do banco com semente igual para todos (semana ISO em UTC e divisão). Mudar `banco.json` no meio da semana troca o desafio em andamento.

@@ -5,6 +5,7 @@ import { advantageReport } from '../../lib/advantage'
 import { masteryOf, STAGES } from '../../lib/mastery'
 import { useStore, dueItems } from '../../lib/store'
 import { toast } from '../../lib/router'
+import { SKILLS } from '../../lib/skills'
 import type { GameRecord } from '../../lib/record'
 
 const DAY = 864e5
@@ -31,6 +32,7 @@ export default function Weekly({ recs }: { recs: GameRecord[] }) {
     `Dias com treino: ${r.days}. Sessões por dificuldade: ${r.tr.length}. Testes de cálculo: ${r.calc}.`, '',
     'Dificuldades:', ...r.pats.map(({ p, m }) => `- ${PATTERNS[p.id].label}: ${p.spots.length} vezes em ${p.games} de ${recs.length} partidas. Estágio: ${STAGES[m.stage].toLowerCase()}.`), '',
     'Medidas (semana / antes):', ...r.rows.map(({ x, a, b, ok }) => `- ${x.label}: ${ok ? `${br(a.v)} / ${br(b.v)} ${x.unit}` : 'faltam dados para comparar'}`),
+    ...(SKILLS.some((k) => s.skills[k.id]) ? ['', 'Níveis por competência (1 a 5):', ...SKILLS.filter((k) => s.skills[k.id]).map((k) => `- ${k.name}: ${s.skills[k.id].level}`)] : []),
   ].join('\n')
   const copy = () => navigator.clipboard.writeText(text()).then(() => toast('Relatório copiado'), () => toast('O navegador não deixou copiar'))
   return (

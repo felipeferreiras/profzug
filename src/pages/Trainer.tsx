@@ -17,6 +17,8 @@ import Calc from './trainer/Calc'
 import Diary from './trainer/Diary'
 import Mirror from './trainer/Mirror'
 import Level from './trainer/Level'
+import Ask from './trainer/Ask'
+import Review from './trainer/Review'
 import { patterns, PATTERNS } from '../lib/coach'
 import { recordsOf } from '../lib/scan'
 import { useRecords } from '../lib/memory'
@@ -24,10 +26,10 @@ import { useStore } from '../lib/store'
 import type { Report } from '../lib/profile'
 
 const GROUPS: { label: string; tabs: [string, string][] }[] = [
-  { label: 'Hoje', tabs: [['', 'Hoje']] },
+  { label: 'Hoje', tabs: [['', 'Plano'], ['perguntar', 'Perguntar']] },
   { label: 'Diagnóstico', tabs: [['erros', 'Suas dificuldades'], ['ameacas', 'Ameaças'], ['nivel', 'Erros ao seu alcance'], ['criticos', 'Momentos críticos'], ['vantagens', 'Vantagens'], ['finais', 'Seus finais'], ['trocas', 'Trocas'], ['estruturas', 'Estruturas'], ['habitos', 'Hábitos e relógio']] },
   { label: 'Preparação', tabs: [['repertorio', 'Repertório'], ['adversario', 'Adversário'], ['calculo', 'Teste de cálculo'], ['diario', 'Diário'], ['espelho', 'Jogar contra alguém']] },
-  { label: 'Progresso', tabs: [['relatorio', 'Relatório da semana'], ['comparar', 'Comparação']] },
+  { label: 'Progresso', tabs: [['relatorio', 'Relatório da semana'], ['comparar', 'Comparação'], ['conferir', 'Conferir diagnósticos']] },
 ]
 
 export default function Trainer({ args }: { args: string[] }) {
@@ -77,6 +79,8 @@ export default function Trainer({ args }: { args: string[] }) {
     if (!recs.length) return <Coach text="Nenhuma partida analisada ainda. Use o botão acima: comece com 10 e, quando puder, chegue a 40 ou mais." />
     switch (tab) {
       case 'ameacas': return <Threats recs={recs} />
+      case 'perguntar': return <Ask recs={recs} />
+      case 'conferir': return <Review recs={recs} />
       case 'nivel': return <Level recs={recs} />
       case 'criticos': return <Critical recs={recs} />
       case 'trocas': return <Trades recs={recs} />

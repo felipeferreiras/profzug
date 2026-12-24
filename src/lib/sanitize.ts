@@ -5,6 +5,7 @@
  * (o TypeScript acusa se faltar).
  */
 import type { State, SrsItem, OwnPuzzle, StudyRef, Mission, TrainLog, CalcLog, DiaryEntry } from './store'
+import type { Tour } from './skills'
 import type { GameRecord, MyMove, ErrorRec, Threat } from './record'
 import type { Report, NGame, OpeningRow } from './profile'
 
@@ -174,6 +175,10 @@ const STATE = obj<State>({
     (v) => isObj(v) && typeof v.key === 'string' && isFen(v.fen),
   ),
   labs: map(obj<State['labs'][string]>({ ok: num(0, 0), total: num(0, 0), level: int(1, 1, 3) })),
+  checks: map(obj<State['checks'][string]>({ v: oneOf('duvida', 'certo', 'errado'), l: str(40), n: str(400), at: num() })),
+  skills: map(obj<State['skills'][string]>({ level: int(1, 1, 5), at: num() })),
+  challenge: map(obj<State['challenge'][string]>({ ok: int(0, 0, 10), secs: num(0, 0), at: num() })),
+  tour: opt(obj<Tour>({ at: num(), level: num(1500), games: list(obj<Tour['games'][0]>({ opp: num(1500), r: oneOf('draw', 'win', 'loss'), color: oneOf('w', 'b') })) })),
   plan: obj<State['plan']>({ minutes: int(20, 5, 120), day: str(10), done: strs }),
   origin: obj<State['origin']>({ first: visit, last: visit, visits: numMap }),
   settings: obj<State['settings']>({

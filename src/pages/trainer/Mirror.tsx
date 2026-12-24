@@ -6,13 +6,14 @@ import { safeChess, playUci, sanPt, type Color } from '../../lib/chessutil'
 import { sansToTree, toPgn } from '../../lib/pgn'
 import { sfxForSan } from '../../lib/sound'
 import { go } from '../../lib/router'
+import Tournament from './Tournament'
 import { HumanGate, LevelSelect, nearLevel, useHuman } from '../../components/Human'
 import { levelName } from '../../lib/human'
 import type { GameRecord } from '../../lib/record'
 
 export default function Mirror({ recs }: { recs: GameRecord[] }) {
   const [me, setMe] = useState<Color | null>(null)
-  const [who, setWho] = useState<'eu' | 'nivel'>('eu')
+  const [who, setWho] = useState<'eu' | 'nivel' | 'torneio'>('eu')
   const mine = recs[recs.length - 1]?.myRating || 1500
   const [level, setLevel] = useState(() => nearLevel(mine))
   const h = useHuman()
@@ -24,22 +25,24 @@ export default function Mirror({ recs }: { recs: GameRecord[] }) {
       <div className="tabs" style={{ alignSelf: 'flex-start' }}>
         <button className={who === 'eu' ? 'on' : ''} aria-pressed={who === 'eu'} onClick={() => setWho('eu')}>Contra mim</button>
         <button className={who === 'nivel' ? 'on' : ''} aria-pressed={who === 'nivel'} onClick={() => setWho('nivel')}>Contra um nível</button>
+        <button className={who === 'torneio' ? 'on' : ''} aria-pressed={who === 'torneio'} onClick={() => setWho('torneio')}>Torneio</button>
       </div>
-      <p style={{ margin: 0 }}>{who === 'eu' ? <>Um adversário que repete suas aberturas e depois {ready ? 'joga como alguém do seu nível' : 'erra na mesma medida que você'}. Jogar contra ele mostra como é enfrentar os seus próprios hábitos.</> : 'Um adversário que escolhe os lances que pessoas daquele nível costumam escolher, com os erros típicos delas. Bem diferente de um motor enfraquecido.'}</p>
+      {who !== 'torneio' && <p style={{ margin: 0 }}>{who === 'eu' ? <>Um adversário que repete suas aberturas e depois {ready ? 'joga como alguém do seu nível' : 'erra na mesma medida que você'}. Jogar contra ele mostra como é enfrentar os seus próprios hábitos.</> : 'Um adversário que escolhe os lances que pessoas daquele nível costumam escolher, com os erros típicos delas. Bem diferente de um motor enfraquecido.'}</p>}
       <HumanGate why={who === 'eu' ? 'Com o modelo de jogadores, seu espelho erra como gente do seu nível, e não como um motor enfraquecido. Sem ele, dá para jogar do mesmo jeito.' : 'Esse adversário precisa do modelo de jogadores.'}>
+        {who === 'torneio' && <Tournament mine={mine} />}
         {who === 'nivel' && <LevelSelect value={level} onChange={setLevel} />}
       </HumanGate>
       {who === 'eu' && recs.length < 20 && <div className="notice">Com {recs.length} partidas analisadas o retrato ainda é grosseiro. A partir de 20 ele fica mais fiel.</div>}
-      <div className="row">
+      {who !== 'torneio' && <div className="row">
         <button className="btn pri" disabled={who === 'nivel' && !ready} onClick={() => setMe('w')}>Jogar de brancas</button>
         <button className="btn" disabled={who === 'nivel' && !ready} onClick={() => setMe('b')}>Jogar de pretas</button>
-      </div>
+      </div>}
     </div>
   )
 }
 
 /** Partida contra um adversário imitado. `rating` liga o modelo de jogadores. */
-export function Play({ style, me, who, rating, onExit }: { style: Style; me: Color; who: string; rating?: number; onExit: () => void }) {
+export function Play({ style, me, who, rating, onExit, onEnd }: { style: Style; me: Color; who: string; rating?: number; onExit: () => void; /** partida valendo: sem voltar lance, resultado registrado uma vez */ onEnd?: (r: 'win' | 'draw' | 'loss') => void }) {
   const [sans, setSans] = useState<string[]>([])
   const [info, setInfo] = useState('')
   const [err, setErr] = useState(false)
@@ -81,6 +84,16 @@ export function Play({ style, me, who, rating, onExit }: { style: Style; me: Col
       ok = false
     }
   }, [sans]) // eslint-disable-line
+  const reported = useRef(false)
+  const [quit, setQuit] = useState(false)
+  const end = (r: 'win' | 'draw' | 'loss') => {
+    if (reported.current) return
+    reported.current = true
+    onEnd?.(r)
+  }
+  useEffect(() => {
+    if (over) end(ch.isCheckmate() ? (myTurn ? 'loss' : 'win') : 'draw')
+  }, [over]) // eslint-disable-line
   const onMove = (from: string, to: string, promo?: string) => {
     const m = playUci(safeChess(ch.fen()), from + to + (promo ?? ''))
     if (!m) return
@@ -99,9 +112,10 @@ export function Play({ style, me, who, rating, onExit }: { style: Style; me: Col
       <div className="board-col">
         <Board fen={ch.fen()} orientation={me} movable={!over && myTurn ? me : 'none'} onMove={!over && myTurn ? onMove : undefined} lastMove={last} />
         <div className="ctrl">
-          <button className="btn" disabled={sans.length < 2 || !myTurn} onClick={() => { setInfo(''); setSans(sans.slice(0, -2)) }}>Voltar lance</button>
-          <button className="btn" disabled={sans.length < 2} onClick={review}>Revisar partida</button>
-          <button className="btn ghost" onClick={onExit}>Nova partida</button>
+          {!onEnd && <button className="btn" disabled={sans.length < 2 || !myTurn} onClick={() => { setInfo(''); setSans(sans.slice(0, -2)) }}>Voltar lance</button>}
+          {onEnd && !over && (quit ? <button className="btn" onClick={() => { end('loss'); onExit() }}>Confirmar abandono</button> : <button className="btn" onClick={() => setQuit(true)}>Abandonar</button>)}
+          <button className="btn" disabled={sans.length < 2 || (!!onEnd && !over)} onClick={review}>Revisar partida</button>
+          {(!onEnd || over) && <button className={'btn' + (onEnd ? ' pri' : ' ghost')} onClick={onExit}>{onEnd ? 'Voltar ao torneio' : 'Nova partida'}</button>}
         </div>
       </div>
       <div className="panel">

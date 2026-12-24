@@ -46,7 +46,7 @@
 
 | Rota | Arquivo | Objetivo | Chega-se por | Vai para |
 |---|---|---|---|---|
-| `#/laboratorio` | `Lab.tsx` | Treinos de percepção e decisão: `/real` (posições misturadas), `/visao/:exercicio`, `/profilaxia`, `/sacrificios`, `/trocas`, `/intuicao` | Menu; Home; plano do dia | `#/analise/fen/:fen`, `#/treinador`, `#/taticas/revisao` |
+| `#/laboratorio` | `Lab.tsx` | Treinos de percepção e decisão: `/real` (posições misturadas), `/visao/:exercicio`, `/profilaxia`, `/sacrificios`, `/trocas`, `/intuicao`, `/mestres` (e `/mestres/partida/:lado/:pgn`), `/competencias`, `/desafio` (e `/desafio/:semana/:divisao/:resultado`) | Menu; Home; plano do dia | `#/analise/fen/:fen`, `#/treinador`, `#/taticas/revisao` |
 | `#/taticas` = `#/taticas/trilha` | `Tactics.tsx` (`Trail`) | Trilha com mais de 2.400 puzzles e filtro por tema, escolhidos perto do rating do aluno | Menu; menu do celular; "Treinar táticas" e trilha da Home; plano do Raio-X | Abas da página; "Analisar posição" (`PuzzlePlayer`) → `#/analise/fen/:fen` |
 | `#/taticas/p/:id` | `Tactics.tsx` (`Trail`) | Abre a trilha num puzzle específico | Puzzle do dia da Home | Igual à trilha. Id inexistente abre outro puzzle sem aviso |
 | `#/taticas/penduradas` | `Hanging.tsx` | Rodada de 8 posições: marcar as peças que podem ser capturadas com lucro, dos dois lados. Três níveis; até 2 posições vêm das partidas do aluno | Aba; "Treinar peças penduradas" na explicação do erro da Análise | "Outra rodada"; trilha; "Analisar posição" → `#/analise/fen/:fen` |
@@ -491,3 +491,5 @@ Itens da seção de lacunas que já foram resolvidos no código:
   - a tela inicial não promete importar partida por link.
 
 Ainda em aberto: os itens 6, 8, 9 e 10 do relatório (plano do Raio-X com destinos genéricos, "Treinar meus erros" sem levar ao treino, progresso de estudos por link e rotas silenciosas).
+
+Também no Treinador: `#/treinador/perguntar`, `#/treinador/conferir` e o torneio dentro de `#/treinador/espelho`.

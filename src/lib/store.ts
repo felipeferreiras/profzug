@@ -1,6 +1,8 @@
 /**
  * Estado do aluno (MVP: localStorage). Em produção: Postgres via API (ver docs/ARQUITETURA.md).
  */
+import type { Check } from './checks'
+import type { Tour } from './skills'
 import { useSyncExternalStore } from 'react'
 import { sanitizeState, readBackup, writeBackup, restore } from './sanitize'
 import { srsReview, type SrsItem } from './srs'
@@ -108,6 +110,13 @@ export interface State {
   diary: DiaryEntry[]
   /** Laboratório: acertos por exercício e nível atual. */
   labs: Record<string, { ok: number; total: number; level: number }>
+  /** Conferência humana dos rótulos (partida:lance:rótulo). */
+  checks: Record<string, Check>
+  /** Nível de 1 a 5 por competência. */
+  skills: Record<string, { level: number; at: number }>
+  /** Desafio da semana: semana + divisão. */
+  challenge: Record<string, { ok: number; secs: number; at: number }>
+  tour?: Tour
   /** Plano do dia: tempo escolhido e tarefas abertas hoje. */
   plan: { minutes: number; day: string; done: string[] }
   /** De qual perfil de divulgação o aluno veio (?canal=). */
@@ -140,6 +149,9 @@ const DEFAULT: State = {
   calc: [],
   diary: [],
   labs: {},
+  checks: {},
+  skills: {},
+  challenge: {},
   plan: { minutes: 20, day: '', done: [] },
   origin: { visits: {} },
   settings: { sound: true, coords: true, boardTheme: 'verde', pieceAnim: true },
