@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import PuzzlePlayer, { type PuzzleSpec } from '../components/PuzzlePlayer'
 import Coach from '../components/Coach'
+import Hanging from './Hanging'
 import puzzles from '../data/puzzles.json'
 import { THEMES } from '../data/openings'
 import { useStore, setState, getState, gainXp, srsReview, dueItems, updatePuzzleRating, type OwnPuzzle } from '../lib/store'
@@ -44,6 +45,7 @@ export default function Tactics({ args }: { args: string[] }) {
   const mode = args[0] ?? 'trilha'
   const tabs: [string, string][] = [
     ['trilha', 'Trilha'],
+    ['penduradas', 'Penduradas'],
     ['corrida', 'Corrida'],
     ['revisao', 'Revisão'],
     ['erros', 'Seus erros'],
@@ -64,7 +66,7 @@ export default function Tactics({ args }: { args: string[] }) {
           ))}
         </div>
       </div>
-      {mode === 'corrida' ? <Rush /> : mode === 'revisao' ? <Review /> : mode === 'erros' ? <Own /> : mode === 'diario' ? <Daily /> : mode === 'temas' ? <ThemeStats /> : <Trail key={args[1] ?? 'trail'} initialId={mode === 'p' ? args[1] : undefined} />}
+      {mode === 'penduradas' ? <Hanging /> : mode === 'corrida' ? <Rush /> : mode === 'revisao' ? <Review /> : mode === 'erros' ? <Own /> : mode === 'diario' ? <Daily /> : mode === 'temas' ? <ThemeStats /> : <Trail key={args[1] ?? 'trail'} initialId={mode === 'p' ? args[1] : undefined} />}
     </div>
   )
 }

@@ -34,6 +34,8 @@ export interface BoardProps {
   autoShapes?: Shape[] // setas do motor/dicas (não editáveis)
   onShapesChange?: (s: Shape[]) => void
   highlights?: Record<string, string>
+  /** Modo de marcar casas: recebe a casa tocada; o texto devolvido é anunciado ao leitor de tela. */
+  onSquare?: (sq: string) => string | void
   coords?: boolean
   className?: string
   overlay?: React.ReactNode
@@ -85,7 +87,7 @@ const PIECE_PT: Record<string, string> = { p: 'peão', n: 'cavalo', b: 'bispo', 
 export const pieceUrl = (p: string) => new URL(`pieces/${p}.svg`, document.baseURI).href
 
 export default function Board(props: BoardProps) {
-  const { fen, orientation = 'w', onMove, lastMove, shapes = [], autoShapes = [], onShapesChange, highlights } = props
+  const { fen, orientation = 'w', onMove, lastMove, shapes = [], autoShapes = [], onShapesChange, highlights, onSquare } = props
   const settings = useStore((s) => s.settings)
   const coords = props.coords ?? settings.coords
   const [light, dark] = THEMES[settings.boardTheme] ?? THEMES.verde
@@ -167,6 +169,10 @@ export default function Board(props: BoardProps) {
       return
     }
     if (e.button !== 0) return
+    if (onSquare) {
+      onSquare(sq)
+      return
+    }
     if (onShapesChange && shapes.length && !sel) onShapesChange([])
     if (promo) return
     if (sel && sel !== sq && tryMove(sel, sq)) {
@@ -235,6 +241,11 @@ export default function Board(props: BoardProps) {
     }
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
+      if (onSquare) {
+        const r = onSquare(cur)
+        setSaid(describe(cur) + (r ? `, ${r}.` : '.'))
+        return
+      }
       if (promo) return
       if (sel && sel !== cur && tryMove(sel, cur)) {
         setSel(null)
@@ -288,7 +299,7 @@ export default function Board(props: BoardProps) {
       style={{ touchAction: 'none' }}
       role="application"
       aria-roledescription="tabuleiro de xadrez"
-      aria-label={onMove && movable !== 'none' ? 'Tabuleiro. Use as setas para escolher a casa e Enter para pegar e soltar a peça. Esc cancela.' : 'Tabuleiro'}
+      aria-label={onSquare ? 'Tabuleiro. Use as setas para escolher a casa e Enter para marcar ou desmarcar a peça.' : onMove && movable !== 'none' ? 'Tabuleiro. Use as setas para escolher a casa e Enter para pegar e soltar a peça. Esc cancela.' : 'Tabuleiro'}
       tabIndex={0}
       onKeyDown={onKeyDown}
       onFocus={(e) => setFocused(e.currentTarget.matches(':focus-visible'))}

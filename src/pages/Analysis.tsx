@@ -98,6 +98,7 @@ export default function Analysis({ args }: { args: string[] }) {
               <span className="motif">{MOTIF_LABEL[expl.motif]}</span>
               {expl.why.map((w, i) => <span key={i} className="explain-line">{w}</span>)}
               {expl.better && <span className="explain-line better">{expl.better}</span>}
+              {(expl.motif === 'peca-solta' || expl.motif === 'troca-ruim') && <a href="#/taticas/penduradas">Treinar peças penduradas</a>}
               <span className="explain-key small muted">No tabuleiro: seta vermelha é a resposta do adversário, seta verde é o lance melhor na posição anterior.</span>
             </span>
           ) : bad && bestSan.length > 0 ? (

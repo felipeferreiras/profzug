@@ -47,6 +47,8 @@ export interface State {
   activity: Record<string, number> // AAAA-MM-DD → xp do dia
   missions: { day: string; list: Mission[] }
   puzzle: { rating: number; attempts: number; solved: number; byTheme: Record<string, { ok: number; total: number }>; seen: Record<string, number>; best: { rush: number } }
+  /** Treino "Penduradas": seen guarda a data, negativa se errou. */
+  hang: { level: number; ok: number; total: number; best: number; seen: Record<string, number> }
   srs: Record<string, SrsItem>
   own: OwnPuzzle[]
   endgames: Record<string, { done: boolean; tries: number }>
@@ -72,6 +74,7 @@ const DEFAULT: State = {
   activity: {},
   missions: { day: '', list: [] },
   puzzle: { rating: 1200, attempts: 0, solved: 0, byTheme: {}, seen: {}, best: { rush: 0 } },
+  hang: { level: 1, ok: 0, total: 0, best: 0, seen: {} },
   srs: {},
   own: [],
   endgames: {},

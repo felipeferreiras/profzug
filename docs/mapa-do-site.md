@@ -47,6 +47,7 @@
 |---|---|---|---|---|
 | `#/taticas` = `#/taticas/trilha` | `Tactics.tsx` (`Trail`) | Trilha de 27 puzzles com filtro por tema, escolhidos perto do rating do aluno | Menu; menu do celular; "Treinar táticas" e trilha da Home; plano do Raio-X | Abas da página; "Analisar posição" (`PuzzlePlayer`) → `#/analise/fen/:fen` |
 | `#/taticas/p/:id` | `Tactics.tsx` (`Trail`) | Abre a trilha num puzzle específico | Puzzle do dia da Home | Igual à trilha. Id inexistente abre outro puzzle sem aviso |
+| `#/taticas/penduradas` | `Hanging.tsx` | Rodada de 8 posições: marcar as peças que podem ser capturadas com lucro, dos dois lados. Três níveis; até 2 posições vêm das partidas do aluno | Aba; "Treinar peças penduradas" na explicação do erro da Análise | "Outra rodada"; trilha; "Analisar posição" → `#/analise/fen/:fen` |
 | `#/taticas/corrida` | `Tactics.tsx` (`Rush`) | Corrida: 3 min, 3 vidas, recorde pessoal | Aba; plano do Raio-X ("Relógio") | Aba seguinte; nada mais |
 | `#/taticas/revisao` | `Tactics.tsx` (`Review`) | Revisão espaçada dos puzzles da trilha que vencem hoje | Só a aba | Próxima revisão; nada mais |
 | `#/taticas/erros` | `Tactics.tsx` (`Own`) | "Seus erros": posições das partidas do aluno (Raio-X profundo e "Treinar meus erros" da Análise) | Aba; "treinar" do Raio-X profundo; plano do Raio-X | "ver partida original" (site externo); vazio → `#/perfil` |

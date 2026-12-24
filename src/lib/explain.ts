@@ -48,7 +48,7 @@ export interface ExplainInput {
 
 const NAME: Record<string, string> = { p: 'peão', n: 'cavalo', b: 'bispo', r: 'torre', q: 'dama', k: 'rei' }
 const ART: Record<string, string> = { p: 'o', n: 'o', b: 'o', r: 'a', q: 'a', k: 'o' }
-const withArt = (t: string) => `${ART[t]} ${NAME[t]}`
+export const withArt = (t: string) => `${ART[t]} ${NAME[t]}`
 /** "no rei", "na dama" */
 const emArt = (t: string) => `${ART[t] === 'a' ? 'na' : 'no'} ${NAME[t]}`
 const other = (c: Color): Color => (c === 'w' ? 'b' : 'w')
