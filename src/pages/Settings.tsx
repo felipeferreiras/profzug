@@ -73,7 +73,7 @@ export default function Settings() {
             <div className="row">
               <button className="btn sm" onClick={() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportBackup()], { type: 'application/json' })); a.download = `${BRAND.slug}-backup.json`; a.click() }}>Exportar backup</button>
               <label className="btn sm">Importar backup<input type="file" hidden accept=".json" onChange={restoreFile} /></label>
-              <button className="btn sm ghost" onClick={() => { if (confirm('Apagar todo o progresso?')) resetAll() }}>Apagar tudo</button>
+              <button className="btn sm ghost" onClick={() => { if (confirm('Apagar todo o progresso e desconectar o Lichess?')) { logoutLichess(); resetAll(); toast('Tudo apagado deste navegador') } }}>Apagar tudo</button>
             </div>
           </div>
           <div className="card">

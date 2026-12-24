@@ -128,8 +128,11 @@ export function useStore<T>(sel: (s: State) => T): T {
     () => sel(state),
   )
 }
+/** Apaga tudo o que o app guarda neste navegador, inclusive dados da versão antiga e da aba. */
 export function resetAll() {
-  localStorage.removeItem(KEY)
+  clearTimeout(saveTimer) // senão uma gravação pendente traria os dados de volta
+  for (const k of [KEY, OLD_KEY]) localStorage.removeItem(k)
+  for (const k of ['fx-analise', 'li-pkce']) sessionStorage.removeItem(k)
   state = structuredClone(DEFAULT)
   subs.forEach((f) => f())
 }
