@@ -14,6 +14,27 @@ Navegador do aluno
 - **Custo: zero.** Qualquer hospedagem estática serve (Cloudflare Pages, Netlify, GitHub Pages).
 - **Limite: sem conta, sem sincronização entre aparelhos, sem painel de turma.** Esses são os pontos da fase 2.
 
+## 1.1 Treinador: a memória do aluno
+
+Cada partida é analisada uma vez e vira um registro permanente. Todos os diagnósticos leem esses registros.
+
+| Arquivo | Papel |
+|---|---|
+| `src/lib/record.ts` | Analisa a partida (Stockfish, profundidade 10) e guarda, por lance do aluno: perda, fase, tempo, ameaça enfrentada, troca, estrutura e o erro com a linha do motor |
+| `src/lib/memory.ts` | Guarda os registros em IndexedDB (`fortaleza` / `partidas`), entra no backup e em "Apagar tudo" |
+| `src/lib/coach.ts` | Padrões recorrentes, repertório, ameaças, estruturas, trocas, decisões críticas, comparação e memória de aprendizado. Funções puras, sem motor nem tela |
+| `src/lib/calc.ts`, `src/lib/mirror.ts` | Teste de cálculo e adversário que joga como o aluno |
+| `src/data/referencia.json` | Médias por faixa de rating (torneios públicos do Lichess), geradas por `tools/gen_referencia.ts` |
+
+Regras que mantêm os números honestos:
+
+- **As partidas são analisadas da mais recente para a mais antiga**, nunca escolhidas pelo resultado. Escolher derrotas distorceria o antes e depois.
+- **Padrão recorrente** exige o mesmo erro em 3 partidas diferentes.
+- **"Caiu" ou "aumentou"** exige 10 partidas jogadas depois do treino e uma diferença que o acaso explicaria em menos de 10% das vezes.
+- **"Joga como"** só aparece nas métricas que melhoram faixa a faixa na base de referência.
+- Se a análise mudar, aumente `RECORD_V` (os registros antigos são refeitos) e gere de novo a referência.
+- Campo novo no registro precisa entrar em `src/lib/sanitize.ts`.
+
 ## 2. Produção recomendada
 
 | Camada | Escolha | Por quê |

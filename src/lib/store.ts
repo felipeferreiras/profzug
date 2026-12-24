@@ -3,6 +3,7 @@
  */
 import { useSyncExternalStore } from 'react'
 import { sanitizeState, readBackup, writeBackup, restore } from './sanitize'
+import { loadRecords, replaceRecords, clearRecords } from './memory'
 
 export interface SrsItem {
   ease: number
@@ -22,6 +23,21 @@ export interface OwnPuzzle {
   opening?: string
   phase: string
   date: number
+}
+/** Uma sessão de treino de um padrão de erro. */
+export interface TrainLog {
+  p: string
+  at: number
+  ok: number
+  total: number
+}
+/** Um teste de cálculo: acertos em cada etapa. */
+export interface CalcLog {
+  at: number
+  n: number
+  ver: number
+  calcular: number
+  avaliar: number
 }
 export interface Mission {
   id: string
@@ -58,6 +74,9 @@ export interface State {
   studyProgress: Record<string, number> // capítulos vistos
   repertoire: Record<string, SrsItem>
   profile: { chesscom: string; lichess: string; report?: unknown; scannedAt?: number }
+  /** Treinador: sessões por padrão de erro e testes de cálculo. */
+  training: TrainLog[]
+  calc: CalcLog[]
   /** De qual perfil de divulgação o aluno veio (?canal=). */
   origin: { first?: { id: string; at: string }; last?: { id: string; at: string }; visits: Record<string, number> }
   settings: { sound: boolean; coords: boolean; boardTheme: 'verde' | 'madeira' | 'azul'; lichessToken?: string; pieceAnim: boolean; proxy?: string }
@@ -84,6 +103,8 @@ const DEFAULT: State = {
   studyProgress: {},
   repertoire: {},
   profile: { chesscom: '', lichess: '' },
+  training: [],
+  calc: [],
   origin: { visits: {} },
   settings: { sound: true, coords: true, boardTheme: 'verde', pieceAnim: true },
 }
@@ -135,14 +156,18 @@ export function resetAll() {
   for (const k of ['fx-analise', 'li-pkce']) sessionStorage.removeItem(k)
   state = structuredClone(DEFAULT)
   subs.forEach((f) => f())
+  void clearRecords()
 }
-export function exportBackup(): string {
-  return writeBackup(state)
+export async function exportBackup(): Promise<string> {
+  return writeBackup(state, await loadRecords())
 }
 /** Lança erro com mensagem para o aluno se o arquivo não servir; nesse caso nada muda. */
 export function importBackup(json: string) {
-  const s = restore(state, readBackup(json))
+  const file = readBackup(json)
+  const s = restore(state, file.state)
   setState((st) => Object.assign(st, s))
+  // arquivo antigo, sem partidas: mantém as que já estão aqui
+  if (file.records) void replaceRecords(file.records)
 }
 
 /* ───────────── níveis e XP ───────────── */

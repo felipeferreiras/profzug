@@ -2,7 +2,7 @@
  * Revisão de partida: avalia cada posição com o Stockfish, classifica os lances
  * e calcula precisão (fórmulas públicas do Lichess para win% e precisão por lance).
  */
-import { engine, winPct, type Line } from './engine'
+import { engine, winPct, type Line, type AnalyseOpts, type AnalysisResult } from './engine'
 import { safeChess, VALUE, phaseOf, playUci } from './chessutil'
 import type { Square } from 'chess.js'
 
@@ -37,6 +37,8 @@ export interface MoveReview {
   loss: number // perda de win% do jogador
   accuracy: number
   klass: Klass
+  /** quanto o segundo melhor lance é pior que o melhor (win%); 100 se só havia um lance */
+  gap: number
   phase: 'abertura' | 'meio-jogo' | 'final'
 }
 export interface GameReview {
@@ -74,12 +76,16 @@ function isSacrifice(fenBefore: string, uci: string): boolean {
   return VALUE[moving.type] - gain >= 2 && (cheapest < VALUE[moving.type] || !defended)
 }
 
+/** Trocável nos testes e na geração da base de comparação. */
+export type Analyse = (fen: string, opts: AnalyseOpts) => Promise<AnalysisResult>
+
 export async function reviewGame(
   sans: { san: string; uci: string; fenBefore: string; fenAfter: string }[],
   startFen: string,
-  opts: { depth?: number; onProgress?: (done: number, total: number) => void; bookPlies?: number } = {},
+  opts: { depth?: number; onProgress?: (done: number, total: number) => void; bookPlies?: number; analyse?: Analyse } = {},
 ): Promise<GameReview> {
   const depth = opts.depth ?? 12
+  const analyse: Analyse = opts.analyse ?? ((f, o) => engine.analyse(f, o))
   const fens = [startFen, ...sans.map((s) => s.fenAfter)]
   const evals: (Line | null)[] = []
   const bests: (string | null)[] = []
@@ -93,7 +99,7 @@ export async function reviewGame(
       pvs.push([])
       second.push(null)
     } else {
-      const r = await engine.analyse(fens[i], { depth, multipv: 2 })
+      const r = await analyse(fens[i], { depth, multipv: 2 })
       evals.push(r.lines[0] ?? null)
       second.push(r.lines[1] ?? null)
       bests.push(r.bestmove)
@@ -150,6 +156,7 @@ export async function reviewGame(
       loss,
       accuracy,
       klass,
+      gap: second[i] ? Math.max(0, before - pov(winPct(second[i]))) : 100,
       phase,
     })
   })

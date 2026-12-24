@@ -69,9 +69,9 @@ export default function Settings() {
           <ChannelLinks />
           <div className="card col">
             <h3>Seus dados</h3>
-            <p className="small muted" style={{ margin: 0 }}>No MVP tudo fica salvo neste navegador (localStorage). Faça backup para levar para outro aparelho. O arquivo não inclui o login do Lichess.</p>
+            <p className="small muted" style={{ margin: 0 }}>Tudo fica salvo só neste navegador, inclusive as partidas analisadas pelo Treinador. Faça backup para levar para outro aparelho. O arquivo não inclui o login do Lichess.</p>
             <div className="row">
-              <button className="btn sm" onClick={() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportBackup()], { type: 'application/json' })); a.download = `${BRAND.slug}-backup.json`; a.click() }}>Exportar backup</button>
+              <button className="btn sm" onClick={async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([await exportBackup()], { type: 'application/json' })); a.download = `${BRAND.slug}-backup.json`; a.click() }}>Exportar backup</button>
               <label className="btn sm">Importar backup<input type="file" hidden accept=".json" onChange={restoreFile} /></label>
               <button className="btn sm ghost" onClick={() => { if (confirm('Apagar todo o progresso e desconectar o Lichess?')) { logoutLichess(); resetAll(); toast('Tudo apagado deste navegador') } }}>Apagar tudo</button>
             </div>

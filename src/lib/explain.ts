@@ -98,7 +98,7 @@ export function materialSwing(fen: string, seq: string[], me: Color, max = 10): 
 }
 
 /** Posição com a vez trocada (sem en passant), para ver o que uma peça ataca. */
-function flipped(ch: Chess): Chess {
+export function flipped(ch: Chess): Chess {
   const parts = ch.fen().split(' ')
   parts[1] = parts[1] === 'w' ? 'b' : 'w'
   parts[3] = '-'
@@ -123,7 +123,7 @@ function targetsOf(ch: Chess, sq: Square, victim: Color): { sq: Square; type: st
 }
 
 /** Garfo: a peça em `sq` ataca dois alvos que valem a pena (rei, peça mais valiosa ou peça sem defesa). */
-function forkAt(ch: Chess, sq: Square, victim: Color): { sq: Square; type: string }[] | null {
+export function forkAt(ch: Chess, sq: Square, victim: Color): { sq: Square; type: string }[] | null {
   const piece = ch.get(sq)
   if (!piece) return null
   const worth = targetsOf(ch, sq, victim).filter((t) => t.type === 'k' || VALUE[t.type] > VALUE[piece.type] || ch.attackers(t.sq, victim).length === 0)
@@ -133,7 +133,7 @@ function forkAt(ch: Chess, sq: Square, victim: Color): { sq: Square; type: strin
 
 const FILES = 'abcdefgh'
 /** Cravada ou espeto pela peça de longo alcance em `sq` contra `victim`. */
-function pinAt(ch: Chess, sq: Square, victim: Color): { front: Square; back: Square; frontType: string; backType: string } | null {
+export function pinAt(ch: Chess, sq: Square, victim: Color): { front: Square; back: Square; frontType: string; backType: string } | null {
   const piece = ch.get(sq)
   if (!piece || !['b', 'r', 'q'].includes(piece.type)) return null
   const dirs: [number, number][] = []

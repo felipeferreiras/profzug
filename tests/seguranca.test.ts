@@ -26,7 +26,7 @@ test('M2: backup não leva login nem proxy, e o arquivo não os impõe', () => {
   const file = writeBackup(s)
   assert.ok(!/SEGREDO|lichessToken|proxy/.test(file))
   assert.equal(s.settings.lichessToken, 'SEGREDO')
-  const bad = readBackup(JSON.stringify({ version: 1, xp: 5, settings: { proxy: 'https://mal.com', lichessToken: 'OUTRO' } }))
+  const bad = readBackup(JSON.stringify({ version: 1, xp: 5, settings: { proxy: 'https://mal.com', lichessToken: 'OUTRO' } })).state
   assert.deepEqual([restore(s, bad).settings.proxy, restore(s, bad).settings.lichessToken, restore(s, bad).xp], ['https://meu.proxy', 'SEGREDO', 5])
   assert.ok(!('proxy' in restore(base(), bad).settings) && !('lichessToken' in restore(base(), bad).settings))
 })
@@ -55,7 +55,7 @@ test('M3: dados legítimos passam sem mudança', () => {
   s.studies = [{ id: 's1', title: 'T', pgn: '1. e4 *', author: 'eu', updated: 5, video: 'youtu.be/x', tags: ['a'] }]
   s.srs = { 'own:a': { ease: 2.5, interval: 0.0007, due: 9, reps: 1, lapses: 0 } }
   s.hang.seen = { f: -5 }
-  assert.deepEqual(readBackup(writeBackup(s)), s)
+  assert.deepEqual(readBackup(writeBackup(s)).state, s)
 })
 
 test('endereços perigosos não viram link', () => {

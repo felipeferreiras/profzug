@@ -4,7 +4,8 @@
  * está aqui não passa, então todo campo novo de State precisa entrar em `STATE`
  * (o TypeScript acusa se faltar).
  */
-import type { State, SrsItem, OwnPuzzle, StudyRef, Mission } from './store'
+import type { State, SrsItem, OwnPuzzle, StudyRef, Mission, TrainLog, CalcLog } from './store'
+import type { GameRecord, MyMove, ErrorRec, Threat } from './record'
 import type { Report, NGame, OpeningRow } from './profile'
 
 type Fix<T> = (v: unknown) => T
@@ -103,6 +104,33 @@ const report = obj<Report>({
     conversion: obj<{ winningPositions: number; converted: number }>({ winningPositions: num(), converted: num() }),
   })),
 })
+const UCI = /^[a-h][1-8][a-h][1-8][qrbn]?$/
+const isUci = (v: unknown) => typeof v === 'string' && UCI.test(v)
+const line = (v: unknown) => (Array.isArray(v) ? (v.filter(isUci).slice(0, 12) as string[]) : [])
+const maybe = <T extends string>(...all: T[]): Fix<T | undefined> => (v) => (all.includes(v as T) ? (v as T) : undefined)
+const flag: Fix<1 | undefined> = (v) => (v === 1 ? 1 : undefined)
+const pair: Fix<string | undefined> = (v) => (typeof v === 'string' && /^[pnbrq][pnbrq]$/.test(v) ? v : undefined)
+const errorRec = obj<ErrorRec>({
+  fen: str(), best: str(), line, reply: line,
+  motif: oneOf('posicional', 'mate', 'peca-solta', 'troca-ruim', 'garfo', 'cravada', 'material'),
+  kind: maybe('sofrido', 'chance'), piece: maybe('p', 'n', 'b', 'r', 'q'), why: str(400),
+})
+const threat = obj<Threat>({ k: oneOf('material', 'mate', 'peca-solta', 'troca-ruim', 'garfo', 'cravada'), o: oneOf('ok', 'ignorada', 'mal'), uci: str(5), d: maybe('capturar', 'mover', 'proteger', 'outra') })
+const myMove = obj<MyMove>({
+  ply: int(1, 1, 10_000), uci: str(5), san: str(12), loss: num(0, 0, 100), wp: num(50, 0, 100), phase: oneOf('meio-jogo', 'abertura', 'final'),
+  crit: flag, t: optNum, left: optNum, st: int(0, 0, 255), trade: pair, avoided: pair, mat: num(0, -200, 200),
+  threat: (v) => (isObj(v) && isUci(v.uci) ? threat(v) : undefined),
+  err: (v) => (isObj(v) && isFen(v.fen) && isUci(v.best) ? errorRec(v) : undefined),
+})
+const record = obj<GameRecord>({
+  v: num(), key: str(), site, user: str(), url: (v) => webUrl(v) ?? '', date: num(), color: oneOf('w', 'b'),
+  tc: oneOf('blitz', 'bullet', 'rapid', 'classical', 'daily'), result: oneOf('draw', 'win', 'loss'),
+  myRating: num(), oppRating: num(), family: str(), initial: num(0, 0), moves: strs,
+  my: list(myMove, (v) => isObj(v) && isUci(v.uci)),
+})
+/** Partidas analisadas (memória do Treinador). */
+export const sanitizeRecords = (raw: unknown): GameRecord[] => list(record, (v) => isObj(v) && typeof v.key === 'string' && !!v.key)(raw).slice(-2000)
+
 const visit = opt(obj<{ id: string; at: string }>({ id: str(), at: str() }))
 
 const STATE = obj<State>({
@@ -128,7 +156,7 @@ const STATE = obj<State>({
   srs,
   own: list(
     obj<OwnPuzzle>({ id: str(), fen: str(), best: str(), played: str(), bestSan: str(), loss: num(), gameUrl: webUrl, opening: optStr(), phase: str(), date: num() }),
-    (v) => isObj(v) && typeof v.id === 'string' && isFen(v.fen) && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(String(v.best)),
+    (v) => isObj(v) && typeof v.id === 'string' && isFen(v.fen) && isUci(v.best),
   ),
   endgames: map(obj<State['endgames'][string]>({ done: bool(false), tries: num(0, 0) })),
   lessons: map(obj<State['lessons'][string]>({ done: bool(false), score: num() })),
@@ -139,6 +167,8 @@ const STATE = obj<State>({
   studyProgress: numMap,
   repertoire: srs,
   profile: obj<State['profile']>({ chesscom: str(), lichess: str(), report: opt(report), scannedAt: optNum }),
+  training: list(obj<TrainLog>({ p: str(40), at: num(), ok: num(0, 0), total: num(0, 0) })),
+  calc: list(obj<CalcLog>({ at: num(), n: num(0, 0), ver: num(0, 0), calcular: num(0, 0), avaliar: num(0, 0) })),
   origin: obj<State['origin']>({ first: visit, last: visit, visits: numMap }),
   settings: obj<State['settings']>({
     sound: bool(true), coords: bool(true), pieceAnim: bool(true),
@@ -150,8 +180,8 @@ const STATE = obj<State>({
 export const sanitizeState = (raw: unknown): State => STATE(raw)
 
 /** Lê um arquivo de backup. Lança erro com mensagem para o aluno se não for um. */
-export function readBackup(json: string): State {
-  if (json.length > 15_000_000) throw new Error('Esse arquivo é grande demais para ser um backup.')
+export function readBackup(json: string): { state: State; records: GameRecord[] | null } {
+  if (json.length > 60_000_000) throw new Error('Esse arquivo é grande demais para ser um backup.')
   let raw: unknown
   try {
     raw = JSON.parse(json)
@@ -159,15 +189,15 @@ export function readBackup(json: string): State {
     throw new Error('Esse arquivo não é um backup válido.')
   }
   if (!isObj(raw) || raw.version !== 1 || typeof raw.xp !== 'number') throw new Error('Esse arquivo não é um backup da plataforma.')
-  return sanitizeState(raw)
+  return { state: sanitizeState(raw), records: Array.isArray(raw.games) ? sanitizeRecords(raw.games) : null }
 }
 
 /** O que vai para o arquivo: sem o login do Lichess e sem o proxy. */
-export function writeBackup(s: State): string {
+export function writeBackup(s: State, games: GameRecord[] = []): string {
   const settings = { ...s.settings }
   delete settings.lichessToken
   delete settings.proxy
-  return JSON.stringify({ ...s, settings })
+  return JSON.stringify({ ...s, settings, games })
 }
 
 /** Junta o backup ao aparelho atual: login e proxy são sempre os daqui, nunca os do arquivo. */

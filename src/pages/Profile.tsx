@@ -2,12 +2,12 @@ import { Icon } from '../components/Icon'
 import { useState } from 'react'
 import Coach from '../components/Coach'
 import { Radar, LineChart, WdlBar, Bars } from '../components/Charts'
-import { fetchChessCom, fetchLichess, buildReport, diagnose, TERM_PT, TC_PT, type NGame, type Report } from '../lib/profile'
-import { demoGames } from '../data/demo'
-import { useStore, setState, gainXp, type OwnPuzzle } from '../lib/store'
-import { reviewGame } from '../lib/review'
+import AnalyseMore from '../components/AnalyseMore'
+import { TERM_PT, TC_PT, type NGame, type Report } from '../lib/profile'
+import { scanProfile } from '../lib/scan'
+import { useStore, gainXp } from '../lib/store'
 import { sansToTree, toPgn } from '../lib/pgn'
-import { safeChess, sanPt, uciLineToSan } from '../lib/chessutil'
+import { sanPt } from '../lib/chessutil'
 import { go, toast } from '../lib/router'
 
 const scoreColor = (v: number) => (v >= 55 ? '#5fbf7f' : v >= 45 ? '#e0b04a' : '#e5484d')
@@ -19,7 +19,6 @@ export default function Profile() {
   const [log, setLog] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const [deepProg, setDeepProg] = useState<string | null>(null)
   const [filter, setFilter] = useState<'all' | 'chesscom' | 'lichess'>('all')
   const report = prof.report as Report | undefined
   const isDemo = report?.users.chesscom === 'demo'
@@ -28,46 +27,8 @@ export default function Profile() {
     setErr('')
     setLog([])
     setBusy(true)
-    const push = (m: string) => setLog((l) => [...l, m])
     try {
-      let games: NGame[] = []
-      const ratings: Report['ratings'] = []
-      if (demo) {
-        games = demoGames()
-        ratings.push({ site: 'chesscom', tc: 'blitz', rating: games[games.length - 1].myRating, best: 1290 }, { site: 'lichess', tc: 'rapid', rating: 1420 })
-      } else {
-        if (!cc && !li) throw new Error('Informe ao menos um usuário.')
-        if (cc) {
-          try {
-            const r = await fetchChessCom(cc, 150, push)
-            games.push(...r.games)
-            for (const k of ['chess_bullet', 'chess_blitz', 'chess_rapid', 'chess_daily']) {
-              const st = (r.stats as Record<string, { last?: { rating: number }; best?: { rating: number } }>)[k]
-              if (st?.last) ratings.push({ site: 'chesscom', tc: k.replace('chess_', ''), rating: st.last.rating, best: st.best?.rating })
-            }
-            push(`Chess.com: ${r.games.length} partidas`)
-          } catch (e) {
-            push(`Chess.com: falhou (${(e as Error).message}). Dica: se o navegador bloqueou (CORS), configure um proxy em Configurações.`)
-          }
-        }
-        if (li) {
-          try {
-            const r = await fetchLichess(li, 150, push)
-            games.push(...r.games)
-            const perfs = (r.profile.perfs ?? {}) as Record<string, { rating: number; games: number; prov?: boolean }>
-            for (const k of ['bullet', 'blitz', 'rapid', 'classical', 'puzzle']) if (perfs[k]?.games) ratings.push({ site: 'lichess', tc: k, rating: perfs[k].rating })
-            push(`Lichess: ${r.games.length} partidas`)
-          } catch (e) {
-            push(`Lichess: falhou (${(e as Error).message}).`)
-          }
-        }
-        if (!games.length) throw new Error('Não consegui baixar nenhuma partida.')
-      }
-      push('Calculando métricas…')
-      const rep = buildReport(games, demo ? { chesscom: 'demo' } : { chesscom: cc || undefined, lichess: li || undefined }, ratings)
-      setState((s) => {
-        s.profile = { chesscom: demo ? s.profile.chesscom : cc, lichess: demo ? s.profile.lichess : li, report: rep, scannedAt: Date.now() }
-      })
+      await scanProfile(demo ? 'demo' : { chesscom: cc, lichess: li }, (m) => setLog((l) => [...l, m]))
       gainXp(40)
       toast('Raio-X pronto · +40 XP')
     } catch (e) {
@@ -75,81 +36,6 @@ export default function Profile() {
     } finally {
       setBusy(false)
     }
-  }
-
-  const deepScan = async (n: number) => {
-    if (!report) return
-    const pool = report.games.filter((g) => g.moves.length >= 7).slice().reverse()
-    const chosen = [...pool.filter((g) => g.result !== 'win').slice(0, Math.ceil(n * 0.7)), ...pool.filter((g) => g.result === 'win').slice(0, Math.floor(n * 0.3))].slice(0, n)
-    const phase: Record<string, number[]> = {}
-    const errorsByPhase: Record<string, number> = { abertura: 0, 'meio-jogo': 0, final: 0 }
-    let blunders = 0, moves = 0, winningPositions = 0, converted = 0
-    const own: OwnPuzzle[] = []
-    for (let gi = 0; gi < chosen.length; gi++) {
-      const g = chosen[gi]
-      const ch = safeChess()
-      const seq: { san: string; uci: string; fenBefore: string; fenAfter: string }[] = []
-      for (const san of g.moves.slice(0, 90)) {
-        const before = ch.fen()
-        let m
-        try {
-          m = ch.move(san)
-        } catch {
-          break
-        }
-        seq.push({ san: m.san, uci: m.from + m.to + (m.promotion ?? ''), fenBefore: before, fenAfter: ch.fen() })
-      }
-      const rv = await reviewGame(seq, seq[0]?.fenBefore ?? ch.fen(), { depth: 10, onProgress: (d, t) => setDeepProg(`Partida ${gi + 1}/${chosen.length} · ${Math.round((d / t) * 100)}%`) })
-      let hadWinning = false
-      for (const m of rv.moves) {
-        if (m.color !== g.color) continue
-        moves++
-        ;(phase[m.phase] ??= []).push(m.accuracy)
-        if (m.wpBefore >= 85) hadWinning = true
-        if (m.klass === 'capivarada') blunders++
-        if (m.klass === 'capivarada' || m.klass === 'erro' || m.klass === 'perdido') {
-          errorsByPhase[m.phase]++
-          if (m.bestUci && m.loss >= 12 && own.length < 40) {
-            own.push({
-              id: `${g.id}-${m.ply}`,
-              fen: m.fenBefore,
-              best: m.bestUci,
-              bestSan: sanPt(uciLineToSan(m.fenBefore, [m.bestUci])[0] ?? ''),
-              played: sanPt(m.san),
-              loss: Math.round(m.loss),
-              gameUrl: g.url,
-              opening: g.family,
-              phase: m.phase,
-              date: g.date,
-            })
-          }
-        }
-      }
-      if (hadWinning) {
-        winningPositions++
-        if (g.result === 'win') converted++
-      }
-    }
-    const mean = (a: number[]) => Math.round(a.reduce((x, y) => x + y, 0) / Math.max(1, a.length))
-    const rep = structuredClone(report)
-    rep.deep = {
-      games: chosen.length,
-      moves,
-      phaseAcc: Object.fromEntries(Object.entries(phase).map(([k, v]) => [k, mean(v)])),
-      blundersPerGame: Math.round((blunders / Math.max(1, chosen.length)) * 10) / 10,
-      errorsByPhase,
-      missedTactics: own.length,
-      conversion: { winningPositions, converted },
-    }
-    diagnose(rep)
-    setState((s) => {
-      s.profile.report = rep
-      const ids = new Set(s.own.map((o) => o.id))
-      s.own = [...own.filter((o) => !ids.has(o.id)), ...s.own].slice(0, 120)
-    })
-    setDeepProg(null)
-    gainXp(60, 'review')
-    toast(`Raio-X profundo pronto: ${own.length} erros viraram puzzles`)
   }
 
   const openGame = (g: NGame) => {
@@ -238,16 +124,9 @@ export default function Profile() {
             <div className="row">
               <div className="grow">
                 <h3>Raio-X profundo com Stockfish</h3>
-                <p className="small muted" style={{ margin: 0 }}>Analiso suas partidas recentes lance a lance: precisão por fase, capivaradas por partida, conversão de vantagens — e cada erro grave vira um puzzle em “Táticas → Seus erros”. Roda no seu computador.</p>
+                <p className="small muted" style={{ margin: 0 }}>Suas partidas mais recentes, lance a lance: precisão por fase, capivaradas e conversão de vantagens. Cada erro grave vira puzzle, e o <a href="#/treinador">Treinador</a> guarda tudo para acompanhar sua evolução. Roda no seu aparelho.</p>
               </div>
-              {deepProg ? (
-                <span className="tag roxo">{deepProg}</span>
-              ) : (
-                <div className="row">
-                  <button className="btn pri" onClick={() => deepScan(6)}>Rápido (6 partidas)</button>
-                  <button className="btn" onClick={() => deepScan(15)}>Completo (15)</button>
-                </div>
-              )}
+              <AnalyseMore />
             </div>
             {report.deep && (
               <div className="grid g4 mt">
