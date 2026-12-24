@@ -6,6 +6,7 @@
  */
 import type { State, SrsItem, OwnPuzzle, StudyRef, Mission, TrainLog, CalcLog, DiaryEntry } from './store'
 import type { Tour } from './skills'
+import type { Final } from './finais'
 import type { GameRecord, MyMove, ErrorRec, Threat } from './record'
 import type { Report, NGame, OpeningRow } from './profile'
 
@@ -53,7 +54,8 @@ export function webUrl(v: unknown): string | undefined {
 }
 
 const isFen = (v: unknown) => typeof v === 'string' && v.length < 100 && /^([pnbrqkPNBRQK1-8]{1,8}\/){7}[pnbrqkPNBRQK1-8]{1,8} [wb] /.test(v)
-const srs = map(obj<SrsItem>({ ease: num(2.5, 1.3, 20), interval: num(0, 0, 36500), due: num(), reps: num(0, 0), lapses: num(0, 0), s: optNum, d: optNum, last: optNum, kept: optNum }))
+const srsItem = obj<SrsItem>({ ease: num(2.5, 1.3, 20), interval: num(0, 0, 36500), due: num(), reps: num(0, 0), lapses: num(0, 0), s: optNum, d: optNum, last: optNum, kept: optNum })
+const srs = map(srsItem)
 const MISSION_KINDS = ['puzzles', 'review', 'endgame', 'lesson', 'study'] as const
 
 const wdl = { w: num(0, 0), d: num(0, 0), l: num(0, 0) }
@@ -160,6 +162,7 @@ const STATE = obj<State>({
     (v) => isObj(v) && typeof v.id === 'string' && isFen(v.fen) && isUci(v.best),
   ),
   endgames: map(obj<State['endgames'][string]>({ done: bool(false), tries: num(0, 0) })),
+  finals: map(obj<Final>({ ok: num(0, 0), total: num(0, 0), seen: nums, best: int(0, 0, 8), passed: optNum, played: optNum, srs: opt(srsItem) })),
   lessons: map(obj<State['lessons'][string]>({ done: bool(false), score: num() })),
   studies: list(
     obj<StudyRef>({ id: str(), title: str(), pgn: str(5_000_000), author: str(), updated: num(), video: webUrl, tags: strs }),

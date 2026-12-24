@@ -1,6 +1,6 @@
 # Agentes do projeto
 
-Oito agentes especialistas trabalham na Fortaleza do Xadrez. Ficam em `.claude/agents/` e qualquer sessão do Claude Code aberta neste repositório pode chamá-los, por exemplo: "use o agente pesquisador-github-xadrez" ou pelo menu `/agents`.
+Nove agentes especialistas trabalham na Fortaleza do Xadrez. Ficam em `.claude/agents/` e qualquer sessão do Claude Code aberta neste repositório pode chamá-los, por exemplo: "use o agente pesquisador-github-xadrez" ou pelo menu `/agents`.
 
 | Agente | Papel | Mexe no código? |
 |---|---|---|
@@ -12,6 +12,7 @@ Oito agentes especialistas trabalham na Fortaleza do Xadrez. Ficam em `.claude/a
 | `animacoes-efeitos` | Animações, transições, microinterações e efeitos como o vidro (glass) | Propõe; aplica quando pedido |
 | `seguranca-plataforma` | Audita o código, as dependências e os dados dos usuários; procura vazamentos e brechas | Propõe; aplica quando pedido |
 | `arquiteto-mapa-site` | Mapeia o site inteiro, as rotas e a circulação do usuário; planeja páginas novas | Mantém `docs/mapa-do-site.md` |
+| `contas-planos-acesso` | Contas, papéis, planos pagos, limites e custo da IA, cobrança e dados de menores | Não, só planeja; custos ficam fora do repositório |
 
 ## Regras comuns a todos
 

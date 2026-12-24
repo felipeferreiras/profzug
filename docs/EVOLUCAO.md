@@ -12,7 +12,7 @@
 | F08 | Laboratório de visão | Feito: 7 exercícios de visão e "O que ele quer?" (profilaxia) |
 | F09 | Partida real | Feito |
 | F10 | Conversão e salvamento | Feito |
-| F11 | Finais pessoais e tabela | Feito |
+| F11 | Finais pessoais e tabela | Feito. Inclui o curso de finais (`#/finais`): 7 etapas, 26 temas, cerca de 770 exercícios gerados e conferidos por tabela, jogo até o fim, prova com posições reservadas e revisão espaçada. Falta medir a transferência para as partidas do aluno e cobrir finais com mais de 5 peças |
 | F12 | Repertório por cobertura e transposições | Feito: cobertura por site e rating, lacunas com sugestão e linha pronta para treinar, desvios do que foi planejado |
 | F13 | Trocas e estruturas | Feito, com 6 formações |
 | F14 | Cálculo expandido e intuição | Feito: candidatos, escolha, resposta do adversário, linha e avaliação, com certeza, tempo e três níveis |

@@ -2,13 +2,14 @@
 import { patterns, breaks, repertoire, PATTERNS, type RepGame } from './coach'
 import { masteryOf, nextAction } from './mastery'
 import { dueItems, type State } from './store'
+import { dueFinals, levelGuess, nextTheme, themeOf } from './finais'
 import type { GameRecord } from './record'
 import type { IconName } from '../components/Icon'
 
 export interface Task { id: string; min: number; title: string; why: string; href: string; icon: IconName }
 export const TIMES = [15, 20, 40] as const
 
-export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'puzzle' | 'labs' | 'endgames'>, recs: GameRecord[], minutes: number, now = Date.now()): Task[] {
+export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'puzzle' | 'labs' | 'endgames'> & Partial<Pick<State, 'finals' | 'skills' | 'profile'>>, recs: GameRecord[], minutes: number, now = Date.now()): Task[] {
   const out: Task[] = []
   const due = dueItems(s.srs).length
   const dueRep = dueItems(s.repertoire).length
@@ -24,10 +25,13 @@ export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'pu
   else out.push({ id: 'tat', min: 5, title: 'Táticas do seu nível', why: recs.length ? 'Nenhuma dificuldade recorrente pendente hoje.' : 'Analise suas partidas para o plano mirar nos seus erros.', href: '#/taticas/trilha', icon: 'taticas' })
   if (dueRep) out.push({ id: 'rep', min: 5, title: `Revisar ${dueRep} ${dueRep === 1 ? 'linha' : 'linhas'} de abertura`, why: 'Linhas do seu repertório que venceram hoje.', href: '#/aberturas', icon: 'repertorio' })
   out.push({ id: 'real', min: 5, title: 'Partida real', why: 'Posições misturadas, sem dizer o tema: é assim que a tática aparece no jogo.', href: '#/laboratorio/real', icon: 'taticas' })
-  const fin = Object.values(s.endgames).filter((e) => e.done).length
+  const finals = s.finals ?? {}
+  const dueFin = dueFinals(finals, now)
+  if (dueFin.length) out.push({ id: 'fin', min: 5, title: `Revisar final: ${themeOf(dueFin[0])!.name}`, why: 'Você passou na prova. Hoje é dia de ver se ainda lembra.', href: `#/finais/tema/${dueFin[0]}/revisao`, icon: 'finais' })
+  const fin = dueFin.length ? null : nextTheme(finals, levelGuess({ ...s, puzzle: s.puzzle }), now)
   const alt: Task[] = [
     { id: 'visao', min: 5, title: 'Laboratório de visão', why: 'Xeques, capturas e casas de fuga em posições novas.', href: '#/laboratorio/visao', icon: 'raiox' },
-    { id: 'fin', min: 5, title: 'Um final teórico', why: `Você já dominou ${fin}.`, href: '#/finais', icon: 'finais' },
+    ...(fin ? [{ id: 'fin', min: 5, title: `Final: ${fin.theme.name}`, why: fin.theme.can, href: `#/finais/tema/${fin.theme.id}`, icon: 'finais' as const }] : []),
     { id: 'sac', min: 5, title: 'Sacrifícios: funciona ou não?', why: 'Separar o sacrifício correto do bonito.', href: '#/laboratorio/sacrificios', icon: 'dica' },
     { id: 'prof', min: 5, title: 'O que ele quer?', why: 'Achar a ameaça antes de escolher o seu lance.', href: '#/laboratorio/profilaxia', icon: 'alerta' },
     { id: 'calc', min: 5, title: 'Teste de cálculo', why: 'Ver, calcular e avaliar em separado.', href: '#/treinador/calculo', icon: 'revisar' },

@@ -30,6 +30,7 @@ Cada partida é analisada uma vez e vira um registro permanente. Todos os diagn�
 | `src/lib/mastery.ts` | Estágios: corrigir, reter, generalizar, transferir. Liga cada padrão aos temas do banco |
 | `src/lib/srs.ts` | Revisão com FSRS (`ts-fsrs`). Converte itens do agendador antigo; `kept` conta acertos sem ajuda em outro dia |
 | `src/lib/plan.ts` | Plano do dia de 15, 20 ou 40 minutos |
+| `src/lib/finais.ts`, `src/data/finais*.{ts,json}`, `tools/gen_finais.py` | Curso de finais; exercícios gerados e conferidos por tabela (até 5 peças) |
 | `src/lib/advantage.ts`, `src/lib/tablebase.ts` | Conversão e salvamento de posições; finais com até 7 peças |
 | `src/lib/formations.ts`, `src/lib/habits.ts` | Formações de peões com nome; mapa de casas, relógio e fatos das trocas |
 | `src/lib/coverage.ts`, `src/lib/lines.ts` | Cobertura do repertório: o que se joga em cada faixa contra o que o aluno sabe responder. Lance raro e posição com menos de 25 partidas ficam fora da conta |

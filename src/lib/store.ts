@@ -2,6 +2,7 @@
  * Estado do aluno (MVP: localStorage). Em produção: Postgres via API (ver docs/ARQUITETURA.md).
  */
 import type { Check } from './checks'
+import type { Finals } from './finais'
 import type { Tour } from './skills'
 import { useSyncExternalStore } from 'react'
 import { sanitizeState, readBackup, writeBackup, restore } from './sanitize'
@@ -99,6 +100,8 @@ export interface State {
   srs: Record<string, SrsItem>
   own: OwnPuzzle[]
   endgames: Record<string, { done: boolean; tries: number }>
+  /** Curso de finais, por tema. */
+  finals: Finals
   lessons: Record<string, { done: boolean; score: number }>
   studies: StudyRef[]
   studyProgress: Record<string, number> // capítulos vistos
@@ -140,6 +143,7 @@ const DEFAULT: State = {
   srs: {},
   own: [],
   endgames: {},
+  finals: {},
   lessons: {},
   studies: [],
   studyProgress: {},

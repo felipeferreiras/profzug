@@ -57,7 +57,9 @@
 | `#/taticas/temas` | `Tactics.tsx` (`ThemeStats`) | Acerto por tema, rating, tentativas, recorde da corrida | Só a aba | Nenhum link: o conselho "filtre a trilha por esse tema" não tem botão |
 | `#/estrategia` | `Strategy.tsx` | Lista de lições "encontre o plano" | Menu (só no computador); trilha da Home; plano do Raio-X ("Meio-jogo") | `#/estrategia/:id` |
 | `#/estrategia/:id` | `Strategy.tsx` (`LessonView`) | Lição em passos; o Stockfish julga lances fora da lista | Card da lista | "← Estratégia". Ao concluir não oferece a próxima lição |
-| `#/finais` | `Endgames.tsx` | 11 finais por categoria, com selo "dominado" | Menu (só no computador); trilha da Home; plano do Raio-X ("Finais") | `#/finais/:id` |
+| `#/finais` | `Endgames.tsx` + `finals/Course.tsx` | Curso em 7 etapas e 26 temas, com sugestão do próximo tema e revisões; abaixo, as 11 posições clássicas | Menu (só no computador); trilha da Home; plano do Raio-X ("Finais") | `#/finais/:id` |
+| `#/finais/tema/:id` | `finals/Course.tsx` | Ideia do tema (regras e exemplo). `/treino`, `/jogar` (contra a tabela), `/prova`, `/revisao` | Card da lista; plano do dia; Seus finais | `#/finais` |
+| `#/finais/misturado` | `finals/Course.tsx` (`Mixed`) | 8 posições sem dizer o tema | Topo de Finais | Rever o tema errado |
 | `#/finais/:id` | `Endgames.tsx` (`Trainer`) | Jogar o final contra o Stockfish, com objetivo, limite de lances, desfazer e ideias-chave | Card da lista | "← Finais"; "Analisar" → `#/analise/fen/:fen`. Ao vencer não oferece o próximo final |
 | `#/aberturas` | `Repertoire.tsx` | Linhas de repertório (capítulos com `[Treino "w"/"b"]` dos estudos da biblioteca e **todos** os estudos próprios) com estado da revisão espaçada | Menu (só no computador); trilha da Home | `#/aberturas/:id` |
 | `#/aberturas/:id` | `Repertoire.tsx` (`Drill`) | Treino lance a lance da linha principal | Card da lista | "← Repertório"; ao terminar, "Ver estudo comentado" → `#/estudos/:id` |
@@ -329,6 +331,7 @@ Estado único `State` em `src/lib/store.ts`, salvo em `localStorage['fortaleza-v
 | Táticas: diário | nada | XP 15 (não grava rating nem srs) | `lichess.org/api/puzzle/daily` | nada |
 | Táticas: temas | `puzzle` | nada | nada | `THEMES` |
 | Estratégia | `lessons` | `lessons[id]`, XP, missão `lesson` | Stockfish local | `lessons.json` |
+| Curso de finais | `finals` | `finals[tema]`: acertos, prova, jogo, revisão; XP, missão `endgame` | Tabela do Lichess (só ao jogar); Stockfish se ela falhar | `finais.json`, `finais-temas.ts`, `finais-tabela.json` |
 | Finais | `endgames` | `endgames[id]`, XP, missão `endgame` | Stockfish local | `endgames.json` |
 | Repertório | `studies`, `repertoire` | `repertoire[id]`, XP, missão `study` | nada | `STUDIES` (capítulos com `[Treino]`) |
 | Estudos: biblioteca | `studies` | `studies` (importação) | `lichess.org/api/study/...pgn` (com token, se houver) | `STUDIES` |

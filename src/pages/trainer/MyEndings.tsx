@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Board from '../../components/Board'
 import Coach from '../../components/Coach'
 import { fenAt } from './Spots'
+import { themesFor } from '../../lib/finais'
 import { checkEnding, eligible, type Slip } from '../../lib/tablebase'
 import { piecesFromFen, sanPt } from '../../lib/chessutil'
 import type { GameRecord, MyMove } from '../../lib/record'
@@ -73,6 +74,11 @@ function One({ r }: { r: Row }) {
       <Board fen={fen} orientation={r.g.color} movable="none" />
       <p className="small" style={{ margin: 0 }}>Final de {r.type.toLowerCase()} a partir do lance {Math.ceil(r.first.ply / 2)}, com {Math.round(r.first.wp)}% de chance de vitória. Você {RES[r.g.result]}.{r.worst.loss >= 5 && <> Seu lance mais caro foi {Math.ceil(r.worst.ply / 2)}. {sanPt(r.worst.san)} ({Math.round(r.worst.loss)} pontos).</>}</p>
       <div className="row">{play(r.first, 'Jogar este final')}{r.worst.loss >= 10 && r.worst !== r.first && play(r.worst, 'Jogar do erro')}{r.table && !st.slips && <button className="btn" disabled={!!st.busy} onClick={run}>{st.busy ?? 'Conferir na tabela'}</button>}</div>
+      {(() => {
+        // o material que ficou no tabuleiro no fim decide o tema do curso
+        const l = themesFor(fenAt(r.g, r.last.ply))
+        return l.length ? <p className="small" style={{ margin: 0 }}>Treinar este tipo no curso: {l.map((t, i) => <span key={t.id}>{i > 0 && ', '}<a href={`#/finais/tema/${t.id}`}>{t.name}</a></span>)}.</p> : null
+      })()}
       {st.err && <div className="notice err">{st.err}</div>}
       {st.slips && (st.slips.length
         ? <ul className="small">{st.slips.map((s) => <li key={s.ply}>Lance {Math.ceil(s.ply / 2)}: era {s.from} e virou {s.to}. {s.best.length === 1 ? 'Só' : 'Serviam'} {s.best.slice(0, 5).map(sanPt).join(', ')}{s.best.length > 5 && ` e mais ${s.best.length - 5}`}.</li>)}</ul>

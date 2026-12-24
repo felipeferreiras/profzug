@@ -4,6 +4,8 @@ import Board from '../components/Board'
 import Coach, { type Tone } from '../components/Coach'
 import data from '../data/endgames.json'
 import NextSteps from '../components/NextSteps'
+import { Course, Mixed, ThemePage } from './finals/Course'
+import { themeOf } from '../lib/finais'
 import { engine, winPct } from '../lib/engine'
 import { safeChess, playUci, piecesFromFen, type Color } from '../lib/chessutil'
 import { sfx, sfxForSan } from '../lib/sound'
@@ -16,20 +18,25 @@ const GOAL_TXT = { mate: 'Dê xeque-mate', promote: 'Promova o peão (e vença)'
 export default function Endgames({ args }: { args: string[] }) {
   const done = useStore((s) => s.endgames)
   const cur = LIST.find((e) => e.id === args[0])
+  if (args[0] === 'tema' && themeOf(args[1] ?? '')) return <ThemePage key={args[1] + '/' + args[2]} id={args[1]} mode={args[2]} />
+  if (args[0] === 'misturado') return <Mixed />
   if (cur) return <Trainer key={cur.id} eg={cur} />
   const cats = [...new Set(LIST.map((e) => e.cat))]
   return (
     <div>
       <div className="page-head">
         <div>
-          <h1>Finais teóricos</h1>
-          <p>Você joga contra o Stockfish na força máxima. Só passa quem domina a técnica.</p>
+          <h1>Finais</h1>
+          <p>Entenda a ideia, decida o resultado, jogue até o fim e faça a prova.</p>
         </div>
       </div>
+      <Course />
+      <h2 style={{ marginTop: 34 }}>Posições clássicas</h2>
+      <p className="small muted">{LIST.length} posições para jogar contra o Stockfish na força máxima, com limite de lances.</p>
       <div className="col" style={{ gap: 22 }}>
         {cats.map((c) => (
           <div key={c}>
-            <h2>{c}</h2>
+            <h3>{c}</h3>
             <div className="grid g3">
               {LIST.filter((e) => e.cat === c).map((e) => (
                 <a key={e.id} className={'card click' + (done[e.id]?.done ? ' hl' : '')} href={'#/finais/' + e.id}>

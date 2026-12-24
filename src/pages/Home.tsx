@@ -137,7 +137,7 @@ export default function Home() {
             ['#/taticas', 'taticas', 'Táticas por tema', `Mais de 2.400 puzzles por tema e nível, o diário do Lichess, corrida contra o relógio e os erros das suas partidas.`],
             ['#/laboratorio', 'alvo', 'Laboratório', 'Treinos de visão, sacrifícios, trocas e posições misturadas, como numa partida real.'],
             ['#/estrategia', 'estrategia', 'Estratégia dos clássicos', 'Capablanca, Nimzowitsch e Lasker em lições de “encontre o plano”, com o motor conferindo.'],
-            ['#/finais', 'finais', 'Finais teóricos', 'Lucena, Philidor, Réti, oposição e mates básicos, jogados contra o Stockfish.'],
+            ['#/finais', 'finais', 'Finais', 'Curso por etapas: explicação, exercícios com resultado exato, jogo contra a tabela e prova.'],
             ['#/aberturas', 'repertorio', 'Repertório', 'Treine suas aberturas lance a lance, com repetição espaçada.'],
             ['#/estudos', 'estudos', 'Estudos', `${STUDIES.length} estudos interativos. Crie, compartilhe por link ou QR no vídeo e importe do Lichess.`],
             ['#/analise', 'analise', 'Análise de partidas', 'Cole um PGN, veja os lances classificados e a precisão de cada lado.'],
