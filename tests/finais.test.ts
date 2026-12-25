@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Chess } from 'chess.js'
 import { FLOWS, FUN, STEPS, THEMES } from '../src/data/finais-temas'
-import { EXAM_N, STEP_N, blank, clearMiss, closeExam, closeStep, decided, dueFinals, everyDays, gradeMove, levelGuess, nextFinal, pick, required, stepItems, transfer, pickMixed, playList, record, reserved, shapesOf, stageOf, stepFor, themesFor, type Drill, type Drills, type FinalsCourse, type Next, type Pair } from '../src/lib/finais'
+import { EXAM_N, STEP_N, blank, clearMiss, closeExam, closeStep, decided, dueFinals, everyDays, gradeMove, levelGuess, nextFinal, pick, required, stepItems, transfer, pickMixed, playList, record, reserved, shapesOf, stageOf, stepFor, stepStage, themeOf, themesFor, type Drill, type Link, type Drills, type FinalsCourse, type Next, type Pair } from '../src/lib/finais'
 import { buildPlan } from '../src/lib/plan'
 import { sanitizeState } from '../src/lib/sanitize'
 
@@ -11,6 +11,7 @@ const read = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url),
 const drills = read('../src/data/finais.json') as Drills
 const pairs = read('../src/data/finais-pares.json') as Record<string, Pair[]>
 const table = read('../src/data/finais-tabela.json') as Record<string, 'v' | 'e' | 'd'>
+const links = read('../src/data/finais-ligacoes.json') as Link[]
 const mv = (u: string) => ({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] })
 const legal = (f: string) => new Chess(f).moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ''))
 const play = (f: string, l: string[]) => { const c = new Chess(f); for (const u of l) c.move(mv(u)); return c }
@@ -67,7 +68,7 @@ test('mates em 1 e 2 conferidos por força bruta', () => {
   assert.ok(n >= 50, String(n))
 })
 test('temas: exemplos legais, marcas válidas e resultado como diz o texto', () => {
-  const says: Record<string, string> = { afogamento: 'e', quadrado: 'e', oposicao: 'd', 'peao-torre': 'e', 'peca-peao': 'e', philidor: 'e', 'bispo-errado': 'e', 'bispos-opostos': 'e', bloqueados: 'd', corrida: 'e', 'bispos-iguais': 'e', 'torre-peca': 'e', 'peoes-torre': 'd', 'bispos-dois-peoes': 'e', 'dama-torre': 'e' }
+  const says: Record<string, string> = { afogamento: 'e', quadrado: 'e', oposicao: 'd', 'peao-torre': 'e', 'peca-peao': 'e', philidor: 'e', 'bispo-errado': 'e', 'bispos-opostos': 'e', bloqueados: 'd', corrida: 'e', 'bispos-iguais': 'e', 'torre-peca': 'e', 'peoes-torre': 'd', 'bispos-dois-peoes': 'e', 'dama-torre': 'e', 'material-minimo': 'e', 'oposicao-distante': 'e', vancura: 'e', 'philidor-imperfeita': 'e' }
   assert.equal(new Set(THEMES.map((t) => t.id)).size, THEMES.length)
   for (const t of THEMES) {
     assert.equal(table[t.ex.fen], says[t.id] ?? 'v', t.id)
@@ -81,6 +82,35 @@ test('temas: exemplos legais, marcas válidas e resultado como diz o texto', () 
     for (const { fen: f, v } of l) assert.ok(v && v !== 'derrota' && (t.kind === 'Mates' || !decided(f, f, new Chess(f).turn()) || t.id === 'dama-peao'), `${t.id} ${f}`)
   }
   STEPS.reduce((m, s) => { assert.equal(s.min, m); return s.max }, 0)
+})
+test('demonstrações: seta verde é lance legal de quem joga; a linha é legal e toda jogada tem explicação', () => {
+  for (const t of THEMES) {
+    const all = legal(t.ex.fen).map((u) => u.slice(0, 4))
+    for (const s of shapesOf(t.ex.marks)) if (s.brush === 'G' && s.dest) assert.ok(all.includes(s.orig + s.dest), `${t.id}: ${s.orig}${s.dest} não é lance de agora`)
+    for (const [i, [, x]] of (t.demo ?? []).entries()) assert.ok(x.length > 3, `${t.id} ${i}`)
+    play(t.ex.fen, (t.demo ?? []).map((x) => x[0]))
+  }
+  // a posição de Lucena precisa mostrar a ponte inteira
+  const l = THEMES.find((t) => t.id === 'lucena')!
+  assert.equal(play(l.ex.fen, l.demo!.map((x) => x[0])).get('b4')?.type, 'r')
+  assert.ok(new Chess(l.ex.fen).moves().every((m) => m !== 'Kc7'))
+})
+test('ligações: a linha chega à posição anunciada, sem usar posição de prova', () => {
+  const exam = new Set(Object.values(drills).flatMap((l) => l.filter((_, i) => reserved(i)).map((d) => d.f.split(' ').slice(0, 2).join(' '))))
+  assert.ok(links.length >= 8)
+  for (const x of links) {
+    assert.ok(themeOf(x.de) && themeOf(x.para) && x.de !== x.para)
+    const end = play(x.f, x.l).fen().split(' ').slice(0, 2).join(' ')
+    assert.equal(end, x.fim.split(' ').slice(0, 2).join(' '), `${x.de} ${x.para}`)
+    assert.ok(!exam.has(end) && !exam.has(x.f.split(' ').slice(0, 2).join(' ')), x.de)
+  }
+})
+test('tema novo não tira o domínio de quem já tinha fechado a etapa', () => {
+  const id = 'basico'
+  const f = Object.fromEntries(required(STEPS.find((s) => s.id === id)!).filter((t) => !t.since).map((t) => [t.id, { ...blank(), best: 8, passed: 5, runs: Array.from({ length: 5 }, (_, i) => ['p' + i, 1] as [string, 1]) }]))
+  const c = (passed: number): FinalsCourse => ({ steps: { [id]: { tries: 1, best: 10, passed, miss: [] } } })
+  assert.equal(stepStage(c(1e12), id, f), 'dominada')
+  assert.equal(stepStage(c(Date.UTC(2030, 0)), id, f), 'concluida')
 })
 test('treino e prova não compartilham posições; inéditas vêm primeiro', () => {
   for (const t of THEMES) {
@@ -138,6 +168,9 @@ test('finais do aluno levam ao tema pelo material', () => {
   assert.deepEqual(id('3k4/8/2KP4/8/8/5B1b/8/8 b - - 0 1'), ['bispos-iguais'])
   assert.ok(id('8/8/4k3/8/8/4K3/4P3/8 w - - 0 1').includes('oposicao'))
   assert.deepEqual(id('r3k3/8/8/8/8/8/8/QN2K3 w - - 0 1'), [])
+  assert.equal(id('R7/6k1/P7/8/8/2K5/8/5r2 b - - 0 1')[0], 'vancura')
+  assert.deepEqual(id('8/8/8/4k3/8/8/8/1N2K1N1 w - - 0 1'), ['material-minimo'])
+  assert.deepEqual(id('5k2/8/8/8/3n4/8/4Q3/6K1 w - - 0 1'), ['dama-peca'])
 })
 test('estado do curso resiste a dados estranhos', () => {
   const s = sanitizeState({ finals: { lucena: { ok: 'x', total: 3, seen: [1, 'a', 4], best: 99, srs: { due: 5 } }, ruim: 7 } })

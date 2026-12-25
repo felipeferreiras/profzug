@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { Chess } from 'chess.js'
 import { hash } from '../src/lib/ciclos'
+import { THEMES } from '../src/data/finais-temas'
 import { reserved } from '../src/lib/finais'
 
 const read = (f: string) => JSON.parse(readFileSync(new URL(`../src/data/${f}`, import.meta.url), 'utf8'))
@@ -94,6 +95,14 @@ export function validate(): Row[] {
   for (const [file, same] of [['finais-pares.json', false], ['finais-iguais.json', true]] as const) for (const [t, l] of Object.entries(read(file) as Record<string, P[]>)) for (const [i, p] of l.entries()) for (const s of ['a', 'b'] as const) add(`${same ? 'igual' : 'par'}:${t}:${i}${s}`, p[s].f, 'Fortaleza', 'própria', ['tabela de finais'], p[s].l, (r) => {
     if ((p.a.r === p.b.r) !== same) r.erros.push('resultado do par não corresponde ao tipo')
     if (exam.has(key(p[s].f))) r.erros.push(`aparece na prova: ${exam.get(key(p[s].f))}`)
+  })
+  // demonstrações lance a lance e caminhos de um tema a outro
+  for (const t of THEMES) if (t.demo) add(`demo:${t.id}`, t.ex.fen, 'Fortaleza', 'própria', ['tabela de finais'], t.demo.map((x) => x[0]))
+  for (const x of read('finais-ligacoes.json') as { de: string; para: string; f: string; l: string[]; fim: string }[]) add(`ligacao:${x.de}:${x.para}`, x.f, 'Fortaleza', 'própria', ['tabela de finais'], x.l, (r) => {
+    const c = load(x.f)!
+    for (const u of x.l) play(c, u)
+    if (c.fen().split(' ').slice(0, 2).join(' ') !== x.fim.split(' ').slice(0, 2).join(' ')) r.erros.push('a linha não chega à posição anunciada')
+    if (exam.has(key(x.f)) || exam.has(key(x.fim))) r.erros.push('usa posição de prova')
   })
   return rows
 }

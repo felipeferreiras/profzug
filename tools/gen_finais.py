@@ -2,7 +2,7 @@
 """Gera src/data/finais.json: exercicios de finais com ate 6 pecas, com resultado exato (tabelas Syzygy do Lichess).
 
 Cada posicao e sorteada dentro das regras do tema e classificada pela tabela; nenhuma vem de livro.
-Uso: gen_finais.py PASTA_DAS_TABELAS [tema ... | exemplos | pares [tema ...] | iguais [tema ...]]   (requer: pip install chess)
+Uso: gen_finais.py PASTA_DAS_TABELAS [tema ... | exemplos | ligacoes | pares [tema ...] | iguais [tema ...]]   (requer: pip install chess)
 Temas com 6 pecas: baixe os .rtbw de SEIS para outra pasta e passe em TB6=PASTA. A linha principal deles vem da
 tabela publica do Lichess, uma consulta por vez: rode com JOBS=1.
 """
@@ -105,8 +105,8 @@ wk = lambda b: b.king(W)
 bk = lambda b: b.king(BL)
 prom = lambda s, c=W: chess.square(f(s), 7 if c else 0)
 light = lambda s: (f(s) + r(s)) % 2
-def T(mat, ok, movers='wb', mate=0, mix=(1, 1, 0), hard=.6, n=30, extra=None):
-    return dict(mat=mat, ok=ok, movers=movers, mate=mate, mix=mix, hard=hard, n=n, extra=extra)
+def T(mat, ok, movers='wb', mate=0, mix=(1, 1, 0), hard=.6, n=30, extra=None, all_free=False):
+    return dict(all_free=all_free, mat=mat, ok=ok, movers=movers, mate=mate, mix=mix, hard=hard, n=n, extra=extra)
 def pawn(b, c=W): return one(b, P, c)
 def quadrado(b):
     p = pawn(b); return dist(wk(b), p) >= 4 and dist(wk(b), prom(p)) >= 4 and 2 <= r(p) <= 5 and dist(bk(b), prom(p)) >= 2
@@ -184,6 +184,28 @@ def opostos2(b):
 def torrecada(b):
     p, q = pawn(b), pawn(b, BL)
     return 3 <= r(p) <= 5 and 1 < r(q) <= 5 and abs(f(p) - f(q)) >= 1 and dist(wk(b), p) <= 2 and dist(bk(b), p) <= 4
+def minimo(b):
+    return dist(wk(b), bk(b)) >= 2 and not b.is_check()
+def damapeca(b):
+    """A dama esta atacada, ou os reis estao perto: e onde a vitoria escapa."""
+    return b.turn == BL and not b.is_attacked_by(BL, one(b, Q, W)) and dist(one(b, Q, W), wk(b)) <= 3 or b.turn == W and b.is_attacked_by(BL, one(b, Q, W)) or b.is_check() or r(bk(b)) in (0, 7) and dist(wk(b), bk(b)) <= 3
+def distoposicao(b):
+    p = pawn(b); return 0 < f(p) < 7 and r(p) in (1, 2, 3) and dist(bk(b), p) >= 4 and dist(wk(b), bk(b)) >= 4 and dist(wk(b), p) <= 3 and r(bk(b)) > r(p)
+def contorno(b):
+    p, q = pawn(b), pawn(b, BL); return f(p) == f(q) and r(q) == r(p) + 1 and 1 <= r(p) <= 4 and abs(f(wk(b)) - f(bk(b))) <= 1 and 2 <= r(bk(b)) - r(wk(b)) <= 4 and max(dist(wk(b), p), dist(bk(b), q)) >= 3
+def da_volta(b, good):
+    """So vence o rei que sai da coluna: ir reto encontra a oposicao."""
+    return all(b.piece_type_at(m.from_square) == K and f(m.to_square) != f(m.from_square) for m in good)
+def so_rei(b, good):
+    return all(b.piece_type_at(m.from_square) == K for m in good)
+def lucenatorre(b):
+    p = pawn(b); return f(p) in (0, 7) and r(p) == 6 and wk(b) == prom(p) and 2 <= abs(f(bk(b)) - f(p)) <= 6 and r(bk(b)) >= 4 and f(one(b, R, BL)) == (1 if f(p) == 0 else 6)
+def vancura(b):
+    p, t = pawn(b), one(b, R, W); return f(p) in (0, 7) and r(p) == 5 and f(t) == f(p) and r(t) == 7 and abs(f(bk(b)) - f(p)) >= 5 and r(bk(b)) >= 5 and dist(wk(b), p) >= 2
+def cortefileira(b):
+    p, t = pawn(b), one(b, R, W); return 0 < f(p) < 7 and r(p) in (2, 3, 4) and dist(wk(b), p) <= 1 and r(bk(b)) < r(t) <= r(p) and r(t) - r(bk(b)) <= 2 and abs(f(bk(b)) - f(p)) <= 4
+def philidorruim(b):
+    p = pawn(b); return 0 < f(p) < 7 and r(p) in (4, 5) and 2 <= dist(bk(b), prom(p)) <= 3 and r(bk(b)) >= 5 and dist(wk(b), p) <= 1 and r(wk(b)) >= r(p)
 def damatorre(b):
     p, t = pawn(b, BL), one(b, R, BL)
     return 2 <= r(p) <= 6 and dist(bk(b), p) <= 1 and dist(t, p) <= 2 and dist(wk(b), bk(b)) >= 2
@@ -208,6 +230,11 @@ THEMES = {
     'triangulacao': T(['PPvp'], triangulo, 'w', mix=(1, .8, 0), hard=.35, extra=perde_tempo), 'golpe-peao': T(['PPvpp'], golpe, 'w', mix=(1, .8, .3), hard=.4, extra=sacrifica),
     'torre-dois-peoes': T(['RPPvr'], torre2, mix=(1, .8, 0), hard=.4), 'bispos-dois-peoes': T(['BPPvb'], opostos2, mix=(1, 1, 0), hard=.4),
     'torres-peao-cada': T(['RPvrp'], torrecada, 'w', mix=(1, 1, .3), hard=.35), 'dama-torre': T(['Qvrp'], damatorre, 'w', mix=(1, 1, 0), hard=.4),
+    'dama-torre-escada': T(['QR', 'QQ'], true, 'w', mate=3),
+    'material-minimo': T(['NN', 'N', 'B', 'BB', 'BN', 'R', 'Rvb', 'Rvn', 'Qvr'], minimo, 'w', mix=(1, 1, 0), hard=.97, all_free=True), 'dama-peca': T(['Qvb', 'Qvn'], damapeca, mix=(1, .35, .35), hard=.5),
+    'oposicao-distante': T(['P'], distoposicao, mix=(1, 1, .3), hard=.4, extra=so_rei), 'contorno': T(['Pvp'], contorno, 'w', mix=(1, .8, .2), hard=.5, extra=da_volta),
+    'lucena-torre': T(['RPvr'], lucenatorre, 'w', mix=(1, 1, 0), hard=.97, all_free=True), 'vancura': T(['RPvr'], vancura, 'b', mix=(0, 1, .6), hard=.6),
+    'corte-fileira': T(['RPvr'], cortefileira, mix=(1, .7, .4), hard=.5), 'philidor-imperfeita': T(['RPvr'], philidorruim, 'b', mix=(0, 1, .7), hard=.4),
     'cavalos': T(['NPvn'], cavalos, mix=(1, 1, .3), hard=.4), 'dama-passado': T(['QPvq'], damas, mix=(1, 1, .3), hard=.3),
 }
 SEIS = ['KPPvKPP', 'KRPPvKR', 'KBPPvKB', 'KRPvKRP']
@@ -232,10 +259,26 @@ def place_tri(rnd):
     a = chess.square(rnd.randrange(8), rnd.randint(1, 4)); q = a + 8
     o = chess.square(min(7, max(0, f(a) + rnd.choice((-2, -1, 1, 2)))), rnd.randint(r(a), 5))
     return put([(P, W, a), (P, BL, q), (P, W, o), (K, W, near(rnd, a, 3)), (K, BL, near(rnd, o, 2))])
+def place_contorno(rnd):
+    a = chess.square(rnd.randrange(8), rnd.randint(1, 4)); k = near(rnd, a, 4)
+    return put([(P, W, a), (P, BL, a + 8), (K, W, k), (K, BL, chess.square(min(7, max(0, f(k) + rnd.randint(-1, 1))), min(7, r(k) + rnd.randint(2, 4))))])
+def rpr(rnd, files, rank, wrook=None, king=None):
+    p = chess.square(rnd.choice(files), rank)
+    return put([(P, W, p), (R, W, chess.square(f(p), wrook) if wrook else rnd.randrange(64)), (K, W, prom(p) if king else near(rnd, p, 3) if wrook else near(rnd, p, 1)), (K, BL, rnd.randrange(64)), (R, BL, chess.square(1 if f(p) == 0 else 6, rnd.randrange(8)) if king else rnd.randrange(64))])
 def place_golpe(rnd):
     x = rnd.randrange(7)
     return put([(P, W, chess.square(x, rnd.randint(2, 5))), (P, W, chess.square(x + 1, rnd.randint(2, 5))), (P, BL, chess.square(x + rnd.randint(0, 1), rnd.randint(3, 6))), (P, BL, chess.square(min(7, max(0, x + rnd.randint(-1, 2))), rnd.randint(3, 6))), (K, W, rnd.randrange(64)), (K, BL, rnd.randrange(64))])
-PLACE = {'triangulacao': place_tri, 'golpe-peao': place_golpe}
+PLACE = {'triangulacao': place_tri, 'golpe-peao': place_golpe, 'contorno': place_contorno, 'lucena-torre': lambda x: rpr(x, (0, 7), 6, king=True), 'vancura': lambda x: rpr(x, (0, 7), 5, wrook=7), 'corte-fileira': lambda x: rpr(x, range(1, 7), x.choice((2, 3, 4))), 'philidor-imperfeita': lambda x: rpr(x, range(1, 7), x.choice((4, 5)))}
+def mirror(b):
+    return min(b.board_fen(), b.transform(chess.flip_horizontal).board_fen()) + str(b.turn)
+def taken(tid):
+    """Posicoes ja usadas em outros temas: um exercicio nao pode reaparecer com outro nome, nem na prova alheia."""
+    out = set()
+    for file in ('finais.json', 'finais-pares.json', 'finais-iguais.json'):
+        for k, l in json.load(open(os.path.join(ROOT, file))).items():
+            if k != tid:
+                for d in l: out |= {mirror(chess.Board(x)) for x in ([d['f']] if 'f' in d else [d['a']['f'], d['b']['f']])}
+    return out
 def lost_in(b, n):
     """Quem joga leva mate em ate n lances, faca o que fizer."""
     if b.is_checkmate(): return True
@@ -264,7 +307,7 @@ def drills(tid):
         want = {k: t['n'] // t['mate'] for k in range(1, t['mate'] + 1)}
     else:
         for v, m in zip((1, 0, -1), t['mix']): want[v] = round(t['n'] * m / tot)
-    out, seen, tries = [], set(), 0
+    out, seen, tries = [], taken(tid), 0
     free = 0
     while any(want.values()) and tries < 4_000_000:
         tries += 1
@@ -291,7 +334,7 @@ def drills(tid):
             good = [m for m, x in l if x == v]
             # empate em que nenhum lance perde: so vale a pergunta "ganha ou empata?"
             only = v == 0 and len(good) == len(l)
-            if only and (len(t['movers']) == 1 and t['movers'] == 'b' or free >= t['n'] * t['mix'][1] / tot / 2): continue
+            if only and (len(t['movers']) == 1 and t['movers'] == 'b' or not t['all_free'] and free >= t['n'] * t['mix'][1] / tot / 2): continue
             if v != -1 and not only and (len(l) < 2 or len(good) / len(l) > t['hard']): continue
             if v == 1 and t['extra'] and not t['extra'](b, good): continue
             # peca pendurada resolve sozinha: nao ensina o tema
@@ -387,6 +430,51 @@ def same(tid, n=4):
     return tid, out
 def pairs_or_mate(tid):
     return pairs_mate(tid) if THEMES[tid]['mate'] or tid == 'afogamento' else pairs(tid)
+LIGA = [('rei-cortado', 'lucena'), ('corte-fileira', 'lucena'), ('philidor-imperfeita', 'philidor'), ('oposicao-distante', 'oposicao'), ('contorno', 'casas-chave'), ('bloqueados', 'casas-chave'), ('triangulacao', 'casas-chave'), ('corrida', 'dama-peao'), ('casas-chave', 'oposicao'), ('dois-peoes', 'oposicao')]
+def material(b):
+    s = lambda c: ''.join(k * len(b.pieces(t, c)) for k, t in (('Q', Q), ('R', R), ('B', B), ('N', N), ('P', P)))
+    return s(W) + ('v' + s(BL).lower() if s(BL) else '')
+def flips(b):
+    """A posicao e a mesma com as cores trocadas: o tema vale para os dois lados."""
+    return (b, b.mirror())
+def links():
+    """Caminhos conferidos de um tema a outro: melhor jogo dos dois lados ate cair na posicao conhecida."""
+    table()
+    data = json.load(open(os.path.join(ROOT, 'finais.json'))); out = []
+    prova = {mirror(chess.Board(d['f'])) for l in data.values() for i, d in enumerate(l) if i % 3 == 2}
+    for a, z in LIGA:
+        t = THEMES[z]; found = []
+        for i, d in enumerate(data[a]):
+            if i % 3 == 2 or (d['r'] == 'd'): continue
+            b = chess.Board(d['f'])
+            if chess.popcount(b.occupied) > 5: continue
+            s0 = side(b); mv = []
+            for _ in range(18):
+                if b.is_game_over(): break
+                m = best(b)[0]; mv.append(m.uci()); b.push(m)
+                if any(material(x) in t['mat'] and t['ok'](x) for x in flips(b)) and not b.is_check():
+                    if mirror(b) not in prova and side(b) == s0 and len(mv) >= 3: found.append((len(mv), d['f'], mv, b.board_fen() + (' w' if b.turn else ' b') + ' - - 0 1', s0))
+                    break
+        # a tabela procura o caminho curto, que nem sempre passa pela posicao conhecida: tenta outros que mantem o resultado
+        rnd = random.Random(a + z); end = time.time() + 14
+        while len(found) < 3 and time.time() < end:
+            d = rnd.choice([d for i, d in enumerate(data[a]) if i % 3 != 2 and d['r'] != 'd'])
+            b = chess.Board(d['f']); mv = []
+            if chess.popcount(b.occupied) > 5: break
+            s0 = side(b)
+            for _ in range(13):
+                l = rate(b)
+                if not l: break
+                top = max(v for _, v in l); c = [m for m, v in l if v == top]
+                go = [m for m in c if b.piece_type_at(m.from_square) == P and m.promotion in (None, Q)]
+                m = rnd.choice(go if go and rnd.random() < .6 else c); mv.append(m.uci()); b.push(m)
+                if any(material(x) in t['mat'] and t['ok'](x) for x in flips(b)) and not b.is_check():
+                    if mirror(b) not in prova and len(mv) >= 3: found.append((len(mv), d['f'], mv, b.board_fen() + (' w' if b.turn else ' b') + ' - - 0 1', s0))
+                    break
+        found.sort(key=lambda x: abs(x[0] - 5))
+        print(a, z, len(found), found[:1])
+        if found: out.append({'de': a, 'para': z, 'f': found[0][1], 'l': found[0][2], 'fim': found[0][3], 'r': found[0][4]})
+    json.dump(out, open(os.path.join(ROOT, 'finais-ligacoes.json'), 'w'), separators=(',', ':'))
 def examples():
     """Resultado de cada posicao escrita a mao em finais-temas.ts, para o teste comparar com o texto."""
     import re
@@ -401,6 +489,8 @@ def examples():
 if __name__ == '__main__':
     if sys.argv[2:] == ['exemplos']:
         examples(); sys.exit()
+    if sys.argv[2:] == ['ligacoes']:
+        links(); sys.exit()
     if sys.argv[2:3] in (['pares'], ['iguais']):
         eq = sys.argv[2] == 'iguais'
         path = os.path.join(ROOT, 'finais-iguais.json' if eq else 'finais-pares.json')

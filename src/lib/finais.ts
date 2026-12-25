@@ -1,4 +1,5 @@
 /** Curso de finais: exercícios conferidos por tabela, correção, prova e revisão espaçada. */
+import links from '../data/finais-ligacoes.json'
 import table from '../data/finais-tabela.json'
 import { STEPS, THEMES, type Step, type Theme } from '../data/finais-temas'
 import { piecesFromFen, safeChess, turnOf } from './chessutil'
@@ -123,7 +124,8 @@ export function stepStage(c: FinalsCourse, id: string, f: Finals = {}): StepStag
   const st = c.steps[id]
   if (!st?.passed) return 'aberta'
   if (st.best < STEP_MASTER) return 'concluida'
-  const all = id === 'mates' ? !execLeft(c).length : required(STEPS.find((s) => s.id === id)!).every((t) => masters(f[t.id]))
+  // tema que entrou no curso depois da prova não tira o que a pessoa já conquistou
+  const all = id === 'mates' ? !execLeft(c).length : required(STEPS.find((s) => s.id === id)!).filter((t) => !t.since || t.since <= st.passed!).every((t) => masters(f[t.id]))
   return all ? 'dominada' : 'concluida'
 }
 /** Registra uma execução de mate. Errar uma não apaga as outras já feitas. */
@@ -274,8 +276,13 @@ export function themesFor(fen: string): Theme[] {
   const pair = [pa, pb].sort().join('v')
   const n = [pawns(a), pawns(b)].sort().join('')
   const ids: string[] = []
-  if (!pa && !pb) ids.push(...(n === '01' ? ['oposicao', 'casas-chave', 'peao-torre'] : n === '02' ? ['dois-peoes'] : n === '11' ? ['bloqueados', 'corrida'] : n === '12' ? ['passado-distante', 'triangulacao'] : ['golpe-peao', 'passado-distante', 'corrida']))
-  else if (pair === 'RvR') ids.push(...(n === '02' ? ['torre-dois-peoes'] : n === '01' ? [] : ['torres-peao-cada']), 'philidor', 'lucena', 'rei-cortado', 'torre-frente')
+  if (!pa && !pb) ids.push(...(n === '01' ? ['oposicao', 'casas-chave', 'peao-torre', 'oposicao-distante'] : n === '02' ? ['dois-peoes'] : n === '11' ? ['bloqueados', 'corrida', 'contorno'] : n === '12' ? ['passado-distante', 'triangulacao'] : ['golpe-peao', 'passado-distante', 'corrida']))
+  else if (pair === 'RvR') {
+    const edge = n === '01' && piecesFromFen(fen).some((x) => x.p[1] === 'P' && 'ah'.includes(x.sq[0]))
+    ids.push(...(edge ? ['vancura', 'lucena-torre'] : []), ...(n === '02' ? ['torre-dois-peoes'] : n === '01' ? [] : ['torres-peao-cada']), 'philidor', 'lucena', 'rei-cortado', 'corte-fileira', 'philidor-imperfeita', 'torre-frente')
+  } else if (n === '00' && ['vB', 'vN', 'vNN', 'vBB', 'vBN'].includes(pair)) ids.push('material-minimo')
+  else if (n === '00' && (pair === 'vQR' || pair === 'vQQ')) ids.push('dama-torre-escada')
+  else if (pair === 'BvQ' || pair === 'NvQ') ids.push('dama-peca')
   else if (pair === 'BvB') {
     const c = piecesFromFen(fen).filter((x) => x.p[1] === 'B').map((x) => (x.sq.charCodeAt(0) + +x.sq[1]) % 2)
     ids.push(c[0] === c[1] ? 'bispos-iguais' : n === '02' ? 'bispos-dois-peoes' : 'bispos-opostos')
@@ -288,6 +295,10 @@ export function themesFor(fen: string): Theme[] {
   else if (pair === 'BvR' || pair === 'NvR') ids.push('torre-peca')
   return ids.map((i) => themeOf(i)!)
 }
+
+/** Caminho conferido na tabela de uma posição de um tema até uma posição conhecida de outro. */
+export interface Link { de: string; para: string; f: string; l: string[]; fim: string; r: 'b' | 'e' | 'p' }
+export const linksOf = (id: string) => (links as Link[]).filter((x) => x.de === id)
 
 export interface Real { n: number; slips: number; themes: string[]; date: number }
 /** Nas partidas do aluno: escorregões por final antes e depois de passar na prova do tema. */

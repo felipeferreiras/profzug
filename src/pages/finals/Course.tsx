@@ -1,6 +1,5 @@
 /** Curso de finais: etapas, página do tema, treino, jogo, prova, revisão e rodada misturada. */
 import { useEffect, useState } from 'react'
-import Board from '../../components/Board'
 import Coach from '../../components/Coach'
 import NextSteps from '../../components/NextSteps'
 import TablePlay from '../../components/TablePlay'
@@ -9,8 +8,9 @@ import Round from './Round'
 import Pairs from './Pairs'
 import { Gate } from '../../components/LimitNote'
 import Decide from './Decide'
+import Demo from './Demo'
 import { FLOWS, FUN, IDEAS, STEPS, type Step } from '../../data/finais-temas'
-import { EXAM_N, EXAM_NEED, REVIEW_N, REVIEW_NEED, STAGE, STEP_N, TRAIN_N, blank, clearMiss, closeExam, dueFinals, levelGuess, levelIndex, loadDrills, addRun, masters, ratingRef, ratingRefs, runsOf, stepStage, EXAM_MASTER, RUNS, RUNS_NEED, nextFinal, pick, pickMixed, playList, record, required, shapesOf, stageOf, stepFor, stepOf, themeOf, type Drills, type Item, type Next } from '../../lib/finais'
+import { EXAM_N, EXAM_NEED, REVIEW_N, REVIEW_NEED, STAGE, STEP_N, TRAIN_N, blank, clearMiss, closeExam, dueFinals, levelGuess, levelIndex, loadDrills, addRun, masters, ratingRef, ratingRefs, runsOf, stepStage, EXAM_MASTER, RUNS, RUNS_NEED, nextFinal, pick, pickMixed, playList, record, required, shapesOf, stageOf, stepFor, stepOf, themeOf, linksOf, type Drills, type Item, type Link, type Next } from '../../lib/finais'
 import { turnOf } from '../../lib/chessutil'
 import { left, spend } from '../../lib/usage'
 import { gainXp, getState, isDemo, setState, useStore } from '../../lib/store'
@@ -120,7 +120,7 @@ export function Course() {
                   <a key={t.id} className={'card click' + (f[t.id]?.passed ? ' hl' : '')} href={href(t.id)}>
                     <div className="row" style={{ justifyContent: 'space-between' }}>
                       <span className="meta">{t.kind}</span>
-                      {miss ? <span className="tag">Rever</span> : g !== 'novo' ? <span className={'tag' + (f[t.id]?.passed ? ' ok' : '')}>{f[t.id]?.passed && <Icon n="check" size={14} />}{STAGE[g]}</span> : t.optional && <span className="tag">opcional</span>}
+                      {miss ? <span className="tag">Rever</span> : g !== 'novo' ? <span className={'tag' + (f[t.id]?.passed ? ' ok' : '')}>{f[t.id]?.passed && <Icon n="check" size={14} />}{STAGE[g]}</span> : t.optional ? <span className="tag">opcional</span> : done?.passed && t.since && t.since > done.passed ? <span className="tag">novo no curso</span> : null}
                     </div>
                     <h3 style={{ margin: '10px 0 4px' }}>{t.name}</h3>
                     <p className="small muted" style={{ margin: 0 }}>{t.can}</p>
@@ -186,6 +186,22 @@ export function ThemePage({ id, mode }: { id: string; mode?: string }) {
   )
 }
 
+/** Temas em que se aprende a defender: o tabuleiro fica do lado de quem joga. */
+const DEFENDS = ['philidor', 'bispos-opostos', 'bispos-iguais', 'torre-peca', 'bispo-errado', 'bispos-dois-peoes', 'vancura', 'philidor-imperfeita']
+const OUT = { b: 'as brancas ganham', e: 'é empate', p: 'as pretas ganham' }
+/** Do tema para a posição conhecida: a linha é da tabela e pode ser percorrida nos dois sentidos. */
+function Path({ x }: { x: Link }) {
+  const to = themeOf(x.para)!
+  return (
+    <details className="card flat">
+      <summary>Como isso vira “{to.name}”</summary>
+      <div className="mt" style={{ maxWidth: 420 }}>
+        <Demo fen={x.f} orientation={DEFENDS.includes(x.de) ? turnOf(x.f) : 'w'} moves={x.l.map((u, i) => [u, i === x.l.length - 1 ? `Chegou à posição conhecida, com o mesmo resultado: ${OUT[x.r]}.` : ''] as const)} intro={`${turnOf(x.f) === 'w' ? 'Brancas' : 'Pretas'} jogam e ${OUT[x.r]}. Tente prever a posição final antes de avançar.`} />
+        <p className="small" style={{ marginBottom: 0 }}><a href={href(x.para)}>Abrir {to.name}</a></p>
+      </div>
+    </details>
+  )
+}
 const Mark = ({ on }: { on: boolean }) => <><Icon n={on ? 'check' : 'alvo'} size={14} /><span className="sr-only">{on ? 'Feito. ' : 'Falta. '}</span></>
 function Idea({ id }: { id: string }) {
   const t = themeOf(id)!
@@ -204,8 +220,7 @@ function Idea({ id }: { id: string }) {
   return (
     <div className="study">
       <div className="board-col">
-        <Board fen={t.ex.fen} orientation={id === 'philidor' || id === 'bispos-opostos' || id === 'bispos-iguais' || id === 'torre-peca' || id === 'bispo-errado' || id === 'bispos-dois-peoes' ? turnOf(t.ex.fen) : 'w'} movable="none" autoShapes={shapesOf(t.ex.marks)} />
-        <p className="small">{turnOf(t.ex.fen) === 'w' ? 'Brancas' : 'Pretas'} jogam. {t.ex.text}</p>
+        <Demo key={id} fen={t.ex.fen} orientation={DEFENDS.includes(id) ? turnOf(t.ex.fen) : 'w'} shapes={shapesOf(t.ex.marks)} moves={t.demo ?? []} intro={`${turnOf(t.ex.fen) === 'w' ? 'Brancas' : 'Pretas'} jogam. ${t.ex.text}`} legend />
       </div>
       <div className="panel">
         <div className="card flat">
@@ -230,6 +245,7 @@ function Idea({ id }: { id: string }) {
           {f.reopen && <p className="small" style={{ marginBottom: 0 }}>Na última revisão este tema falhou. Só ele voltou a ser estudado; o resto continua valendo.</p>}
           <p className="tiny muted" style={{ marginBottom: 0 }}>Estes números são uma escolha nossa e podem ser ajustados com o uso.</p>
         </div>
+        {linksOf(id).map((x) => <Path key={x.para} x={x} />)}
         {id === 'philidor' && <p className="small" style={{ margin: 0 }}>Não confunda com a Defesa Philidor, que é uma abertura (1.e4 e5 2.Cf3 d6). Aqui é a posição de defesa no final de torres.</p>}
         {t.optional && <p className="small" style={{ margin: 0 }}>Este mate é raro e leva horas para dominar. Deixe para quando tiver curiosidade.</p>}
         <p className="tiny muted" style={{ margin: 0 }}>Etapa “{stepOf(id).name}”. O resultado dos exercícios vem de tabelas de finais, não de opinião. <a href="#/treinador/finais">Ver os finais das suas partidas</a></p>
