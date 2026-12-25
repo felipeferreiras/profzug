@@ -1,5 +1,5 @@
 import { Icon, PieceBadge, type IconName } from '../components/Icon'
-import { useStore, levelOf, dueItems, liveStreak, today, useDemo } from '../lib/store'
+import { setState, useStore, levelOf, dueItems, liveStreak, today, useDemo } from '../lib/store'
 import { addDays, restDays } from '../lib/ciclos'
 import { weekFocus } from '../lib/plan'
 import { lastChannel } from '../lib/channel'
@@ -8,6 +8,9 @@ import Board from '../components/Board'
 import puzzles from '../data/puzzles.json'
 import { STUDIES } from '../data/studies'
 import { useMemo } from 'react'
+import Academies from '../components/Academies'
+import { LEVELS, levelIndex } from '../lib/finais'
+import { TIMES } from '../lib/plan'
 import { PlanList } from './trainer/Today'
 import { useRecords } from '../lib/memory'
 import { recordsOf } from '../lib/scan'
@@ -45,6 +48,8 @@ export default function Home() {
   const streak = liveStreak(s)
   const demo = useDemo()
   const cic = s.ciclos.cur
+  // ainda sem nada feito: duas perguntas antes de tudo
+  const fresh = !demo && !report && !cic && s.xp === 0
   const rest = !!cic && restDays(cic).includes(today())
   const week = weekFocus(report?.plan ?? [], today(), cic)
   const all = useRecords()
@@ -75,7 +80,19 @@ export default function Home() {
         <a className="card flat kpi kpi-link" href={dueTac > 0 || dueRep === 0 ? '#/taticas/revisao' : '#/aberturas'}><b>{due}</b><span>{due === 0 ? 'revisões para hoje' : `para revisar hoje · ${dueTac} ${dueTac === 1 ? 'posição' : 'posições'}, ${dueRep} de repertório`}</span></a>
       </div>
 
-      {(recs.length > 0 || cic || report) && <div className="card"><PlanList recs={recs} /></div>}
+      {fresh && (
+        <section className="card col" aria-label="Comece por aqui">
+          <h2 style={{ margin: 0 }}>Comece por aqui</h2>
+          <p className="small muted" style={{ margin: 0 }}>Duas respostas bastam para montar o treino de hoje. Dá para mudar quando quiser.</p>
+          <div className="row">
+            <label className="small">Seu rating, mais ou menos <select className="input" value={s.finalsCourse.level ? LEVELS[levelIndex(s.finalsCourse.level)][0] : ''} onChange={(e) => setState((x) => { x.finalsCourse.level = +e.target.value || undefined })}><option value="">Não sei</option>{LEVELS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+            <label className="small">Tempo por dia <select className="input" value={s.plan.minutes} onChange={(e) => setState((x) => { x.plan = { ...x.plan, minutes: +e.target.value } })}>{TIMES.map((t) => <option key={t} value={t}>{t} min</option>)}</select></label>
+          </div>
+          <p className="small" style={{ margin: 0 }}>Joga no Chess.com ou no Lichess? <a href="#/perfil">Faça o Raio-X</a>: o plano passa a mirar nos seus erros. Sem isso, ele segue o seu nível.</p>
+        </section>
+      )}
+      <div className="card"><PlanList key={s.finalsCourse.level ?? 0} recs={recs} /></div>
+      <Academies />
 
       <div className="grid g2">
         <div className="card">
@@ -124,7 +141,7 @@ export default function Home() {
             ))}
           </ol>
         </div>
-      ) : (
+      ) : fresh ? null : (
         <div className="card">
           <div className="row">
             <div className="grow">

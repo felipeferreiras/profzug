@@ -97,7 +97,10 @@ test('meta do dia, atraso sem castigo e provas depois do fim', () => {
   const f = { ...c, tests: [{ ...t, kind: 'final' as const }] }
   assert.deepEqual([k(6, f), k(7, f)], [[null, false], ['lembrar', false]])
   const g = { ...f, tests: [...f.tests, { ...t, kind: 'lembrar' as const }] }
-  assert.deepEqual([k(20, g), k(30, g), k(42, { ...g, tests: [...g.tests, g.tests[1]] })], [[null, false], ['lembrar', false], [null, true]])
+  assert.deepEqual([k(20, g), k(30, g), k(42, { ...g, tests: [...g.tests, g.tests[1]] })], [[null, false], ['lembrar', false], ['novo', true]])
+  // um mês depois, posições novas são medidas à parte da memória
+  const h = { ...g, tests: [...g.tests, g.tests[1], { ...t, kind: 'novo' as const }] }
+  assert.deepEqual([k(31, h), k(42, h)], [[null, false], [null, true]])
   // manutenção: refaz e volta a encerrar
   const r = nextCycle(c, addDays(e, 42))
   assert.equal(phase(r, addDays(e, 42)).k, 'ativo')

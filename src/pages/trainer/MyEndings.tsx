@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Board from '../../components/Board'
 import Coach from '../../components/Coach'
 import { fenAt } from './Spots'
-import { themesFor, transfer } from '../../lib/finais'
+import { br } from '../../lib/coach'
+import { themesFor, transfer, type Slips } from '../../lib/finais'
 import { setState, useStore } from '../../lib/store'
 import { checkEnding, eligible, type Slip } from '../../lib/tablebase'
 import { piecesFromFen, sanPt } from '../../lib/chessutil'
@@ -90,11 +91,11 @@ function Real({ rows }: { rows: Row[] }) {
     setBusy('')
   }
   if (!list.length && !todo.length) return null
-  const cell = (x: { games: number; slips: number } | null) => (!x ? 'ainda não estudou' : !x.games ? 'nenhuma partida' : `${x.slips} em ${x.games} ${x.games === 1 ? 'final' : 'finais'}`)
+  const cell = (x: Slips | null) => (!x ? 'ainda não estudou' : !x.games ? 'nenhuma partida' : `${br(x.rate)} a cada 100 (${x.slips} em ${x.n} lances, ${x.games} ${x.games === 1 ? 'final' : 'finais'})`)
   return (
     <div className="card col" style={{ overflowX: 'auto' }}>
       <h3 style={{ margin: 0 }}>O estudo está chegando às partidas?</h3>
-      <p className="small muted" style={{ margin: 0 }}>Vezes em que um lance seu mudou o resultado do final, antes e depois de passar na prova do tema.</p>
+      <p className="small muted" style={{ margin: 0 }}>Vezes em que um lance seu mudou o resultado do final, antes e depois de passar na prova do tema, a cada 100 lances conferidos na tabela.</p>
       {list.length > 0 && <table className="tbl"><thead><tr><th>Tema</th><th>Antes</th><th>Depois</th></tr></thead><tbody>
         {list.slice(0, 10).map((x) => <tr key={x.theme.id}><td><a href={`#/finais/tema/${x.theme.id}`}>{x.theme.name}</a></td><td>{cell(x.before)}</td><td>{cell(x.after)}{x.after && x.after.games > 0 && x.after.games < 8 && <> <span className="tag">amostra pequena</span></>}</td></tr>)}
       </tbody></table>}

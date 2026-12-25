@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Board from '../../components/Board'
 import Coach, { type Tone } from '../../components/Coach'
 import { themeNames } from '../../lib/bank'
-import { WHY, type Item, type Score } from '../../lib/ciclos'
+import { WHY, gradeLine, type Item, type Score } from '../../lib/ciclos'
 import { formatLine, playUci, safeChess, sanPt, turnOf, uciLineToSan } from '../../lib/chessutil'
 import { engine } from '../../lib/engine'
 import { sfx, sfxForSan } from '../../lib/sound'
@@ -27,7 +27,7 @@ export function useActive() {
   return () => Math.min(CAP, Math.round((acc.current + (from.current === null ? 0 : performance.now() - from.current)) / 100) / 10)
 }
 
-export default function Solve({ it, fast, ask, onScore, onNext, last }: { it: Item; fast?: boolean; /** pergunta o motivo do erro */ ask?: (why: string) => void; onScore: (s: Score, move: string | null) => void; /** segundos totais, com a conferência */ onNext: (secs: number) => void; last?: boolean }) {
+export default function Solve({ it, fast, exam, ask, onScore, onNext, last }: { it: Item; fast?: boolean; /** prova: nada é dito antes de confirmar a resposta */ exam?: boolean; /** pergunta o motivo do erro */ ask?: (why: string) => void; onScore: (s: Score, move: string | null, /** respondeu a linha inteira na primeira confirmação */ whole?: boolean) => void; /** segundos totais, com a conferência */ onNext: (secs: number) => void; last?: boolean }) {
   const me = turnOf(it.fen)
   const need = it.trap || fast ? 1 : Math.ceil(it.line.length / 2)
   const [fen, setFen] = useState(it.fen)
@@ -35,9 +35,12 @@ export default function Solve({ it, fast, ask, onScore, onNext, last }: { it: It
   const [mark, setMark] = useState<[string, string] | null>(null)
   const [arrows, setArrows] = useState<Shape[]>([])
   const [end, setEnd] = useState<null | 'certo' | 'parte' | 'erro'>(null)
-  const [msg, setMsg] = useState<{ t: string; e: Tone }>({ t: `${me === 'w' ? 'Brancas' : 'Pretas'} jogam. ${fast ? 'Confie no que reconhece.' : 'Calcule antes de mexer.'}`, e: 'pensar' })
+  const [msg, setMsg] = useState<{ t: string; e: Tone }>({ t: `${me === 'w' ? 'Brancas' : 'Pretas'} jogam. ${exam ? (fast ? 'Faça o primeiro lance e confirme.' : 'Monte a linha inteira, com as respostas do adversário, e confirme.') : fast ? 'Confie no que reconhece.' : 'Calcule antes de mexer.'}`, e: 'pensar' })
   const [why, setWhy] = useState('')
   const [refute, setRefute] = useState<string | null>(null)
+  /** prova: lances ainda não confirmados */
+  const [buf, setBuf] = useState<string[]>([])
+  const sent = useRef(0)
   const pts = useRef(0)
   const wrong = useRef('')
   const busy = useRef(false)
@@ -57,7 +60,7 @@ export default function Solve({ it, fast, ask, onScore, onNext, last }: { it: It
     setMsg({ t, e: kind === 'certo' ? 'certo' : 'atencao' })
     sfx(kind === 'certo' ? 'ok' : 'fail')
     const first = pts.current > 0 ? 1 : 0
-    onScore([first, pts.current, need, secs()], move)
+    onScore([first, pts.current, need, secs()], move, exam && need > 1 ? sent.current === 1 && kind === 'certo' : undefined)
   }
   const show = (from: string, u: string) => { setFen(from); setMark(null); setArrows([{ orig: u.slice(0, 2), dest: u.slice(2, 4), brush: 'G' }]) }
   const trapText = () => {
@@ -73,6 +76,13 @@ export default function Solve({ it, fast, ask, onScore, onNext, last }: { it: It
     const ch = safeChess(fen)
     const m = playUci(ch, uci)
     if (!m) return
+    if (exam) {
+      sfxForSan(m.san)
+      setFen(ch.fen())
+      setMark([m.from, m.to])
+      setBuf([...buf, m.from + m.to + (m.promotion ?? '')])
+      return
+    }
     const mate = ch.isCheckmate()
     sfxForSan(m.san)
     setFen(ch.fen())
@@ -107,8 +117,50 @@ export default function Solve({ it, fast, ask, onScore, onNext, last }: { it: It
       busy.current = false
     }, 380)
   }
+  /** Posição depois da linha já aceita e dos lances dados. */
+  const after = (moves: string[]) => {
+    const ch = safeChess(it.fen)
+    let l: [string, string] | null = null
+    for (const u of [...it.line.slice(0, idx), ...moves]) { const m = playUci(ch, u); if (m) l = [m.from, m.to] }
+    return { ch, l }
+  }
+  const undo = () => {
+    const b = buf.slice(0, -1)
+    const { ch, l } = after(b)
+    setBuf(b); setFen(ch.fen()); setMark(l)
+  }
+  const confirm = () => {
+    if (!buf.length || end) return
+    sent.current++
+    const moves = [...it.line.slice(0, idx), ...buf]
+    const mates = (k: number) => { const ch = safeChess(it.fen); for (const u of moves.slice(0, k + 1)) playUci(ch, u); return ch.isCheckmate() }
+    const g = gradeLine(it, moves, !!fast, mates)
+    pts.current = g.good
+    if (g.st === 'segue') {
+      const ch = safeChess(it.fen)
+      let r = null
+      for (const u of it.line.slice(0, g.at)) r = playUci(ch, u)
+      setIdx(g.at); setBuf([]); setFen(ch.fen())
+      if (r) { setMark([r.from, r.to]); setMsg({ t: `Resposta guardada. O adversário joga ${sanPt(r.san)}. Continue a linha daqui e confirme de novo.`, e: 'neutro' }) }
+      return
+    }
+    setBuf([])
+    if (it.trap) {
+      const ok = g.st === 'certo'
+      return finish(moves[0], ok ? 'certo' : 'erro', moves[0] === it.trap.t ? `Você caiu na armadilha. ${trapText()}` : ok ? `Certo: não havia golpe a favor. ${trapText()}` : `Este lance piora a posição. ${trapText()}`)
+    }
+    if (g.st === 'certo') return finish(moves[0], 'certo', `${it.alt?.includes(moves[0]) ? 'Certo, por outro caminho. A linha do banco é' : 'Certo.'} ${line}.${about}`)
+    const ch = safeChess(it.fen)
+    for (const u of moves.slice(0, g.bad)) playUci(ch, u)
+    const back = ch.fen()
+    wrong.current = back + '|' + moves[g.bad!]
+    show(back, it.line[g.bad!])
+    const m = playUci(ch, moves[g.bad!])!
+    finish(g.bad ? null : moves[0], g.good ? 'parte' : 'erro', `${g.good ? `O começo está certo, mas ${sanPt(m.san)} não era a continuação` : `${sanPt(m.san)} não é o lance`}. A linha: ${line}.${about}`)
+  }
   const giveUp = () => {
-    show(fen, it.trap ? it.trap.ok[0] : it.line[idx])
+    show(exam ? after([]).ch.fen() : fen, it.trap ? it.trap.ok[0] : it.line[idx])
+    setBuf([])
     finish(null, pts.current ? 'parte' : 'erro', it.trap ? trapText() : `A linha: ${line}.${about}`)
   }
   const explain = async () => {
@@ -123,10 +175,20 @@ export default function Solve({ it, fast, ask, onScore, onNext, last }: { it: It
   }
   return (
     <div className="study">
-      <div className="board-col"><Board fen={fen} orientation={me} onMove={end ? undefined : onMove} movable={end ? 'none' : me} lastMove={mark} autoShapes={arrows} /></div>
+      <div className="board-col"><Board fen={fen} orientation={me} onMove={end ? undefined : onMove} movable={end || (exam && fast && buf.length > 0) ? 'none' : exam ? turnOf(fen) : me} lastMove={mark} autoShapes={arrows} /></div>
       <div className="panel">
         <Coach text={msg.t} tone={msg.e} />
-        {!end && <div className="row"><button className="btn ghost" onClick={giveUp}>Não achei</button></div>}
+        {!end && exam && (
+          <div className="col" style={{ gap: 8 }}>
+            <p className="small" style={{ margin: 0 }} aria-live="polite"><b>Sua resposta:</b> {buf.length ? formatLine(after([]).ch.fen(), uciLineToSan(after([]).ch.fen(), buf)) : 'nenhum lance ainda'}</p>
+            <div className="row">
+              <button className="btn pri" disabled={!buf.length} onClick={confirm}>Confirmar resposta</button>
+              <button className="btn" disabled={!buf.length} onClick={undo}>Desfazer</button>
+              <button className="btn ghost" onClick={giveUp}>Não achei</button>
+            </div>
+          </div>
+        )}
+        {!end && !exam && <div className="row"><button className="btn ghost" onClick={giveUp}>Não achei</button></div>}
         {end && end !== 'certo' && ask && (
           <div className="col" style={{ gap: 8 }}>
             <span className="small muted" id="why">O que faltou? (opcional)</span>

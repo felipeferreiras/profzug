@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Chess } from 'chess.js'
 import { FLOWS, FUN, STEPS, THEMES } from '../src/data/finais-temas'
-import { EXAM_N, STEP_N, blank, clearMiss, closeExam, closeStep, decided, dueFinals, everyDays, gradeMove, levelGuess, nextFinal, pick, required, stepItems, transfer, pickMixed, playList, record, reserved, shapesOf, stageOf, stepFor, stepStage, themeOf, themesFor, type Drill, type Link, type Drills, type FinalsCourse, type Next, type Pair } from '../src/lib/finais'
+import { EXAM_N, STEP_N, blank, clearMiss, closeExam, closeStep, decided, dueFinals, finalsShare, gradeMove, levelGuess, nextFinal, pick, required, stepItems, transfer, pickMixed, playList, record, reserved, shapesOf, split, stageOf, stepFor, stepStage, themeOf, themesFor, type Drill, type Link, type Drills, type FinalsCourse, type Next, type Pair } from '../src/lib/finais'
 import { buildPlan } from '../src/lib/plan'
 import { sanitizeState } from '../src/lib/sanitize'
 
@@ -156,10 +156,19 @@ test('plano do dia: revisão de final vencida entra; senão, o próximo tema', (
   const s = sanitizeState({ version: 1, xp: 0 })
   s.finals.lucena = { ok: 6, total: 8, seen: [], best: 6, passed: 1, srs: { ease: 2.5, interval: 1, due: 1, reps: 1, lapses: 0 } }
   assert.ok(buildPlan(s, [], 40).some((t) => t.href === '#/finais/tema/lucena/revisao'))
-  // iniciante recebe final novo a cada três dias, não todo dia
-  const days = Array.from({ length: 12 }, (_, i) => buildPlan(sanitizeState({}), [], 120, (30000 + i) * DAY).some((t) => t.href.startsWith('#/finais/')))
-  assert.equal(days.filter(Boolean).length, 4)
-  assert.deepEqual([900, 1300, 1500].map(everyDays), [3, 2, 1])
+  // iniciante recebe final novo em 3 de cada 10 dias, não todo dia
+  const days = Array.from({ length: 20 }, (_, i) => buildPlan(sanitizeState({}), [], 20, (30000 + i) * DAY).some((t) => t.href.startsWith('#/finais/')))
+  assert.equal(days.filter(Boolean).length, 6)
+  // a divisão de tempo entre os dois cursos vale ao longo dos dias, em qualquer plano de tempo
+  for (const [rating, share] of [[900, 0.15], [1100, 0.25], [1300, 0.25], [1500, 0.35], [1700, 0.4], [1900, 0.5], [2300, 0.5]]) {
+    assert.equal(finalsShare(rating), share)
+    for (const min of [15, 20, 40]) {
+      const l = Array.from({ length: 200 }, (_, i) => split(min, rating, 30000 + i))
+      const f = l.reduce((a, x) => a + x.finals, 0), t = l.reduce((a, x) => a + x.tactics, 0)
+      assert.ok(Math.abs(f / (f + t) - share) < 0.01, `${rating} ${min}: ${f / (f + t)}`)
+      assert.ok(l.every((x) => x.finals + x.tactics <= min && x.tactics >= 0), `${rating} ${min}`)
+    }
+  }
 })
 test('finais do aluno levam ao tema pelo material', () => {
   const id = (f: string) => themesFor(f).map((t) => t.id)
@@ -254,7 +263,7 @@ test('transferência: escorregões antes e depois da prova', () => {
   const real = { a: { n: 5, slips: 2, themes: ['lucena'], date: 10 }, b: { n: 5, slips: 0, themes: ['lucena', 'philidor'], date: 30 }, c: { n: 0, slips: 0, themes: ['lucena'], date: 40 } }
   const t = transfer(real, { lucena: { ...blank(), passed: 20 } })
   const l = t.find((x) => x.theme.id === 'lucena')!
-  assert.deepEqual([l.before, l.after], [{ games: 1, slips: 2 }, { games: 1, slips: 0 }])
+  assert.deepEqual([l.before, l.after], [{ games: 1, slips: 2, n: 5, rate: 40 }, { games: 1, slips: 0, n: 5, rate: 0 }])
   assert.equal(t.find((x) => x.theme.id === 'philidor')!.after, null)
 })
 test('nível informado vale mais; rating de puzzles do Lichess não conta', () => {

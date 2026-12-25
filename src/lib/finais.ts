@@ -222,6 +222,7 @@ export type Next =
   | { kind: 'sondar'; step: Step }
   | { kind: 'fechar'; step: Step }
   | { kind: 'pausa'; step: Step; up?: Step }
+export const LEVELS: [number, string][] = [[900, 'Até 1000'], [1100, '1000 a 1200'], [1300, '1200 a 1400'], [1500, '1400 a 1600'], [1700, '1600 a 1800'], [1900, '1800 a 2000'], [2100, '2000 a 2200'], [2300, 'Acima de 2200']]
 export const levelIndex = (rating: number) => STEPS.indexOf(stepFor(rating))
 export function nextFinal(f: Finals, c: FinalsCourse, rating: number, now = Date.now()): Next {
   const due = dueFinals(f, now)[0]
@@ -258,8 +259,15 @@ export function clearMiss(c: FinalsCourse, theme: string): FinalsCourse {
   const st = c.steps[id]
   return st?.miss.includes(theme) ? { ...c, steps: { ...c.steps, [id]: { ...st, miss: st.miss.filter((x) => x !== theme) } } } : c
 }
-/** De quantos em quantos dias o plano do dia traz um final novo: iniciante treina sobretudo tática. */
-export const everyDays = (rating: number) => (rating < 1000 ? 3 : rating < 1400 ? 2 : 1)
+/** Parte dos finais no tempo que táticas e finais dividem: iniciante treina sobretudo tática. Escolha do projeto. */
+export const finalsShare = (rating: number) => (rating < 1000 ? 0.15 : rating < 1400 ? 0.25 : rating < 1600 ? 0.35 : rating < 1800 ? 0.4 : 0.5)
+/** Minutos dos dois cursos num dia. O que não cabe em blocos de 5 minutos se acerta ao longo dos dias. */
+export function split(minutes: number, rating: number, day: number): { tactics: number; finals: number } {
+  const both = Math.max(5, Math.round(minutes / 10 + 0.01) * 5)
+  const r = (both / 5) * finalsShare(rating)
+  const blocks = Math.floor((day + 1) * r + 1e-6) - Math.floor(day * r + 1e-6)
+  return { tactics: both - blocks * 5, finals: blocks * 5 }
+}
 
 /** "Gg1g8 Ra7" → setas e círculos */
 export const shapesOf = (marks: string): Shape[] => marks.split(' ').filter(Boolean).map((m) => ({ brush: m[0] as Shape['brush'], orig: m.slice(1, 3), dest: m.slice(3, 5) || undefined }) as Shape)
@@ -301,11 +309,12 @@ export interface Link { de: string; para: string; f: string; l: string[]; fim: s
 export const linksOf = (id: string) => (links as Link[]).filter((x) => x.de === id)
 
 export interface Real { n: number; slips: number; themes: string[]; date: number }
+export interface Slips { games: number; slips: number; /** lances conferidos na tabela */ n: number; /** escorregões a cada 100 lances conferidos */ rate: number }
 /** Nas partidas do aluno: escorregões por final antes e depois de passar na prova do tema. */
-export function transfer(real: Record<string, Real>, f: Finals): { theme: Theme; before: { games: number; slips: number }; after: { games: number; slips: number } | null }[] {
+export function transfer(real: Record<string, Real>, f: Finals): { theme: Theme; before: Slips; after: Slips | null }[] {
   const by = new Map<string, Real[]>()
   for (const r of Object.values(real)) if (r.n) for (const t of r.themes) if (themeOf(t)) by.set(t, [...(by.get(t) ?? []), r])
-  const sum = (l: Real[]) => ({ games: l.length, slips: l.reduce((x, r) => x + r.slips, 0) })
+  const sum = (l: Real[]) => { const n = l.reduce((x, r) => x + r.n, 0), slips = l.reduce((x, r) => x + r.slips, 0); return { games: l.length, slips, n, rate: n ? Math.round((1000 * slips) / n) / 10 : 0 } }
   return [...by].map(([id, l]) => {
     const at = f[id]?.passed
     return { theme: themeOf(id)!, before: sum(at ? l.filter((r) => r.date < at) : l), after: at ? sum(l.filter((r) => r.date >= at)) : null }

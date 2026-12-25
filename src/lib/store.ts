@@ -8,7 +8,7 @@ import type { Meter } from './usage'
 import type { PlanId } from '../config/plans'
 import type { Tour } from './skills'
 import { useSyncExternalStore } from 'react'
-import { sanitizeState, readBackup, writeBackup, restore } from './sanitize'
+import { compareBackup, sanitizeState, readBackup, writeBackup, restore } from './sanitize'
 import { srsReview, type SrsItem } from './srs'
 import { loadRecords, replaceRecords, clearRecords } from './memory'
 
@@ -283,6 +283,13 @@ export function resetAll() {
 }
 export async function exportBackup(): Promise<string> {
   return writeBackup(state, await loadRecords())
+}
+/** Lê o arquivo e mostra o que mudaria. Não grava nada. */
+export async function previewBackup(json: string) {
+  const file = readBackup(json)
+  const here = (await loadRecords()).length
+  // arquivo antigo, sem partidas: as daqui ficam
+  return compareBackup(state, file.state, here, file.records ? file.records.length : here)
 }
 /** Lança erro com mensagem para o aluno se o arquivo não servir; nesse caso nada muda. */
 export function importBackup(json: string) {

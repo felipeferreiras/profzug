@@ -10,8 +10,9 @@ export interface Item { id: string; fen: string; line: string[]; rating: number;
 /** primeiro lance certo (0 ou 1), pontos, pontos possíveis, segundos pensando */
 export type Score = [first: number, pts: number, max: number, secs: number]
 export interface Cycle { start: string; end?: string; log: Record<string, Score>; /** segundos ativos por dia */ days: Record<string, number> }
-export type TestKind = 'entrada' | 'final' | 'lembrar'
-export interface Test { kind: TestKind; day: string; ok: number; n: number; level: number; secs: number; traps: [ok: number, n: number]; weak: string[] }
+/** novo: posições nunca vistas, um mês depois; lembrar: posições do próprio conjunto */
+export type TestKind = 'entrada' | 'final' | 'lembrar' | 'novo'
+export interface Test { kind: TestKind; day: string; ok: number; n: number; level: number; secs: number; traps: [ok: number, n: number]; weak: string[]; /** respostas de mais de um lance e quantas saíram inteiras na primeira confirmação */ whole?: [ok: number, n: number] }
 export interface Campaign { id: number; mode: 'fiel' | 'livre'; minutes: number; days: number; level: number; order: string[]; frozen: boolean; cycles: Cycle[]; why: Record<string, string>; tests: Test[]; ended?: string; /** versão de cada posição quando entrou no conjunto */ sig?: Record<string, string>; /** posições anuladas e o motivo: saem da conta de todos os ciclos, sem mudar a ordem */ out?: Record<string, 'saiu' | 'mudou'> }
 export interface Past { id: number; size: number; day: string; first: number[]; secs: number[] }
 export interface Ciclos { entry?: Test; cur?: Campaign; past: Past[] }
@@ -24,7 +25,10 @@ export const TEST_N = 24
 export const KEEP_N = 20
 export const MIN_SET = 30
 export const REDO_DAYS = 42
-export const WHY = ['Não vi a ideia', 'Não vi a defesa', 'Troquei a ordem', 'Parei cedo', 'Joguei com pressa'] as const
+/** Quem marca o motivo é o aluno: o site não adivinha o que ele pensou. */
+export const WHY = ['Não vi a ideia', 'Não vi a defesa', 'Troquei a ordem', 'Parei cedo', 'Avaliei errado o final da linha', 'Joguei com pressa', 'Lembrei do lance sem calcular'] as const
+/** Metas do projeto para as provas; não vêm do livro e podem mudar. */
+export const GOALS = { first: 85, full: 75, keep: 80, fresh: 75 } as const
 
 /* ---------- datas locais ---------- */
 export const dayOf = (t = Date.now()) => {
@@ -176,8 +180,8 @@ export function phase(c: Campaign, day = dayOf()): Phase {
     const at = diff(c.ended, day)
     const has = (k: TestKind) => c.tests.filter((t) => t.kind === k).length
     const keeps = has('lembrar')
-    const test: TestKind | null = !has('final') && at >= 1 ? 'final' : at >= 7 && keeps === 0 ? 'lembrar' : at >= 30 && keeps === 1 ? 'lembrar' : null
-    const next = !has('final') ? addDays(c.ended, 1) : keeps === 0 ? addDays(c.ended, 7) : keeps === 1 ? addDays(c.ended, 30) : addDays(c.ended, REDO_DAYS)
+    const test: TestKind | null = !has('final') && at >= 1 ? 'final' : at >= 7 && keeps === 0 ? 'lembrar' : at >= 30 && keeps === 1 ? 'lembrar' : at >= 30 && !has('novo') ? 'novo' : null
+    const next = !has('final') ? addDays(c.ended, 1) : keeps === 0 ? addDays(c.ended, 7) : keeps === 1 || !has('novo') ? addDays(c.ended, 30) : addDays(c.ended, REDO_DAYS)
     return { k: 'fim', test, next: test ? undefined : next, redo: at >= REDO_DAYS }
   }
   const until = restUntil(c)
@@ -222,13 +226,13 @@ export const quant = (l: number[], q: number) => {
 }
 /** Fase da partida não é ideia tática. */
 export const isVague = (t: string) => t === 'abertura' || t === 'meioJogo' || t.startsWith('final')
-export interface Stat { n: number; done: number; first: number; full: number; median: number; active: number; days: number; end?: string }
+export interface Stat { n: number; done: number; first: number; full: number; median: number; /** três em cada quatro respostas saem em até tantos segundos */ slow: number; active: number; days: number; end?: string }
 export function stats(c: Campaign): Stat[] {
   return c.cycles.map((y, i) => {
     // mesma base em todos os ciclos: a anulada sai de todos
     const l = Object.entries(y.log).filter(([id]) => !c.out?.[id]).map((x) => x[1])
     const sum = (k: number) => l.reduce((a, s) => a + s[k], 0)
-    return { n: i + 1, done: l.length, first: l.length ? (100 * sum(0)) / l.length : 0, full: l.length ? (100 * sum(1)) / sum(2) : 0, median: quant(l.map((s) => s[3]), 0.5), active: Object.entries(y.days).reduce((a, [d, v]) => a + (d[0] === '#' ? 0 : v), 0), days: daysUsed(y), end: y.end }
+    return { n: i + 1, done: l.length, first: l.length ? (100 * sum(0)) / l.length : 0, full: l.length ? (100 * sum(1)) / sum(2) : 0, median: quant(l.map((s) => s[3]), 0.5), slow: quant(l.map((s) => s[3]), 0.75), active: Object.entries(y.days).reduce((a, [d, v]) => a + (d[0] === '#' ? 0 : v), 0), days: daysUsed(y), end: y.end }
   })
 }
 /** Rápido demais: a precisão do primeiro lance caiu mais de 5 pontos em relação ao ciclo anterior. */
@@ -252,6 +256,70 @@ export function byTheme(c: Campaign, items: Map<string, Item>): { theme: string;
     }
   }
   return [...m].map(([theme, v]) => ({ theme, ...v })).filter((x) => x.miss && x.n >= 5).sort((a, b) => b.miss / b.n - a.miss / a.n)
+}
+
+export interface Forecast { left: number; secs: number; perDay: number; days: number; late: boolean }
+/** Previsão do ciclo em curso pelo ritmo real. Sem 10 respostas em 2 dias não há previsão. */
+export function forecast(c: Campaign, day = dayOf()): Forecast | null {
+  const p = phase(c, day)
+  const y = cur(c)
+  if (p.k !== 'ativo' || p.done < 10 || daysUsed(y) < 2) return null
+  const left = p.total - p.done
+  const active = Object.entries(y.days).reduce((a, [d, v]) => a + (d[0] === '#' ? 0 : v), 0)
+  const perDay = p.done / p.used
+  const days = Math.ceil(left / perDay)
+  return { left, secs: (active / p.done) * left, perDay, days, late: p.used + days > p.target }
+}
+
+export interface Part { id: 'reconhecer' | 'precisao' | 'defesa' | 'novidade' | 'retencao'; name: string; what: string; ok: number; n: number; goal?: number; /** de onde saiu, ou o que falta para haver número */ from: string }
+/** Cada componente em separado, sem nota única. Sem observação, n = 0 e a tela diz o que falta. */
+export function parts(c: Campaign, items: Map<string, Item>): Part[] {
+  const valid = (y: Cycle) => Object.entries(y.log).filter(([id]) => !c.out?.[id])
+  const full = c.cycles.map((y, i) => ({ y, i })).filter((x) => x.i < FAST_FROM - 1 && valid(x.y).length).pop()
+  const fast = c.cycles.map((y, i) => ({ y, i })).filter((x) => x.i >= FAST_FROM - 1 && valid(x.y).length).pop()
+  const cnt = (l: [string, Score][], f: (s: Score) => boolean) => ({ ok: l.filter((x) => f(x[1])).length, n: l.length })
+  const none = { ok: 0, n: 0 }
+  const last = (full && (!fast || full.i > fast.i) ? full : fast)?.y
+  const def = last ? valid(last).filter(([id]) => { const it = items.get(id); return !!it && (!!it.trap || it.themes.some((t) => DEF.includes(t))) }) : []
+  const test = (k: TestKind[]) => c.tests.filter((t) => k.includes(t.kind)).pop()
+  const fresh = test(['final', 'novo'])
+  const keep = test(['lembrar'])
+  return [
+    { id: 'reconhecer', name: 'Reconhecimento', what: 'Primeiro lance certo quando só ele é cobrado, do 6º ciclo em diante. Não se compara com a linha inteira.', ...(fast ? cnt(valid(fast.y), (s) => !!s[0]) : none), goal: GOALS.first, from: fast ? `ciclo ${fast.i + 1}` : 'aparece no 6º ciclo' },
+    { id: 'precisao', name: 'Precisão da linha', what: 'Linhas resolvidas até o fim, nos ciclos em que ela é cobrada.', ...(full ? cnt(valid(full.y), (s) => s[1] === s[2]) : none), goal: GOALS.full, from: full ? `ciclo ${full.i + 1}` : 'aparece no 1º ciclo' },
+    { id: 'defesa', name: 'Defesa e armadilhas', what: 'Posições em que o golpe tentador não funciona ou em que é preciso se defender.', ...(def.length ? cnt(def, (s) => !!s[0]) : none), from: def.length ? 'último ciclo com respostas' : 'aparece no 1º ciclo' },
+    { id: 'novidade', name: 'Posições novas', what: 'Acertos em posições que nunca estiveram no conjunto. É a medida mais honesta do que você ganhou.', ...(fresh ? { ok: fresh.ok, n: fresh.n } : none), goal: GOALS.fresh, from: fresh ? `prova de ${fresh.day.split('-').reverse().join('/')}` : 'aparece na prova final' },
+    { id: 'retencao', name: 'Memória do conjunto', what: 'Acertos em posições do próprio conjunto, dias depois. Saber de cor não prova que a ideia transfere.', ...(keep ? { ok: keep.ok, n: keep.n } : none), goal: GOALS.keep, from: keep ? `teste de ${keep.day.split('-').reverse().join('/')}` : 'aparece uma semana depois do último ciclo' },
+  ]
+}
+/** Lembra o conjunto, mas não resolve o que é novo. */
+export const gap = (p: Part[]) => { const r = (id: Part['id']) => { const x = p.find((y) => y.id === id)!; return x.n ? (100 * x.ok) / x.n : -1 }; return r('retencao') >= GOALS.keep && r('novidade') >= 0 && r('novidade') < 60 }
+export const reasons = (c: Campaign): { why: string; n: number; of: number }[] => {
+  const m = new Map<string, number>()
+  for (const w of Object.values(c.why)) m.set(w, (m.get(w) ?? 0) + 1)
+  const of = [...m.values()].reduce((a, b) => a + b, 0)
+  return [...m].map(([why, n]) => ({ why, n, of })).sort((a, b) => b.n - a.n)
+}
+
+/* ---------- correção de uma linha inteira, só depois de confirmada ---------- */
+export interface Graded { st: 'certo' | 'erro' | 'segue'; /** lances próprios certos */ good: number; /** segue: até onde a linha do banco já foi percorrida */ at: number; /** erro: índice do lance errado */ bad?: number }
+/** `mates(k)` diz se o lance k da resposta dá mate. A resposta é sempre conferida desde o começo. */
+export function gradeLine(it: Item, moves: string[], fast: boolean, mates: (k: number) => boolean): Graded {
+  const total = it.trap || fast ? 1 : Math.ceil(it.line.length / 2)
+  if (it.trap) return it.trap.ok.includes(moves[0]) || mates(0) ? { st: 'certo', good: 1, at: 1 } : { st: 'erro', good: 0, at: 0, bad: 0 }
+  let good = 0
+  for (let k = 0; k < moves.length; k++) {
+    if (k % 2) {
+      // outra defesa: vale o que veio antes, e a prova segue pela resposta do banco
+      if (moves[k] !== it.line[k]) return { st: 'segue', good, at: k + 1 }
+      continue
+    }
+    if (mates(k) || (k === 0 && it.alt?.includes(moves[k]))) return { st: 'certo', good: total, at: k + 1 }
+    if (moves[k] !== it.line[k]) return { st: 'erro', good, at: k, bad: k }
+    good++
+    if (fast || k + 1 >= it.line.length) return { st: 'certo', good: total, at: k + 1 }
+  }
+  return { st: 'segue', good, at: moves.length + (moves.length % 2) }
 }
 
 /* ---------- prova com posições inéditas ---------- */

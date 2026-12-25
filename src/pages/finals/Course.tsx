@@ -10,7 +10,7 @@ import { Gate } from '../../components/LimitNote'
 import Decide from './Decide'
 import Demo from './Demo'
 import { FLOWS, FUN, IDEAS, STEPS, type Step } from '../../data/finais-temas'
-import { EXAM_N, EXAM_NEED, REVIEW_N, REVIEW_NEED, STAGE, STEP_N, TRAIN_N, blank, clearMiss, closeExam, dueFinals, levelGuess, levelIndex, loadDrills, addRun, masters, ratingRef, ratingRefs, runsOf, stepStage, EXAM_MASTER, RUNS, RUNS_NEED, nextFinal, pick, pickMixed, playList, record, required, shapesOf, stageOf, stepFor, stepOf, themeOf, linksOf, type Drills, type Item, type Link, type Next } from '../../lib/finais'
+import { EXAM_N, EXAM_NEED, LEVELS, REVIEW_N, REVIEW_NEED, STAGE, STEP_N, TRAIN_N, blank, clearMiss, closeExam, dueFinals, levelGuess, levelIndex, loadDrills, addRun, masters, ratingRef, ratingRefs, runsOf, stepStage, EXAM_MASTER, RUNS, RUNS_NEED, nextFinal, pick, pickMixed, playList, record, required, shapesOf, stageOf, stepFor, stepOf, themeOf, linksOf, type Drills, type Item, type Link, type Next } from '../../lib/finais'
 import { turnOf } from '../../lib/chessutil'
 import { left, spend } from '../../lib/usage'
 import { gainXp, getState, isDemo, setState, useStore } from '../../lib/store'
@@ -19,7 +19,6 @@ import { TC_PT } from '../../lib/profile'
 const MIX_N = 8
 const href = (id: string, m = '') => `#/finais/tema/${id}${m && '/' + m}`
 
-const LEVELS: [number, string][] = [[900, 'Até 1000'], [1100, '1000 a 1200'], [1300, '1200 a 1400'], [1500, '1400 a 1600'], [1700, '1600 a 1800'], [1900, '1800 a 2000'], [2100, '2000 a 2200'], [2300, 'Acima de 2200']]
 const refName = (r: { site: string; tc: string }) => `${r.site === 'chesscom' ? 'Chess.com' : 'Lichess'} ${TC_PT[r.tc] ?? r.tc}`
 const range = (st: Step) => (st.max > 3000 ? `Rating ${st.min} ou mais` : st.min ? `Rating ${st.min} a ${st.max}` : `Rating até ${st.max}`)
 

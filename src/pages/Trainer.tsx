@@ -9,6 +9,7 @@ import MyEndings from './trainer/MyEndings'
 import Habits from './trainer/Habits'
 import Opponent from './trainer/Opponent'
 import Weekly from './trainer/Weekly'
+import Passport from './trainer/Passport'
 import Train from './trainer/Train'
 import Repertory from './trainer/Repertory'
 import { Threats, Structures, Trades, Critical } from './trainer/Reports'
@@ -29,7 +30,7 @@ const GROUPS: { label: string; tabs: [string, string][] }[] = [
   { label: 'Hoje', tabs: [['', 'Plano'], ['perguntar', 'Perguntar']] },
   { label: 'Diagnóstico', tabs: [['erros', 'Suas dificuldades'], ['ameacas', 'Ameaças'], ['nivel', 'Erros ao seu alcance'], ['criticos', 'Momentos críticos'], ['vantagens', 'Vantagens'], ['finais', 'Seus finais'], ['trocas', 'Trocas'], ['estruturas', 'Estruturas'], ['habitos', 'Hábitos e relógio']] },
   { label: 'Preparação', tabs: [['repertorio', 'Repertório'], ['adversario', 'Adversário'], ['calculo', 'Teste de cálculo'], ['diario', 'Diário'], ['espelho', 'Jogar contra alguém']] },
-  { label: 'Progresso', tabs: [['relatorio', 'Relatório da semana'], ['comparar', 'Comparação'], ['conferir', 'Conferir diagnósticos']] },
+  { label: 'Progresso', tabs: [['passaporte', 'Passaporte'], ['relatorio', 'Relatório da semana'], ['comparar', 'Comparação'], ['conferir', 'Conferir diagnósticos']] },
 ]
 
 export default function Trainer({ args }: { args: string[] }) {
@@ -55,8 +56,8 @@ export default function Trainer({ args }: { args: string[] }) {
     </div>
   )
   if (!all) return <div>{head}<p className="muted">Abrindo suas partidas…</p></div>
-  // o teste de cálculo funciona sem partidas, com posições da trilha
-  if (!report && tab !== 'calculo')
+  // o teste de cálculo e o passaporte funcionam sem partidas
+  if (!report && tab !== 'calculo' && tab !== 'passaporte')
     return (
       <div>
         {head}
@@ -73,6 +74,7 @@ export default function Trainer({ args }: { args: string[] }) {
   }
   const body = () => {
     if (tab === 'calculo') return <Calc recs={recs} />
+    if (tab === 'passaporte') return <Passport recs={recs} />
     if (tab === 'repertorio') return <Repertory report={report!} recs={recs} />
     if (tab === 'adversario') return <Opponent report={report!} />
     if (tab === '' && recs.length) return <Today recs={recs} />

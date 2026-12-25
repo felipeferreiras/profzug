@@ -150,8 +150,9 @@ const DAY = /^\d{4}-\d\d-\d\d$/
 const day: Fix<string> = (v) => (typeof v === 'string' && DAY.test(v) ? v : '2026-01-01')
 const optDay: Fix<string | undefined> = (v) => (typeof v === 'string' && DAY.test(v) ? v : undefined)
 const testShape = obj<Test>({
-  kind: oneOf('entrada', 'final', 'lembrar'), day, ok: num(0, 0), n: num(0, 0), level: num(0, 0, 3500), secs: num(0, 0), weak: strs,
+  kind: oneOf('entrada', 'final', 'lembrar', 'novo'), day, ok: num(0, 0), n: num(0, 0), level: num(0, 0, 3500), secs: num(0, 0), weak: strs,
   traps: (v) => (Array.isArray(v) ? [num(0, 0)(v[0]), num(0, 0)(v[1])] : [0, 0]),
+  whole: (v) => (Array.isArray(v) ? [num(0, 0)(v[0]), num(0, 0)(v[1])] : undefined),
 })
 const campaign: Fix<Campaign | undefined> = (v) => {
   const c = obj<Campaign>({
@@ -241,6 +242,18 @@ export function readBackup(json: string): { state: State; records: GameRecord[] 
   }
   if (!isObj(raw) || raw.version !== 1 || typeof raw.xp !== 'number') throw new Error('Esse arquivo não é um backup da plataforma.')
   return { state: sanitizeState(raw), records: Array.isArray(raw.games) ? sanitizeRecords(raw.games) : null }
+}
+
+export interface Count { label: string; now: number; file: number }
+/** O que muda ao importar, para a pessoa conferir antes de trocar. */
+export function compareBackup(now: State, file: State, gamesNow: number, gamesFile: number): { rows: Count[]; /** o arquivo tem menos em alguma linha */ less: boolean; last: string } {
+  const of = (s: State) => ({ xp: s.xp, puz: s.puzzle.attempts, rev: Object.keys(s.srs).length, fin: Object.values(s.finals).filter((f) => f.passed).length, cic: s.ciclos.past.length + (s.ciclos.cur ? 1 : 0), est: s.studies.length })
+  const [a, b] = [of(now), of(file)]
+  const rows: Count[] = [
+    { label: 'XP', now: a.xp, file: b.xp }, { label: 'Puzzles feitos', now: a.puz, file: b.puz }, { label: 'Posições em revisão', now: a.rev, file: b.rev },
+    { label: 'Temas de finais com prova', now: a.fin, file: b.fin }, { label: 'Conjuntos de táticas', now: a.cic, file: b.cic }, { label: 'Estudos seus', now: a.est, file: b.est }, { label: 'Partidas analisadas', now: gamesNow, file: gamesFile },
+  ]
+  return { rows, less: rows.some((r) => r.file < r.now), last: Object.keys(file.activity).sort().pop() ?? '' }
 }
 
 /** O que vai para o arquivo: sem o login do Lichess e sem o proxy. */

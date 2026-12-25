@@ -1,6 +1,6 @@
 import { BRAND } from '../config/brand'
 import { useState, type ChangeEvent } from 'react'
-import { useStore, useDemo, setState, resetAll, exportBackup, importBackup } from '../lib/store'
+import { useStore, useDemo, setState, resetAll, exportBackup, importBackup, previewBackup } from '../lib/store'
 import { loginLichess, logoutLichess } from '../lib/lichessAuth'
 import { validProxy } from '../lib/proxy'
 import { toast } from '../lib/router'
@@ -11,6 +11,18 @@ export default function Settings() {
   const s = useStore((x) => x)
   const demo = useDemo()
   const [proxy, setProxy] = useState(s.settings.proxy ?? '')
+  /** arquivo lido, esperando a pessoa conferir */
+  const [pend, setPend] = useState<{ text: string; cmp: Awaited<ReturnType<typeof previewBackup>> } | null>(null)
+  /** progresso de antes da importação, enquanto a página estiver aberta */
+  const [before, setBefore] = useState('')
+  const apply = async () => {
+    if (!pend) return
+    const old = await exportBackup()
+    importBackup(pend.text)
+    setBefore(old)
+    setPend(null)
+    toast('Backup importado')
+  }
   const saveProxy = () => {
     const p = proxy.trim()
     if (p && !validProxy(p)) return toast('Use um endereço que comece com https://')
@@ -24,9 +36,8 @@ export default function Settings() {
     try {
       const text = await f.text()
       input.value = '' // permite escolher o mesmo arquivo de novo
-      if (!confirm('Importar o backup substitui o progresso deste navegador. Continuar?')) return
-      importBackup(text)
-      toast('Backup importado')
+      setPend({ text, cmp: await previewBackup(text) })
+      setBefore('')
     } catch (err) {
       toast((err as Error).message)
     }
@@ -71,7 +82,19 @@ export default function Settings() {
               <button className="btn sm" onClick={async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([await exportBackup()], { type: 'application/json' })); a.download = `${BRAND.slug}-backup.json`; a.click() }}>Exportar backup</button>
               <label className="btn sm">Importar backup<input type="file" hidden accept=".json" onChange={restoreFile} /></label>
               <button className="btn sm ghost" onClick={() => { if (confirm('Apagar todo o progresso e desconectar o Lichess?')) { logoutLichess(); resetAll(); toast('Tudo apagado deste navegador') } }}>Apagar tudo</button>
-            </div></>}
+            </div>
+            {pend && (
+              <div className="notice col" role="group" aria-label="Conferir o backup">
+                <b>{pend.cmp.less ? 'Atenção: este arquivo tem menos progresso que este navegador em alguma linha.' : 'Confira antes de importar.'}</b>
+                <table className="tbl"><thead><tr><th></th><th>Aqui</th><th>No arquivo</th></tr></thead><tbody>
+                  {pend.cmp.rows.map((r) => <tr key={r.label}><td>{r.label}</td><td>{r.now}</td><td>{r.file < r.now ? <b>{r.file} (menos)</b> : r.file}</td></tr>)}
+                </tbody></table>
+                <p className="small" style={{ margin: 0 }}>{pend.cmp.last ? `Último treino no arquivo: ${pend.cmp.last.split('-').reverse().join('/')}. ` : ''}Importar troca o que está aqui pelo arquivo, sem somar: repetir o mesmo arquivo não duplica nada.</p>
+                <div className="row"><button className="btn pri" onClick={apply}>Trocar pelo arquivo</button><button className="btn" onClick={() => setPend(null)}>Manter como está</button></div>
+              </div>
+            )}
+            {before && <div className="notice row" role="status"><span className="grow">Backup importado. Se foi engano, dá para voltar enquanto esta página estiver aberta.</span><button className="btn sm" onClick={() => { importBackup(before); setBefore(''); toast('Progresso anterior de volta') }}>Desfazer</button></div>}
+            </>}
           </div>
           <div className="card">
             <h3>Créditos e licenças</h3>

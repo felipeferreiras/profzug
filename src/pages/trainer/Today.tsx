@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Icon } from '../../components/Icon'
 import { buildPlan, TIMES, type Task } from '../../lib/plan'
+import { finalsShare, levelGuess } from '../../lib/finais'
 import { dayOf, phase, restDays } from '../../lib/ciclos'
 import { useStore, setState, today } from '../../lib/store'
 import type { GameRecord } from '../../lib/record'
@@ -52,10 +53,11 @@ export function PlanList({ recs }: { recs: GameRecord[] }) {
   )
 }
 export default function Today({ recs }: { recs: GameRecord[] }) {
+  const share = useStore((s) => Math.round(finalsShare(levelGuess(s)) * 100))
   return (
     <div className="col" style={{ gap: 16, maxWidth: 820 }}>
       <div className="card"><PlanList recs={recs} /></div>
-      <p className="small muted">O plano junta o que venceu para revisão, a dificuldade mais frequente nas suas partidas que ainda não foi superada e um treino misturado. O tema principal se alterna entre as suas três maiores dificuldades.</p>
+      <p className="small muted">O plano junta o que venceu para revisão, a dificuldade mais frequente nas suas partidas que ainda não foi superada e um treino misturado. O tema principal se alterna entre as suas três maiores dificuldades. No seu nível, táticas e finais dividem o tempo dos dois cursos em cerca de {100 - share}% e {share}%.</p>
     </div>
   )
 }

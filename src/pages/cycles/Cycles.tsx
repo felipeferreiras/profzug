@@ -6,7 +6,7 @@ import Solve from './Solve'
 import { MOTIFS } from '../../data/motivos'
 import { THEMES } from '../../data/openings'
 import { useBank } from '../../lib/bank'
-import { isVague, FAST_FROM, KEEP_N, LAST, MIN_SET, REDO_DAYS, TARGETS, TEST_N, answer, archive, buildSet, byTheme, cur, dayOf, diff, drawTest, extend, freeze, gain, isTrapTurn, itemsOf, keepSet, mixOf, nextCycle, nextId, phase, quant, limitFor, live, guard, sameDemand, stockOf, verdicts, start, stats, stubborn, targetOf, tooFast, type Campaign, type Item, type Test, type TestKind, type Trap } from '../../lib/ciclos'
+import { forecast, gap, isVague, parts, reasons, FAST_FROM, KEEP_N, LAST, MIN_SET, REDO_DAYS, TARGETS, TEST_N, answer, archive, buildSet, byTheme, cur, dayOf, diff, drawTest, extend, freeze, gain, isTrapTurn, itemsOf, keepSet, mixOf, nextCycle, nextId, phase, quant, limitFor, live, guard, sameDemand, stockOf, verdicts, start, stats, stubborn, targetOf, tooFast, type Campaign, type Item, type Test, type TestKind, type Trap } from '../../lib/ciclos'
 import { levelGuess } from '../../lib/finais'
 import { useLimits } from '../../lib/usage'
 import { getState, setState, useStore, gainXp } from '../../lib/store'
@@ -47,7 +47,7 @@ export default function Cycles({ args }: { args: string[] }) {
   if (args[0] === 'treino' && c) return <Session items={items} />
   if (args[0] === 'entrada') return <Exam kind="entrada" items={items} />
   const p = c && phase(c)
-  if (c && (args[0] === 'final' || args[0] === 'lembrar')) return <After key={args[0]} kind={args[0]} open={p?.k === 'fim' && p.test === args[0]} items={items} />
+  if (c && (args[0] === 'final' || args[0] === 'lembrar' || args[0] === 'novo')) return <After key={args[0]} kind={args[0]} open={p?.k === 'fim' && p.test === args[0]} items={items} />
   return c ? <Panel c={c} items={items} /> : <Begin items={items} />
 }
 
@@ -148,6 +148,8 @@ function Panel({ c, items }: { c: Campaign; items: Map<string, Item> }) {
   const fin = c.tests.find((t) => t.kind === 'final')
   const left = p.k === 'ativo' ? p.target - p.used + 1 : 0
   const gone = Object.values(c.out ?? {})
+  const fresh = c.tests.filter((t) => t.kind === 'novo').pop()
+  const fc = forecast(c)
   const v = verdicts(c, getState().ciclos.entry)
   return (
     <div className="col" style={{ gap: 18 }}>
@@ -160,6 +162,7 @@ function Panel({ c, items }: { c: Campaign; items: Map<string, Item> }) {
             <h2 style={{ margin: 0 }}>{p.done} de {p.total} posições</h2>
             <div className="bar" role="progressbar" aria-valuenow={p.done} aria-valuemin={0} aria-valuemax={p.total} aria-label="Posições resolvidas"><i style={{ width: `${(100 * p.done) / p.total}%` }} /></div>
             <p style={{ margin: 0 }}>{left > 0 ? <>Dia {p.used} de {p.target}. {p.doneToday >= p.today ? `Meta de hoje cumprida: ${p.doneToday}.` : <>Hoje: <b>{p.today - p.doneToday} posições</b>{p.doneToday ? `, além das ${p.doneToday} já feitas` : ''}.</>}</> : `O prazo era de ${dias(p.target)}. Siga de onde parou: nada se perde, e o próximo ciclo ajusta o ritmo.`}</p>
+            {fc && <p className="small muted" style={{ margin: 0 }}>No seu ritmo atual, faltam cerca de {dias(fc.days)} e {mins(fc.secs)} de treino.{fc.late ? ' Passa do prazo deste ciclo. Não há punição: o que conta é chegar ao fim com precisão.' : ''}</p>}
             {tooFast(c) && <div className="notice">Você está mais rápido, mas acerta menos que no ciclo anterior. Diminua o passo até a precisão voltar.</div>}
             <div className="row"><a className="btn pri" href={B + '/treino'}>{p.done ? 'Continuar' : 'Começar'}</a>
               {!c.frozen && p.done >= MIN_SET && <button className="btn" onClick={() => set((x) => freeze(x))}>Fechar o conjunto com {p.done}</button>}
@@ -193,15 +196,15 @@ function Panel({ c, items }: { c: Campaign; items: Map<string, Item> }) {
         {p.k === 'fim' && (
           <>
             <span className="meta">Método concluído em {br(c.ended!)}</span>
-            <h2 style={{ margin: 0 }}>{p.test === 'final' ? 'Funciona em posições novas?' : p.test === 'lembrar' ? 'Você ainda lembra?' : p.redo ? 'Hora de refazer o conjunto' : 'Agora jogue'}</h2>
-            <p style={{ margin: 0 }}>{p.test === 'final' ? `Terminar os ciclos não prova que você melhorou. Uma prova com ${TEST_N} posições novas mostra o que mudou desde a entrada.` : p.test === 'lembrar' ? `${KEEP_N} posições sorteadas do seu conjunto, só o primeiro lance de cada linha.` : p.redo ? `Passaram ${dias(REDO_DAYS)}. Refazer o conjunto inteiro, de preferência em um dia, mantém o que você ganhou. Vale também antes de um torneio.` : `Use nas partidas o que treinou e dedique as próximas semanas a outra área. ${p.next ? `Próximo passo aqui em ${br(p.next)}.` : ''}`}</p>
+            <h2 style={{ margin: 0 }}>{p.test === 'final' ? 'Funciona em posições novas?' : p.test === 'novo' ? 'E um mês depois?' : p.test === 'lembrar' ? 'Você ainda lembra?' : p.redo ? 'Hora de refazer o conjunto' : 'Agora jogue'}</h2>
+            <p style={{ margin: 0 }}>{p.test === 'final' ? `Terminar os ciclos não prova que você melhorou. Uma prova com ${TEST_N} posições novas mostra o que mudou desde a entrada.` : p.test === 'novo' ? `Outra prova com ${TEST_N} posições que você nunca viu. Lembrar o conjunto e resolver o que é novo são coisas diferentes, então são medidas em separado.` : p.test === 'lembrar' ? `${KEEP_N} posições sorteadas do seu conjunto, só o primeiro lance de cada linha.` : p.redo ? `Passaram ${dias(REDO_DAYS)}. Refazer o conjunto inteiro, de preferência em um dia, mantém o que você ganhou. Vale também antes de um torneio.` : `Use nas partidas o que treinou e dedique as próximas semanas a outra área. ${p.next ? `Próximo passo aqui em ${br(p.next)}.` : ''}`}</p>
             <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
               <li>Protocolo: concluído, com {live(c).length} posições em {c.cycles.length} ciclos.</li>
               <li>Posições novas: {{ pendente: 'falta a prova final. Acertar o conjunto de memória não prova isto.', melhorou: 'nível mais alto que na entrada.', nao: 'nível mais baixo que na entrada.', incerto: 'sem diferença clara em relação à entrada.' }[v.general]}</li>
               <li>Memória: {{ pendente: 'teste depois de uma semana e de um mês.', sim: 'o conjunto continua com você.', nao: 'parte do conjunto se apagou.' }[v.memory]}</li>
             </ul>
             <div className="row">
-              {p.test && <a className="btn pri" href={`${B}/${p.test}`}>{p.test === 'final' ? 'Fazer a prova final' : 'Fazer o teste de memória'}</a>}
+              {p.test && <a className="btn pri" href={`${B}/${p.test}`}>{p.test === 'final' ? 'Fazer a prova final' : p.test === 'novo' ? 'Fazer a prova de posições novas' : 'Fazer o teste de memória'}</a>}
               {p.redo && <button className={'btn' + (p.test ? '' : ' pri')} onClick={() => { set((x) => nextCycle(x)); window.location.hash = B + '/treino' }}>Refazer o conjunto</button>}
               <button className="btn" onClick={quit}>Montar outro conjunto</button>
               <a className="btn ghost" href="#/finais">Ir para finais</a>
@@ -212,16 +215,18 @@ function Panel({ c, items }: { c: Campaign; items: Map<string, Item> }) {
       {(st.length > 1 || st[0].done > 0) && (
         <div className="card" style={{ overflowX: 'auto' }}>
           <h3>Ciclo a ciclo</h3>
-          <table className="tbl"><thead><tr><th>Ciclo</th><th>Dias</th><th>Tempo total</th><th>Por posição</th><th>1º lance</th><th>Linha inteira</th></tr></thead><tbody>
-            {st.map((x) => <tr key={x.n}><td>{x.n}{!x.end && ' (em curso)'}</td><td>{x.days}{x.n <= LAST && ` (meta ${TARGETS[x.n - 1]})`}</td><td>{mins(x.active)}</td><td>{x.done ? mins(x.median) : ''}{x.done > 0 && x.n >= FAST_FROM && ' (só o 1º lance)'}</td><td>{x.done ? pct(x.first) : ''}</td><td>{!x.done ? '' : x.n >= FAST_FROM ? 'não cobrada' : pct(x.full)}</td></tr>)}
+          <table className="tbl"><thead><tr><th>Ciclo</th><th>Dias</th><th>Tempo total</th><th>Metade em até</th><th>3 em cada 4 em até</th><th>1º lance</th><th>Linha inteira</th></tr></thead><tbody>
+            {st.map((x) => <tr key={x.n}><td>{x.n}{!x.end && ' (em curso)'}</td><td>{x.days}{x.n <= LAST && ` (meta ${TARGETS[x.n - 1]})`}</td><td>{mins(x.active)}</td><td>{x.done ? mins(x.median) : ''}{x.done > 0 && x.n >= FAST_FROM && ' (só o 1º lance)'}</td><td>{x.done ? mins(x.slow) : ''}</td><td>{x.done ? pct(x.first) : ''}</td><td>{!x.done ? '' : x.n >= FAST_FROM ? 'não cobrada' : pct(x.full)}</td></tr>)}
           </tbody></table>
-          <p className="tiny muted" style={{ marginBottom: 0 }}>“Dias” conta só os dias em que você treinou. “Por posição” é o tempo até responder, no meio da lista. Do sexto ciclo em diante só o primeiro lance é cobrado, então esses tempos não se comparam com os anteriores.</p>
+          <p className="tiny muted" style={{ marginBottom: 0 }}>“Dias” conta só os dias em que você treinou. Os tempos vão até você responder: metade das posições e três em cada quatro saem nesse tempo. Do sexto ciclo em diante só o primeiro lance é cobrado, então esses tempos não se comparam com os anteriores.</p>
         </div>
       )}
+      {st[0].done > 0 && <Parts c={c} items={items} />}
       {(fin || lastKeep) && (
         <div className="card">
           <h3>Depois do método</h3>
           {fin && getState().ciclos.entry && <Compare a={getState().ciclos.entry!} b={fin} />}
+          {fresh && getState().ciclos.entry && <><p className="small" style={{ margin: '6px 0 0' }}><b>Um mês depois</b></p><Compare a={getState().ciclos.entry!} b={fresh} /></>}
           {c.tests.filter((t) => t.kind === 'lembrar').map((t) => <p key={t.day} className="small" style={{ margin: '6px 0' }}>Memória em {br(t.day)}: {t.ok} de {t.n}.</p>)}
         </div>
       )}
@@ -241,10 +246,30 @@ function Panel({ c, items }: { c: Campaign; items: Map<string, Item> }) {
   )
 }
 function WhyList({ c }: { c: Campaign }) {
-  const m = new Map<string, number>()
-  for (const w of Object.values(c.why)) m.set(w, (m.get(w) ?? 0) + 1)
-  if (!m.size) return null
-  return <p className="small muted" style={{ marginBottom: 0 }}>Motivos que você marcou: {[...m].sort((a, b) => b[1] - a[1]).map(([w, n]) => `${w.toLowerCase()} (${n})`).join(', ')}.</p>
+  const l = reasons(c)
+  if (!l.length) return null
+  return <p className="small muted" style={{ marginBottom: 0 }}>Motivos que você marcou, em {l[0].of} {l[0].of === 1 ? 'erro' : 'erros'}: {l.map((x) => `${x.why.toLowerCase()} (${l[0].of >= 10 ? `${pct((100 * x.n) / x.of)}, ` : ''}${x.n})`).join(', ')}.</p>
+}
+/** Componentes do que se costuma chamar de automatização, sem somar tudo numa nota. */
+function Parts({ c, items }: { c: Campaign; items: Map<string, Item> }) {
+  const l = parts(c, items)
+  return (
+    <div className="card">
+      <h3>O que já ficou automático?</h3>
+      <p className="small muted" style={{ marginTop: 0 }}>Cinco medidas separadas. Não existe nota única: ir bem em uma não compensa a outra, e responder mais rápido não aumenta nenhuma delas.</p>
+      <dl className="parts">
+        {l.map((x) => (
+          <div key={x.id}>
+            <dt>{x.name}</dt>
+            <dd>{x.n ? <><b>{pct((100 * x.ok) / x.n)}</b> <span className="small muted">{x.ok} de {x.n}, {x.from}{x.goal ? ` · meta ${x.goal}%` : ''}{x.n < 20 ? ' · amostra pequena' : ''}</span></> : <span className="small muted">Sem dado ainda: {x.from}.</span>}
+              <span className="tiny muted">{x.what}</span></dd>
+          </div>
+        ))}
+      </dl>
+      {gap(l) && <div className="notice">Você lembra o conjunto, mas ainda erra bastante em posições novas. É sinal de memória da posição, não da ideia. Vale treinar os temas mais errados em outras posições antes de um conjunto novo.</div>}
+      <p className="tiny muted" style={{ marginBottom: 0 }}>As metas são do projeto, não do livro, e podem ser ajustadas com o uso.</p>
+    </div>
+  )
 }
 function Compare({ a, b }: { a: Test; b: Test }) {
   const d = Math.round((b.level - a.level) / 10) * 10
@@ -310,9 +335,9 @@ function Exam({ kind, items }: { kind: TestKind; items: Map<string, Item> }) {
   const keep = useMemo(() => (kind === 'lembrar' ? keepSet(getState().ciclos.cur!).map((i) => items.get(i)).filter((x): x is Item => !!x) : null), [kind, items])
   const N = keep ? keep.length : TEST_N
   const [i, setI] = useState(0)
-  const level = useRef(kind === 'final' ? getState().ciclos.entry?.level ?? 1200 : Math.min(2200, Math.max(500, getState().puzzle.attempts >= 20 ? getState().puzzle.rating : levelGuess(getState()) || 1100)))
+  const level = useRef(kind === 'final' || kind === 'novo' ? getState().ciclos.entry?.level ?? 1200 : Math.min(2200, Math.max(500, getState().puzzle.attempts >= 20 ? getState().puzzle.rating : levelGuess(getState()) || 1100)))
   const used = useRef(new Set<string>())
-  const log = useRef<{ it: Item; ok: boolean; secs: number }[]>([])
+  const log = useRef<{ it: Item; ok: boolean; secs: number; whole?: boolean }[]>([])
   const draw = (n: number) => {
     const it = keep ? keep[n] : drawTest(all, n, level.current, getState().puzzle.seen, used.current)
     used.current.add(it.id)
@@ -326,6 +351,8 @@ function Exam({ kind, items }: { kind: TestKind; items: Map<string, Item> }) {
     const miss = new Map<string, number>()
     for (const x of l) if (!x.ok) for (const t of x.it.themes) if (!isVague(t)) miss.set(t, (miss.get(t) ?? 0) + 1)
     const t: Test = { kind, day: dayOf(), ok: l.filter((x) => x.ok).length, n: l.length, level: Math.round(level.current), secs: Math.round(quant(l.map((x) => x.secs), 0.75)), traps: [tr.filter((x) => x.ok).length, tr.length], weak: [...miss].filter((x) => x[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 4).map((x) => x[0]) }
+    const wh = l.filter((x) => x.whole !== undefined)
+    if (wh.length) t.whole = [wh.filter((x) => x.whole).length, wh.length]
     setState((s) => { if (kind === 'entrada') s.ciclos.entry = t; else s.ciclos.cur?.tests.push(t) })
     gainXp(20, 'puzzles')
     setOut(t)
@@ -333,20 +360,22 @@ function Exam({ kind, items }: { kind: TestKind; items: Map<string, Item> }) {
   if (out) return (
     <div className="col" style={{ maxWidth: 760 }}>
       <Coach tone={kind === 'lembrar' && out.ok / out.n < 0.8 ? 'atencao' : 'certo'} text={kind === 'lembrar' ? `${out.ok} de ${out.n}. ${out.ok / out.n >= 0.8 ? 'O conjunto continua com você.' : 'Parte do conjunto se apagou. Refazer uma volta inteira resolve melhor do que rever só os erros.'}` : `${out.ok} de ${out.n}. Nível de táticas perto de ${Math.round(out.level / 10) * 10}.`} />
-      {kind === 'final' && getState().ciclos.entry && <Compare a={getState().ciclos.entry!} b={out} />}
+      {out.whole && <p className="small" style={{ margin: 0 }}>Linhas de mais de um lance dadas inteiras, sem precisar da resposta do adversário no meio: {out.whole[0]} de {out.whole[1]}.</p>}
+      {(kind === 'final' || kind === 'novo') && getState().ciclos.entry && <Compare a={getState().ciclos.entry!} b={out} />}
       <NextSteps steps={[{ href: B, label: kind === 'entrada' ? 'Montar o conjunto' : 'Voltar aos ciclos' }]} />
     </div>
   )
   return (
     <div className="col">
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <span className="small muted">{kind === 'entrada' ? 'Prova de entrada' : kind === 'final' ? 'Prova final' : 'Teste de memória'} · {i + 1} de {N}</span>
+        <span className="small muted">{kind === 'entrada' ? 'Prova de entrada' : kind === 'final' ? 'Prova final' : kind === 'novo' ? 'Posições novas' : 'Teste de memória'} · {i + 1} de {N}</span>
         <a className="btn sm ghost" href={B}>Parar sem registrar</a>
       </div>
-      <Solve key={it.id} it={it} last={i + 1 === N}
-        onScore={(sc) => {
+      {i === 0 && <p className="small" style={{ margin: 0 }}>Nesta prova nada é corrigido antes de você confirmar. {keep ? 'Basta o primeiro lance.' : 'Você move os dois lados, pode desfazer, e a correção vem depois da linha.'}</p>}
+      <Solve key={it.id} it={it} exam fast={!!keep} last={i + 1 === N}
+        onScore={(sc, _m, whole) => {
           const ok = keep ? sc[0] === 1 : sc[1] === sc[2]
-          log.current.push({ it, ok, secs: sc[3] })
+          log.current.push({ it, ok, secs: sc[3], whole })
           if (!keep && !isTrapTurn(i)) level.current = Math.min(2700, Math.max(400, level.current + (ok ? 0.5 : -0.5) * gain(i) * (ok === it.rating >= level.current ? 1.1 : 0.9)))
           setState((s) => { s.puzzle.seen[it.id] = Date.now() })
         }}
