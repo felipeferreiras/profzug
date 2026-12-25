@@ -237,8 +237,9 @@ h2.sec, .pagina h2.sec { font-family: var(--font); font-size: 18px; font-weight:
 .buscar ul { list-style: none; margin: 0; padding: 8px; max-height: 52vh; overflow-y: auto; } .buscar li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 0 12px; border-radius: 10px; cursor: pointer; } .buscar li b { font-weight: 500; } .buscar li span { font-size: 13px; color: var(--sec); flex: none; } .buscar li.on { background: var(--raised); box-shadow: inset 2px 0 0 var(--ouro); } .buscar-in > p { padding: 0 20px 12px; margin: 0; }
 
 /* ───── celular ───── */
+@media (min-width: 981px) and (max-width: 1240px) { .study { grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; } }
 @media (max-width: 1100px) { .main { padding: 32px 28px 72px; } .curso-topo { margin: -32px -28px 28px; padding-inline: 28px; } .now { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; } .now h1 { font-size: 36px; }
-  .vc, .cursos { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; } .vc > :first-child, .cursos > :first-child { grid-row: auto; grid-column: 1 / -1; min-height: 440px; }
+  .vc, .cursos { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; } .vc > :first-child, .cursos > :first-child { grid-row: auto; grid-column: 1 / -1; min-height: 440px; } .vc .cena, .cursos .cena { min-height: 420px; }
   .linhas.duas { column-gap: 32px; } .hoje-duas, .aprendi { gap: 40px; } .placar > * { padding: 24px; } }
 @media (max-width: 820px) {
   .main { padding: 16px 16px 104px; } h1 { font-size: 32px; }
