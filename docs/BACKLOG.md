@@ -20,7 +20,7 @@ Classificação: **EXISTE_VALIDADO** (já havia, com teste), **IMPLEMENTADO** (p
 | P1-03 Passaporte | IMPLEMENTADO | `passaporte.ts`, `trainer/Passport.tsx`, `#/treinador/passaporte`. Não guarda a evolução do estado ao longo do tempo |
 | P1-04 Painel dos ciclos | IMPLEMENTADO | `ciclos.ts` (`parts`, `gap`, `forecast`, `reasons`). Componentes separados, sem nota única |
 | P1-05 Avaliação e transferência | IMPLEMENTADO | `gradeLine`, prova de um mês, `effect` (erros por 100 decisões, por ritmo) |
-| P1-06 Currículo de finais | IMPLEMENTADO | Nove temas, demonstrações e caminhos entre posições. Não entraram fortalezas, torres 4×3 e 3×2 nem bispo e cavalo contra rei |
+| P1-06 Currículo de finais | IMPLEMENTADO | Treze temas, demonstrações e caminhos entre posições. Fortalezas e torres 2×1 têm resultado de tabela. Torres 3×2 e 4×3 têm mais de 7 peças: o resultado é avaliação do motor, a tela diz isso e os dois temas ficam fora da prova da etapa. O mate de bispo e cavalo é opcional |
 | P1-07 Outras áreas | EXISTE_PARCIAL | Retomada do Raio-X, laboratório, repertório e preparação já testados. Links reais dos canais faltam |
 | P1-08 Navegação e início | IMPLEMENTADO | `Academies.tsx`, "Comece por aqui"; e2e em 320 e 390 px. Falta teste com leitor de tela real |
 | P1-09 Planos | EXISTE_PARCIAL | Página separa o que existe do que é futuro. Valores e acesso ao filtro de ritmo ficam para o fim |

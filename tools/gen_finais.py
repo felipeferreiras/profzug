@@ -49,17 +49,36 @@ def probe(fn, b):
             if not ok:
                 raise
             TB.add_directory(DIR)
+OF = {'win': 1, 'syzygy-win': 1, 'loss': -1, 'syzygy-loss': -1, 'draw': 0, 'cursed-win': 0, 'blessed-loss': 0}
+WEB = {}
+def web(b):
+    """Posicao de 7 pecas: a tabela publica do Lichess, uma consulta por vez. A resposta ja traz todos os lances."""
+    k = b.fen()
+    if k not in WEB:
+        for i in range(6):
+            time.sleep(.1 if not i else 20 * i)
+            try:
+                with urllib.request.urlopen('https://tablebase.lichess.ovh/standard?fen=' + urllib.parse.quote(k.replace(' ', '_')), timeout=30) as x: WEB[k] = json.load(x)
+                break
+            except (urllib.error.URLError, TimeoutError):
+                if i == 5: raise
+    return WEB[k]
 def wdl(b):
     """1 vitoria, 0 empate, -1 derrota de quem joga; a regra dos 50 lances vale."""
     if b.is_checkmate(): return -1
     if b.is_stalemate() or b.is_insufficient_material(): return 0
-    v = probe(TB.probe_wdl, b)
+    if chess.popcount(b.occupied) > 6: return OF[web(b)['category']]
+    try: v = probe(TB.probe_wdl, b)
+    except chess.syzygy.MissingTableError:
+        if chess.popcount(b.occupied) < 6: raise
+        return OF[web(b)['category']]
     return 1 if v == 2 else -1 if v == -2 else 0
 def dtz(b):
     return 0 if b.is_checkmate() else abs(probe(TB.probe_dtz, b))
 def after(b, m):
     c = b.copy(stack=False); c.push(m); return c
 def rate(b):
+    if chess.popcount(b.occupied) > 6 and not b.is_game_over(): return [(chess.Move.from_uci(m['uci']), -OF[m['category']]) for m in web(b)['moves']]
     return [(m, -wdl(after(b, m))) for m in b.legal_moves]
 API = {}
 def online(b):
@@ -209,6 +228,15 @@ def philidorruim(b):
 def damatorre(b):
     p, t = pawn(b, BL), one(b, R, BL)
     return 2 <= r(p) <= 6 and dist(bk(b), p) <= 1 and dist(t, p) <= 2 and dist(wk(b), bk(b)) >= 2
+def fortaleza(b):
+    """Quem defende esta junto, perto da borda, e quem ataca ja se aproximou."""
+    k = bk(b); own = [q for t in (B, N) for q in sq(b, t, BL)]
+    if b.pieces(P, W):
+        p = pawn(b); return f(p) in (0, 5, 2, 7) and 3 <= r(p) <= 5 and r(k) >= 6 and abs(f(k) - f(p)) <= 1 and dist(wk(b), p) <= 2
+    return all(dist(k, q) <= 2 for q in own) and (min(f(k), 7 - f(k)) <= 1 or min(r(k), 7 - r(k)) <= 1) and dist(wk(b), k) <= 4
+def doisum(b):
+    a, c = sorted(sq(b, P, W), key=f); q = pawn(b, BL)
+    return f(a) != f(c) and abs(f(a) - f(c)) <= 2 and r(q) > min(r(a), r(c)) and dist(wk(b), a) <= 2 and dist(bk(b), q) <= 2 and r(bk(b)) >= 5 and not b.is_check()
 def cavalos(b):
     p = pawn(b); return r(p) >= 4 and dist(wk(b), p) <= 2 and dist(bk(b), p) <= 3 and dist(one(b, N, BL), p) <= 4
 def damas(b):
@@ -235,8 +263,11 @@ THEMES = {
     'oposicao-distante': T(['P'], distoposicao, mix=(1, 1, .3), hard=.4, extra=so_rei), 'contorno': T(['Pvp'], contorno, 'w', mix=(1, .8, .2), hard=.5, extra=da_volta),
     'lucena-torre': T(['RPvr'], lucenatorre, 'w', mix=(1, 1, 0), hard=.97, all_free=True), 'vancura': T(['RPvr'], vancura, 'b', mix=(0, 1, .6), hard=.6),
     'corte-fileira': T(['RPvr'], cortefileira, mix=(1, .7, .4), hard=.5), 'philidor-imperfeita': T(['RPvr'], philidorruim, 'b', mix=(0, 1, .7), hard=.4),
+    'fortalezas': T(['Qvbb', 'Qvnn', 'Qvbn', 'RPvb'], fortaleza, 'bbw', mix=(.5, 1, .5), hard=.45),
+    'torres-dois-um': T(['RPPvrp'], doisum, mix=(1, 1, .4), hard=.5),
     'cavalos': T(['NPvn'], cavalos, mix=(1, 1, .3), hard=.4), 'dama-passado': T(['QPvq'], damas, mix=(1, 1, .3), hard=.3),
 }
+# 7 pecas: sem tabela no disco, tudo vem da consulta publica. Rode com JOBS=1.
 SEIS = ['KPPvKPP', 'KRPPvKR', 'KBPPvKB', 'KRPvKRP']
 SYM = {'P': P, 'N': N, 'B': B, 'R': R, 'Q': Q}
 def draw(rnd, mat):
@@ -262,13 +293,19 @@ def place_tri(rnd):
 def place_contorno(rnd):
     a = chess.square(rnd.randrange(8), rnd.randint(1, 4)); k = near(rnd, a, 4)
     return put([(P, W, a), (P, BL, a + 8), (K, W, k), (K, BL, chess.square(min(7, max(0, f(k) + rnd.randint(-1, 1))), min(7, r(k) + rnd.randint(2, 4))))])
+def place_doisum(rnd):
+    """Todos os peoes do mesmo lado do tabuleiro, em estrutura que aparece em partida."""
+    a = rnd.choice((4, 5, 6)); c = min(7, a + rnd.choice((1, 1, 2)))
+    if a == c: return None
+    p, o = chess.square(a, rnd.randint(2, 5)), chess.square(c, rnd.randint(2, 5)); q = chess.square(rnd.choice((a, c, min(7, c + 1))), rnd.randint(4, 6))
+    return put([(P, W, p), (P, W, o), (P, BL, q), (K, W, near(rnd, p, 2)), (K, BL, near(rnd, q, 2)), (R, W, rnd.randrange(64)), (R, BL, rnd.randrange(64))])
 def rpr(rnd, files, rank, wrook=None, king=None):
     p = chess.square(rnd.choice(files), rank)
     return put([(P, W, p), (R, W, chess.square(f(p), wrook) if wrook else rnd.randrange(64)), (K, W, prom(p) if king else near(rnd, p, 3) if wrook else near(rnd, p, 1)), (K, BL, rnd.randrange(64)), (R, BL, chess.square(1 if f(p) == 0 else 6, rnd.randrange(8)) if king else rnd.randrange(64))])
 def place_golpe(rnd):
     x = rnd.randrange(7)
     return put([(P, W, chess.square(x, rnd.randint(2, 5))), (P, W, chess.square(x + 1, rnd.randint(2, 5))), (P, BL, chess.square(x + rnd.randint(0, 1), rnd.randint(3, 6))), (P, BL, chess.square(min(7, max(0, x + rnd.randint(-1, 2))), rnd.randint(3, 6))), (K, W, rnd.randrange(64)), (K, BL, rnd.randrange(64))])
-PLACE = {'triangulacao': place_tri, 'golpe-peao': place_golpe, 'contorno': place_contorno, 'lucena-torre': lambda x: rpr(x, (0, 7), 6, king=True), 'vancura': lambda x: rpr(x, (0, 7), 5, wrook=7), 'corte-fileira': lambda x: rpr(x, range(1, 7), x.choice((2, 3, 4))), 'philidor-imperfeita': lambda x: rpr(x, range(1, 7), x.choice((4, 5)))}
+PLACE = {'torres-dois-um': place_doisum, 'triangulacao': place_tri, 'golpe-peao': place_golpe, 'contorno': place_contorno, 'lucena-torre': lambda x: rpr(x, (0, 7), 6, king=True), 'vancura': lambda x: rpr(x, (0, 7), 5, wrook=7), 'corte-fileira': lambda x: rpr(x, range(1, 7), x.choice((2, 3, 4))), 'philidor-imperfeita': lambda x: rpr(x, range(1, 7), x.choice((4, 5)))}
 def mirror(b):
     return min(b.board_fen(), b.transform(chess.flip_horizontal).board_fen()) + str(b.turn)
 def taken(tid):
@@ -481,8 +518,8 @@ def examples():
     table()
     ts = open(os.path.join(ROOT, 'finais-temas.ts')).read()
     fens = sorted(set(re.findall(r"'([1-8a-zA-Z/]+ [wb] - - 0 1)'", ts)))
-    out = {x: 'ved'[1 - wdl(chess.Board(x))] for x in fens if chess.Board(x).is_valid()}
-    assert len(out) == len(fens)
+    out = {x: 'ved'[1 - wdl(chess.Board(x))] for x in fens if chess.popcount(chess.Board(x).occupied) <= 7}  # acima de 7, ver gen_motor.py
+    assert all(chess.Board(x).is_valid() for x in fens)
     json.dump(out, open(os.path.join(ROOT, 'finais-tabela.json'), 'w'), indent=1)
     print(len(out), 'posicoes conferidas')
 

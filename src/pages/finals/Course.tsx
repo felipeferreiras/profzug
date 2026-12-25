@@ -186,7 +186,7 @@ export function ThemePage({ id, mode }: { id: string; mode?: string }) {
 }
 
 /** Temas em que se aprende a defender: o tabuleiro fica do lado de quem joga. */
-const DEFENDS = ['philidor', 'bispos-opostos', 'bispos-iguais', 'torre-peca', 'bispo-errado', 'bispos-dois-peoes', 'vancura', 'philidor-imperfeita']
+const DEFENDS = ['philidor', 'bispos-opostos', 'bispos-iguais', 'torre-peca', 'bispo-errado', 'bispos-dois-peoes', 'vancura', 'philidor-imperfeita', 'fortalezas', 'torres-dois-um', 'torres-tres-dois', 'torres-quatro-tres']
 const OUT = { b: 'as brancas ganham', e: 'é empate', p: 'as pretas ganham' }
 /** Do tema para a posição conhecida: a linha é da tabela e pode ser percorrida nos dois sentidos. */
 function Path({ x }: { x: Link }) {
@@ -246,8 +246,9 @@ function Idea({ id }: { id: string }) {
         </div>
         {linksOf(id).map((x) => <Path key={x.para} x={x} />)}
         {id === 'philidor' && <p className="small" style={{ margin: 0 }}>Não confunda com a Defesa Philidor, que é uma abertura (1.e4 e5 2.Cf3 d6). Aqui é a posição de defesa no final de torres.</p>}
-        {t.optional && <p className="small" style={{ margin: 0 }}>Este mate é raro e leva horas para dominar. Deixe para quando tiver curiosidade.</p>}
-        <p className="tiny muted" style={{ margin: 0 }}>Etapa “{stepOf(id).name}”. O resultado dos exercícios vem de tabelas de finais, não de opinião. <a href="#/treinador/finais">Ver os finais das suas partidas</a></p>
+        {t.motor && <p className="small" style={{ margin: 0 }}><b>De onde vem o resultado:</b> nenhuma tabela pública cobre posições com tantas peças. Aqui ele é a avaliação do Stockfish em profundidade, e só entraram posições em que todos os lances têm avaliação clara. Por isso o tema fica fora da prova da etapa.</p>}
+        {t.optional && !t.motor && <p className="small" style={{ margin: 0 }}>Este mate é raro e leva horas para dominar. Deixe para quando tiver curiosidade.</p>}
+        <p className="tiny muted" style={{ margin: 0 }}>Etapa “{stepOf(id).name}”. {t.motor ? 'Exercícios avaliados pelo motor.' : 'O resultado dos exercícios vem de tabelas de finais, não de opinião.'} <a href="#/treinador/finais">Ver os finais das suas partidas</a></p>
       </div>
     </div>
   )

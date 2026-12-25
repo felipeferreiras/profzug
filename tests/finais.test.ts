@@ -10,7 +10,8 @@ import { sanitizeState } from '../src/lib/sanitize'
 const read = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'))
 const drills = read('../src/data/finais.json') as Drills
 const pairs = read('../src/data/finais-pares.json') as Record<string, Pair[]>
-const table = read('../src/data/finais-tabela.json') as Record<string, 'v' | 'e' | 'd'>
+const motor = read('../src/data/finais-motor.json') as Record<string, 'v' | 'e' | 'd'>
+const table = { ...motor, ...(read('../src/data/finais-tabela.json') as Record<string, 'v' | 'e' | 'd'>) }
 const links = read('../src/data/finais-ligacoes.json') as Link[]
 const mv = (u: string) => ({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] })
 const legal = (f: string) => new Chess(f).moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ''))
@@ -68,7 +69,7 @@ test('mates em 1 e 2 conferidos por força bruta', () => {
   assert.ok(n >= 50, String(n))
 })
 test('temas: exemplos legais, marcas válidas e resultado como diz o texto', () => {
-  const says: Record<string, string> = { afogamento: 'e', quadrado: 'e', oposicao: 'd', 'peao-torre': 'e', 'peca-peao': 'e', philidor: 'e', 'bispo-errado': 'e', 'bispos-opostos': 'e', bloqueados: 'd', corrida: 'e', 'bispos-iguais': 'e', 'torre-peca': 'e', 'peoes-torre': 'd', 'bispos-dois-peoes': 'e', 'dama-torre': 'e', 'material-minimo': 'e', 'oposicao-distante': 'e', vancura: 'e', 'philidor-imperfeita': 'e' }
+  const says: Record<string, string> = { afogamento: 'e', quadrado: 'e', oposicao: 'd', 'peao-torre': 'e', 'peca-peao': 'e', philidor: 'e', 'bispo-errado': 'e', 'bispos-opostos': 'e', bloqueados: 'd', corrida: 'e', 'bispos-iguais': 'e', 'torre-peca': 'e', 'peoes-torre': 'd', 'bispos-dois-peoes': 'e', 'dama-torre': 'e', 'material-minimo': 'e', 'oposicao-distante': 'e', vancura: 'e', 'philidor-imperfeita': 'e', fortalezas: 'e', 'torres-dois-um': 'e', 'torres-tres-dois': 'e', 'torres-quatro-tres': 'e' }
   assert.equal(new Set(THEMES.map((t) => t.id)).size, THEMES.length)
   for (const t of THEMES) {
     assert.equal(table[t.ex.fen], says[t.id] ?? 'v', t.id)
@@ -94,6 +95,26 @@ test('demonstrações: seta verde é lance legal de quem joga; a linha é legal 
   const l = THEMES.find((t) => t.id === 'lucena')!
   assert.equal(play(l.ex.fen, l.demo!.map((x) => x[0])).get('b4')?.type, 'r')
   assert.ok(new Chess(l.ex.fen).moves().every((m) => m !== 'Kc7'))
+})
+test('acima de 7 peças: o tema diz que é o motor, fica fora da prova da etapa e nunca se passa por tabela', () => {
+  const men = (f: string) => f.split(' ')[0].replace(/[^a-zA-Z]/g, '').length
+  const exact = read('../src/data/finais-tabela.json')
+  for (const f of Object.keys(motor)) assert.ok(men(f) > 7 && !(f in exact), f)
+  for (const f of Object.keys(exact)) assert.ok(men(f) <= 7, f)
+  for (const t of THEMES) {
+    assert.equal(!!t.motor, drills[t.id].some((d) => men(d.f) > 7), t.id)
+    if (t.motor) { assert.ok(t.optional && !t.play, t.id); assert.ok(drills[t.id].every((d) => men(d.f) > 7), t.id) }
+  }
+  for (const s of STEPS) assert.ok(required(s).every((t) => !t.motor), s.id)
+})
+test('demonstrações de torres se encaixam: 3 contra 2 vira 2 contra 1, que vira Philidor; bispo e cavalo termina em mate', () => {
+  const end = (id: string) => { const t = themeOf(id)!; return play(t.ex.fen, t.demo!.map((x) => x[0])) }
+  const n = (c: Chess, color: 'w' | 'b') => c.board().flat().filter((x) => x?.type === 'p' && x.color === color).length
+  const a = end('torres-tres-dois')
+  assert.deepEqual([n(a, 'w'), n(a, 'b')], [2, 1])
+  const b = end('torres-dois-um')
+  assert.deepEqual([n(b, 'w'), n(b, 'b')], [1, 0])
+  assert.ok(end('bispo-cavalo').isCheckmate())
 })
 test('ligações: a linha chega à posição anunciada, sem usar posição de prova', () => {
   const exam = new Set(Object.values(drills).flatMap((l) => l.filter((_, i) => reserved(i)).map((d) => d.f.split(' ').slice(0, 2).join(' '))))

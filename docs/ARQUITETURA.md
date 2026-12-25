@@ -30,7 +30,7 @@ Cada partida é analisada uma vez e vira um registro permanente. Todos os diagn�
 | `src/lib/mastery.ts` | Estágios: corrigir, reter, generalizar, transferir. Liga cada padrão aos temas do banco |
 | `src/lib/srs.ts` | Revisão com FSRS (`ts-fsrs`). Converte itens do agendador antigo; `kept` conta acertos sem ajuda em outro dia |
 | `src/lib/plan.ts` | Plano do dia de 15, 20 ou 40 minutos |
-| `src/lib/finais.ts`, `src/data/finais*.{ts,json}`, `tools/gen_finais.py` | Curso de finais; exercícios gerados e conferidos por tabela (até 6 peças) |
+| `src/lib/finais.ts`, `src/data/finais*.{ts,json}`, `tools/gen_finais.py` | Curso de finais; exercícios gerados e conferidos por tabela (até 7 peças; acima disso, `tools/gen_motor.py` usa o motor) |
 | `src/lib/ciclos.ts`, `src/pages/cycles/`, `src/data/armadilhas.json`, `tools/gen_armadilhas.py` | Táticas por ciclos (protocolo Woodpecker): conjunto fixo, prazos 28, 14, 7, 4, 2, 1, 1, descanso, provas com 1/7 do banco reservado. Trocar `banco.json` tira do conjunto as posições que sumirem |
 | `src/config/plans.ts`, `src/lib/usage.ts`, `src/components/LimitNote.tsx` | Limites por plano e contagem de uso. `ENFORCE = false` libera o nível Pro durante os testes. No navegador o limite é contornável; custo de servidor precisa ser contado no servidor |
 | `src/lib/advantage.ts`, `src/lib/tablebase.ts` | Conversão e salvamento de posições; finais com até 7 peças |
@@ -63,6 +63,7 @@ Regras que mantêm os números honestos:
 - **Ciclos**: cada posição guarda a versão (`sig`). Se ela muda ou sai do banco, `guard` a anula com registro (`out`) em todos os ciclos. `verdicts` separa protocolo concluído, transferência e memória.
 - **Provas de táticas**: nada é corrigido antes de confirmar. `gradeLine` corrige a linha inteira e, se ela for curta ou seguir outra defesa, a prova continua pela resposta do banco.
 - **Passaporte** (`src/lib/passaporte.ts`): o estado sai de provas separadas. Aula lida nunca vira domínio, e revisão que falha pede reforço só daquela competência.
+- **Finais acima de 7 peças** (`tools/gen_motor.py`, tema com `motor`): só entra posição em que todo lance é claramente ganho, empatado ou perdido em duas profundidades. Nunca é apresentado como tabela e não conta para a etapa.
 - **Finais**: concluir (prova) e dominar (prova mais alta e execução sem ajuda) são estados diferentes. Os números são escolha do projeto e ficam em `src/lib/finais.ts`. Falha da tabela nunca conta como erro.
 - **Conteúdo** (`tools/validar_conteudo.ts`): roda no build e no CI. Resposta ilegal, par incoerente ou posição de prova vazando para o treino param a publicação. `npm run conteudo -- --tudo` grava o relatório por posição, com origem, licença, versão e pendência de revisão humana.
 - **Soluções extras** (`tools/conferir_unicos.py`): o Stockfish procura outro primeiro lance equivalente em cada puzzle. O resultado fica em `banco-extra.json`.

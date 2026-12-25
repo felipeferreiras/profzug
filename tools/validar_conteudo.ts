@@ -71,14 +71,17 @@ export function validate(): Row[] {
     for (const m of s.accept) { const c = load(s.fen)!; try { c.move(m) } catch { r.erros.push(`resposta ilegal: ${m}`) } }
   })
 
-  // finais
+  // finais: acima de 7 peças não há tabela, então a prova é o motor e a posição espera revisão humana
+  const motor = new Set(THEMES.filter((t) => t.motor).map((t) => t.id))
+  const from = (t: string) => [motor.has(t) ? 'Stockfish 16, duas profundidades' : 'tabela de finais']
+  const wait = (t: string) => (motor.has(t) ? 'revisão humana' : undefined)
   type D = { f: string; r: string; ok: string[]; l: string[]; b?: Record<string, string[]> }
   const exam = new Map<string, string>()
   a = since()
   for (const [t, l] of Object.entries(read('finais.json') as Record<string, D[]>)) for (const [i, d] of l.entries()) {
     const id = `${t}:${i}`
     if (reserved(i)) exam.set(key(d.f), id)
-    add(id, d.f, 'Fortaleza', 'própria', ['tabela de finais'], d.l, (r) => {
+    add(id, d.f, 'Fortaleza', 'própria', from(t), d.l, (r) => {
       // empate ou derrota em que nenhum lance muda o resultado: só se pergunta a avaliação
       if (!d.ok.length && d.r === 'v') r.erros.push('ganho sem lance certo')
       if (d.ok.length && d.l[0] && !d.ok.includes(d.l[0])) r.erros.push('a linha começa por um lance que não está entre os certos')
@@ -88,16 +91,16 @@ export function validate(): Row[] {
         const bad = broken(d.f, [u, ...reply])
         if (bad) r.erros.push(bad)
       }
-    })
+    }, wait(t))
   }
   once(rows.slice(a))
   type P = { a: { f: string; r: string; l: string[] }; b: { f: string; r: string; l: string[] }; w: string }
-  for (const [file, same] of [['finais-pares.json', false], ['finais-iguais.json', true]] as const) for (const [t, l] of Object.entries(read(file) as Record<string, P[]>)) for (const [i, p] of l.entries()) for (const s of ['a', 'b'] as const) add(`${same ? 'igual' : 'par'}:${t}:${i}${s}`, p[s].f, 'Fortaleza', 'própria', ['tabela de finais'], p[s].l, (r) => {
+  for (const [file, same] of [['finais-pares.json', false], ['finais-iguais.json', true]] as const) for (const [t, l] of Object.entries(read(file) as Record<string, P[]>)) for (const [i, p] of l.entries()) for (const s of ['a', 'b'] as const) add(`${same ? 'igual' : 'par'}:${t}:${i}${s}`, p[s].f, 'Fortaleza', 'própria', from(t), p[s].l, (r) => {
     if ((p.a.r === p.b.r) !== same) r.erros.push('resultado do par não corresponde ao tipo')
     if (exam.has(key(p[s].f))) r.erros.push(`aparece na prova: ${exam.get(key(p[s].f))}`)
-  })
+  }, wait(t))
   // demonstrações lance a lance e caminhos de um tema a outro
-  for (const t of THEMES) if (t.demo) add(`demo:${t.id}`, t.ex.fen, 'Fortaleza', 'própria', ['tabela de finais'], t.demo.map((x) => x[0]))
+  for (const t of THEMES) if (t.demo) add(`demo:${t.id}`, t.ex.fen, 'Fortaleza', 'própria', from(t.id), t.demo.map((x) => x[0]))
   for (const x of read('finais-ligacoes.json') as { de: string; para: string; f: string; l: string[]; fim: string }[]) add(`ligacao:${x.de}:${x.para}`, x.f, 'Fortaleza', 'própria', ['tabela de finais'], x.l, (r) => {
     const c = load(x.f)!
     for (const u of x.l) play(c, u)

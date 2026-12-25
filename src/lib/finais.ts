@@ -272,6 +272,8 @@ export function split(minutes: number, rating: number, day: number): { tactics: 
 /** "Gg1g8 Ra7" → setas e círculos */
 export const shapesOf = (marks: string): Shape[] => marks.split(' ').filter(Boolean).map((m) => ({ brush: m[0] as Shape['brush'], orig: m.slice(1, 3), dest: m.slice(3, 5) || undefined }) as Shape)
 
+/** Todos os peões na mesma metade do tabuleiro. */
+const oneSide = (fen: string) => { const c = piecesFromFen(fen).filter((x) => x.p[1] === 'P').map((x) => x.sq.charCodeAt(0) - 97); return Math.min(...c) >= 3 || Math.max(...c) <= 4 }
 /** Temas do curso que combinam com o material de um final do aluno. */
 export function themesFor(fen: string): Theme[] {
   const by = { w: '', b: '' }
@@ -287,9 +289,10 @@ export function themesFor(fen: string): Theme[] {
   if (!pa && !pb) ids.push(...(n === '01' ? ['oposicao', 'casas-chave', 'peao-torre', 'oposicao-distante'] : n === '02' ? ['dois-peoes'] : n === '11' ? ['bloqueados', 'corrida', 'contorno'] : n === '12' ? ['passado-distante', 'triangulacao'] : ['golpe-peao', 'passado-distante', 'corrida']))
   else if (pair === 'RvR') {
     const edge = n === '01' && piecesFromFen(fen).some((x) => x.p[1] === 'P' && 'ah'.includes(x.sq[0]))
-    ids.push(...(edge ? ['vancura', 'lucena-torre'] : []), ...(n === '02' ? ['torre-dois-peoes'] : n === '01' ? [] : ['torres-peao-cada']), 'philidor', 'lucena', 'rei-cortado', 'corte-fileira', 'philidor-imperfeita', 'torre-frente')
+    ids.push(...(edge ? ['vancura', 'lucena-torre'] : []), ...(n === '02' ? ['torre-dois-peoes'] : n === '01' ? [] : n === '12' && oneSide(fen) ? ['torres-dois-um'] : ['torres-peao-cada']), 'philidor', 'lucena', 'rei-cortado', 'corte-fileira', 'philidor-imperfeita', 'torre-frente')
   } else if (n === '00' && ['vB', 'vN', 'vNN', 'vBB', 'vBN'].includes(pair)) ids.push('material-minimo')
   else if (n === '00' && (pair === 'vQR' || pair === 'vQQ')) ids.push('dama-torre-escada')
+  else if (n === '00' && ['BBvQ', 'BNvQ', 'NNvQ'].includes(pair)) ids.push('fortalezas')
   else if (pair === 'BvQ' || pair === 'NvQ') ids.push('dama-peca')
   else if (pair === 'BvB') {
     const c = piecesFromFen(fen).filter((x) => x.p[1] === 'B').map((x) => (x.sq.charCodeAt(0) + +x.sq[1]) % 2)
@@ -300,7 +303,7 @@ export function themesFor(fen: string): Theme[] {
   else if (pair === 'NvN') ids.push('cavalos')
   else if (pair === 'QvQ') ids.push('dama-passado')
   else if (pair === 'QvR') ids.push('dama-torre')
-  else if (pair === 'BvR' || pair === 'NvR') ids.push('torre-peca')
+  else if (pair === 'BvR' || pair === 'NvR') ids.push('torre-peca', ...(pair === 'BvR' && n === '01' ? ['fortalezas'] : []))
   return ids.map((i) => themeOf(i)!)
 }
 

@@ -40,7 +40,7 @@ function One({ it, hide, last, onNext }: { it: Item; hide?: boolean; last: boole
   const [ok, setOk] = useState(true)
   const [slow, setSlow] = useState(false)
   const [view, setView] = useState<{ fen: string; last: [string, string] | null; arrows: Shape[] }>({ fen: d.f, last: null, arrows: [] })
-  const [msg, setMsg] = useState<{ t: string; e: Tone }>({ t: d.n ? `Mate em ${d.n}. Qual é o primeiro lance?` : `As ${moverName(d.f)} jogam. Com os melhores lances dos dois lados, como está para elas?`, e: 'pensar' })
+  const [msg, setMsg] = useState<{ t: string; e: Tone }>({ t: d.n ? `Mate em ${d.n}. Qual é o primeiro lance?` : `${theme.motor ? 'Avaliação do motor, em profundidade: esta posição tem peças demais para a tabela exata. ' : ''}As ${moverName(d.f)} jogam. Com os melhores lances dos dois lados, como está para elas?`, e: 'pensar' })
   const line = useMemo(() => formatLine(d.f, uciLineToSan(d.f, d.l)), [d])
   const keeps = useMemo(() => d.ok.map((u) => sanPt(uciLineToSan(d.f, [u])[0])), [d])
 

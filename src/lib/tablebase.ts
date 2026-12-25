@@ -12,6 +12,8 @@ const cache = new Map<string, TbResult>()
 export const TIMEOUT = 8000
 export const NO_TABLE = 'Resultado exato indisponível agora.'
 
+/** Acima de 7 peças não há tabela pública: o que existe é avaliação do motor. */
+export const beyond = (fen: string) => piecesFromFen(fen).length > 7
 export const eligible = (fen: string) => piecesFromFen(fen).length <= 7 && !/[KQkq]/.test(fen.split(' ')[2] ?? '')
 export function parseTable(j: { category?: string; moves?: { uci: string; san: string; category: string }[] }): TbResult {
   const v = (c?: string) => OF[c ?? ''] ?? null

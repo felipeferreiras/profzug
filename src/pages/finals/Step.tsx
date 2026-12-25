@@ -9,14 +9,16 @@ import { Gate } from '../../components/LimitNote'
 import Round from './Round'
 import { Loading, useDrills } from './Course'
 import table from '../../data/finais-tabela.json'
+import motor from '../../data/finais-motor.json'
 import { FLOWS, FUN, STEPS } from '../../data/finais-temas'
 import { EXEC, RESULT, STEP_MASTER, STEP_N, STEP_NEED, closeStep, masters, stepStage, levelGuess, nextFinal, record, required, stepItems, themeOf, addRun, closeExec, execLeft, execPosition, type Drill, type Drills, type ExecId } from '../../lib/finais'
 import { turnOf } from '../../lib/chessutil'
+import { beyond } from '../../lib/tablebase'
 import { gainXp, getState, setState, useStore } from '../../lib/store'
 import { left, spend } from '../../lib/usage'
 
 const Head = ({ title, sub }: { title: string; sub: string }) => <div className="page-head"><div><a className="small" href="#/finais">← Finais</a><h1>{title}</h1><p>{sub}</p></div></div>
-const known = (fen: string) => (table as Record<string, Drill['r']>)[fen]
+const known = (fen: string) => ((table as Record<string, Drill['r']>)[fen] ?? (motor as Record<string, Drill['r']>)[fen])
 
 export function StepPage({ id }: { id: string }) {
   const st = STEPS.find((s) => s.id === id)!
@@ -155,7 +157,7 @@ export function FlowPage({ id }: { id: string }) {
       <div className="study">
         <div className="board-col"><Board fen={st.fen} orientation="w" movable="none" /></div>
         <div className="panel">
-          <span className="small muted">Posição {i + 1} de {x.steps.length} · {turnOf(st.fen) === 'w' ? 'brancas' : 'pretas'} jogam</span>
+          <span className="small muted">Posição {i + 1} de {x.steps.length} · {turnOf(st.fen) === 'w' ? 'brancas' : 'pretas'} jogam{beyond(st.fen) && ' · avaliação do motor'}</span>
           <Coach text={msg.t} tone={msg.e} />
           {!ans && <div className="row" role="group" aria-label="Avaliação da posição">{ASK.map(([r, t]) => <button key={r} className="btn" onClick={() => setAns(r)}>{t}</button>)}</div>}
           {ans && i + 1 < x.steps.length && <div className="row"><button className="btn pri" onClick={() => { setI(i + 1); setAns(null) }}>Acrescentar um detalhe</button></div>}

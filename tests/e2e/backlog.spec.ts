@@ -71,6 +71,21 @@ test('Lucena: a sequência inteira avança, volta e termina na ponte', async ({ 
   await expect(page.getByText('0 de 13')).toBeVisible()
 })
 
+test('finais novos: o 2 contra 1 vira Philidor, e 4 contra 3 avisa que o resultado é do motor', async ({ page }) => {
+  await page.goto('/#/finais/tema/torres-dois-um')
+  await page.getByRole('button', { name: 'Ver lance a lance' }).click()
+  const next = page.getByRole('button', { name: 'Avançar' })
+  for (let i = 0; i < 20 && (await next.isEnabled()); i++) await next.click()
+  await expect(page.getByText('E continuam. Empate.')).toBeVisible()
+  await page.goto('/#/finais/tema/torres-quatro-tres')
+  await expect(page.getByText('De onde vem o resultado:')).toBeVisible()
+  await page.goto('/#/finais/tema/torres-quatro-tres/treino')
+  await expect(page.getByText(/Avaliação do motor, em profundidade/)).toBeVisible()
+  // sem tabela para tantas peças, o jogo segue com o motor e diz isso
+  await page.goto('/#/finais/tema/torres-quatro-tres/jogar')
+  await expect(page.getByText(/Com mais de 7 peças não existe tabela pública/)).toBeVisible({ timeout: 25_000 })
+})
+
 test('tela inicial: aluno novo responde duas perguntas e vê as duas academias', async ({ page }) => {
   await page.goto('/#/inicio')
   await expect(page.getByRole('heading', { name: 'Comece por aqui' })).toBeVisible()
@@ -109,7 +124,7 @@ test('backup: mostra o que muda, avisa quando tem menos e dá para desfazer', as
 
 for (const width of [320, 390]) test(`telas novas cabem em ${width} px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 800 })
-  for (const r of ['inicio', 'finais/tema/lucena', 'finais/tema/vancura', 'treinador/passaporte', 'taticas/ciclos', 'taticas/ciclos/entrada', 'config']) {
+  for (const r of ['inicio', 'finais/tema/lucena', 'finais/tema/vancura', 'finais/tema/fortalezas', 'finais/tema/torres-tres-dois', 'finais/tema/bispo-cavalo', 'treinador/passaporte', 'taticas/ciclos', 'taticas/ciclos/entrada', 'config']) {
     await page.goto('/#/' + r)
     await page.waitForTimeout(500)
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)

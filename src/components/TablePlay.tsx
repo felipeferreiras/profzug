@@ -5,7 +5,7 @@ import Coach, { type Tone } from './Coach'
 import { Icon } from './Icon'
 import { engine, winPct } from '../lib/engine'
 import { decided } from '../lib/finais'
-import { eligible, probe, type TbMove, type Verdict } from '../lib/tablebase'
+import { beyond, eligible, probe, type TbMove, type Verdict } from '../lib/tablebase'
 import { moveToUci, piecesFromFen, playUci, safeChess, sanPt, turnOf, type Color } from '../lib/chessutil'
 import { sfx, sfxForSan } from '../lib/sound'
 
@@ -13,7 +13,7 @@ const RANK = { vitória: 2, empate: 1, derrota: 0 }
 const FLIP = { vitória: 'derrota', empate: 'empate', derrota: 'vitória' } as const
 /** Lances que o aluno precisa segurar quando o objetivo é empatar. */
 const HOLD = 15
-interface Look { v: Verdict; moves: TbMove[]; best?: string; est: boolean }
+interface Look { v: Verdict; moves: TbMove[]; best?: string; est: boolean; /** motor sem veredito claro: não muda o resultado em jogo */ soft?: boolean }
 interface Pos { fen: string; last: [string, string] | null }
 
 async function look(fen: string): Promise<Look> {
@@ -26,10 +26,11 @@ async function look(fen: string): Promise<Look> {
       /* sem tabela: segue com o motor, avisando */
     }
   }
-  const r = await engine.analyse(fen, { depth: 16 })
+  const big = beyond(fen)
+  const r = await engine.analyse(fen, { depth: big ? 18 : 16 })
   const w = winPct(r.lines[0])
   const wp = turnOf(fen) === 'w' ? w : 100 - w
-  return { v: wp > 70 ? 'vitória' : wp < 30 ? 'derrota' : 'empate', moves: [], best: r.bestmove ?? undefined, est: true }
+  return { v: wp > (big ? 67 : 70) ? 'vitória' : wp < (big ? 33 : 30) ? 'derrota' : 'empate', moves: [], best: r.bestmove ?? undefined, est: true, soft: big && Math.abs(wp - 50) > 9 && Math.abs(wp - 50) <= 17 }
 }
 async function reply(fen: string, l: Look): Promise<string | undefined> {
   if (l.est) return l.best
@@ -126,15 +127,16 @@ export default function TablePlay({ fen: from, known, mate, onDone, onFirst, str
       const l = await look(ch.fen())
       if (!on()) return
       setEst(l.est)
-      const now = FLIP[l.v]
-      if (RANK[now] < RANK[goal] && strict && !l.est) {
+      const now = l.soft ? goal : FLIP[l.v]
+      // acima de 7 peças o motor é o único juiz e vale como resultado; com tabela fora do ar, não
+      const sure = !l.est || beyond(ch.fen())
+      if (RANK[now] < RANK[goal] && strict && sure) {
         return end(false, `${sanPt(m.san)} deixa a vitória escapar: ${ch.moves().some((x) => /x/.test(x)) ? 'o adversário pode capturar' : 'o rei adversário escapa ou fica sem lances'}.`)
       }
-      if (RANK[now] < RANK[goal] && !(strict && l.est)) {
+      if (RANK[now] < RANK[goal] && !(strict && !sure)) {
         const alt = (await look(before)).moves.filter((x) => x.v === goal && x.uci !== moveToUci(m)).slice(0, 4).map((x) => sanPt(x.san))
         if (!on()) return
-        // estimativa do motor não vira nota: só resultado exato conta como deslize
-        if (!l.est) { setSlips((x) => x + 1); first(false, `${sanPt(m.san)} mudou o resultado.`) }
+        if (sure) { setSlips((x) => x + 1); first(false, `${sanPt(m.san)} mudou o resultado.`) }
         setSt('slip')
         sfx('fail')
         const n = playUci(safeChess(ch.fen()), (await reply(ch.fen(), l)) ?? '')
@@ -187,7 +189,7 @@ export default function TablePlay({ fen: from, known, mate, onDone, onFirst, str
           Você joga de {me === 'w' ? 'brancas' : 'pretas'} · {mine} {mine === 1 ? 'lance' : 'lances'}{goal === 'empate' && ` de ${HOLD}`} · {strict ? 'sem voltar lances' : `${slips} ${slips === 1 ? 'deslize' : 'deslizes'}`}
         </div>
         <p className="tiny muted" style={{ margin: 0 }}>
-          {est ? 'Resultado exato indisponível agora: a tabela não respondeu. Os avisos deste trecho são estimativa do Stockfish e não contam como erro. O seu progresso está salvo.' : `Resultado exato, da tabela pública de finais do Lichess. Só a posição (${piecesFromFen(cur.fen).length} peças) é enviada.`}
+          {est && beyond(cur.fen) ? 'Com mais de 7 peças não existe tabela pública. Os avisos são avaliação do Stockfish e só aparecem quando a diferença é clara. Se sobrarem 7 peças ou menos, passa a valer a tabela exata.' : est ? 'Resultado exato indisponível agora: a tabela não respondeu. Os avisos deste trecho são estimativa do Stockfish e não contam como erro. O seu progresso está salvo.' : `Resultado exato, da tabela pública de finais do Lichess. Só a posição (${piecesFromFen(cur.fen).length} peças) é enviada.`}
         </p>
       </div>
     </div>
