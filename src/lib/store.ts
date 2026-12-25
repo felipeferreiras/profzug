@@ -7,6 +7,7 @@ import { addDays, dayOf, restDays, type Ciclos } from './ciclos'
 import type { Meter } from './usage'
 import type { PlanId } from '../config/plans'
 import type { Tour } from './skills'
+import type { Last } from './aprendizado'
 import { useSyncExternalStore } from 'react'
 import { compareBackup, sanitizeState, readBackup, writeBackup, restore } from './sanitize'
 import { srsReview, type SrsItem } from './srs'
@@ -133,6 +134,10 @@ export interface State {
   tour?: Tour
   /** Plano do dia: tempo escolhido e tarefas abertas hoje. */
   plan: { minutes: number; day: string; done: string[] }
+  /** Desfechos por dia e área, na ordem de OUTCOMES. */
+  learn: Record<string, Record<string, number[]>>
+  /** Última posição aberta num treino, para continuar de onde parou. */
+  last?: Last
   /** De qual perfil de divulgação o aluno veio (?canal=). */
   origin: { first?: { id: string; at: string }; last?: { id: string; at: string }; visits: Record<string, number> }
   settings: { sound: boolean; coords: boolean; boardTheme: 'verde' | 'madeira' | 'azul'; lichessToken?: string; pieceAnim: boolean; proxy?: string; /** aceitou baixar o modelo de jogadores (Maia-2) */ humano?: boolean; /** simula os limites de um plano neste aparelho */ plan?: PlanId }
@@ -181,6 +186,7 @@ const DEFAULT: State = {
   skills: {},
   challenge: {},
   plan: { minutes: 20, day: '', done: [] },
+  learn: {},
   origin: { visits: {} },
   settings: { sound: true, coords: true, boardTheme: 'verde', pieceAnim: true },
 }

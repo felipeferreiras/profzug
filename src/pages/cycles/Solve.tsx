@@ -8,6 +8,10 @@ import { formatLine, playUci, safeChess, sanPt, turnOf, uciLineToSan } from '../
 import { engine } from '../../lib/engine'
 import { sfx, sfxForSan } from '../../lib/sound'
 import type { Shape } from '../../lib/pgn'
+import { PAUSE } from '../../lib/movimento'
+import { useSequence } from '../../lib/useSequence'
+import SeqControls from '../../components/SeqControls'
+import { closeLast, remember, type Outcome, type Place } from '../../lib/aprendizado'
 
 const CAP = 900
 /** Segundos com a página à vista. */
@@ -27,7 +31,7 @@ export function useActive() {
   return () => Math.min(CAP, Math.round((acc.current + (from.current === null ? 0 : performance.now() - from.current)) / 100) / 10)
 }
 
-export default function Solve({ it, fast, exam, ask, onScore, onNext, last }: { it: Item; fast?: boolean; /** prova: nada é dito antes de confirmar a resposta */ exam?: boolean; /** pergunta o motivo do erro */ ask?: (why: string) => void; onScore: (s: Score, move: string | null, /** respondeu a linha inteira na primeira confirmação */ whole?: boolean) => void; /** segundos totais, com a conferência */ onNext: (secs: number) => void; last?: boolean }) {
+export default function Solve({ it, fast, exam, ask, onScore, onNext, last, place }: { place?: Place; it: Item; fast?: boolean; /** prova: nada é dito antes de confirmar a resposta */ exam?: boolean; /** pergunta o motivo do erro */ ask?: (why: string) => void; onScore: (s: Score, move: string | null, /** respondeu a linha inteira na primeira confirmação */ whole?: boolean, outcome?: Outcome) => void; /** segundos totais, com a conferência */ onNext: (secs: number) => void; last?: boolean }) {
   const me = turnOf(it.fen)
   const need = it.trap || fast ? 1 : Math.ceil(it.line.length / 2)
   const [fen, setFen] = useState(it.fen)
@@ -45,11 +49,14 @@ export default function Solve({ it, fast, exam, ask, onScore, onNext, last }: { 
   const wrong = useRef('')
   const busy = useRef(false)
   const live = useRef(true)
+  const gave = useRef(false)
+  const q = useSequence()
   const secs = useActive()
   const btn = useRef<HTMLButtonElement>(null)
   const line = useMemo(() => formatLine(it.fen, uciLineToSan(it.fen, it.line)), [it])
   useEffect(() => {
     live.current = true
+    if (place) remember(place, it.fen, me)
     return () => { live.current = false }
   }, [])
   useEffect(() => { if (end) btn.current?.focus({ preventScroll: true }) }, [end])
@@ -60,7 +67,8 @@ export default function Solve({ it, fast, exam, ask, onScore, onNext, last }: { 
     setMsg({ t, e: kind === 'certo' ? 'certo' : 'atencao' })
     sfx(kind === 'certo' ? 'ok' : 'fail')
     const first = pts.current > 0 ? 1 : 0
-    onScore([first, pts.current, need, secs()], move, exam && need > 1 ? sent.current === 1 && kind === 'certo' : undefined)
+    onScore([first, pts.current, need, secs()], move, exam && need > 1 ? sent.current === 1 && kind === 'certo' : undefined, gave.current ? 'solucao' : kind === 'certo' ? 'primeira' : 'erro')
+    if (kind === 'certo' || gave.current) closeLast(it.fen)
   }
   const show = (from: string, u: string) => { setFen(from); setMark(null); setArrows([{ orig: u.slice(0, 2), dest: u.slice(2, 4), brush: 'G' }]) }
   const trapText = () => {
@@ -115,7 +123,7 @@ export default function Solve({ it, fast, exam, ask, onScore, onNext, last }: { 
       if (r) { setFen(ch.fen()); setMark([r.from, r.to]); sfxForSan(r.san) }
       setIdx(idx + 2)
       busy.current = false
-    }, 380)
+    }, PAUSE)
   }
   /** Posição depois da linha já aceita e dos lances dados. */
   const after = (moves: string[]) => {
@@ -159,6 +167,7 @@ export default function Solve({ it, fast, exam, ask, onScore, onNext, last }: { 
     finish(g.bad ? null : moves[0], g.good ? 'parte' : 'erro', `${g.good ? `O começo está certo, mas ${sanPt(m.san)} não era a continuação` : `${sanPt(m.san)} não é o lance`}. A linha: ${line}.${about}`)
   }
   const giveUp = () => {
+    gave.current = true
     show(exam ? after([]).ch.fen() : fen, it.trap ? it.trap.ok[0] : it.line[idx])
     setBuf([])
     finish(null, pts.current ? 'parte' : 'erro', it.trap ? trapText() : `A linha: ${line}.${about}`)
@@ -175,7 +184,7 @@ export default function Solve({ it, fast, exam, ask, onScore, onNext, last }: { 
   }
   return (
     <div className="study">
-      <div className="board-col"><Board fen={fen} orientation={me} onMove={end ? undefined : onMove} movable={end || (exam && fast && buf.length > 0) ? 'none' : exam ? turnOf(fen) : me} lastMove={mark} autoShapes={arrows} /></div>
+      <div className="board-col"><Board fen={q.cur?.fen ?? fen} orientation={me} onMove={end ? undefined : onMove} movable={end || (exam && fast && buf.length > 0) ? 'none' : exam ? turnOf(fen) : me} lastMove={q.cur ? q.cur.last : mark} autoShapes={q.cur ? [] : arrows} /></div>
       <div className="panel">
         <Coach text={msg.t} tone={msg.e} />
         {!end && exam && (
@@ -196,9 +205,11 @@ export default function Solve({ it, fast, exam, ask, onScore, onNext, last }: { 
           </div>
         )}
         {refute && <p className="small" style={{ margin: 0 }} role="status">{refute}</p>}
+        <SeqControls q={q} />
         {end && (
           <div className="row">
             <button ref={btn} className="btn pri" onClick={() => onNext(secs())}>{last ? 'Concluir' : 'Próxima'}</button>
+            {!q.n && (it.trap ? 0 : it.line.length) > 0 && <button className="btn" onClick={() => q.play(it.fen, it.line)}>Ver a linha</button>}
             {wrong.current && !refute && <button className="btn ghost" onClick={explain}>Por que não?</button>}
             <a className="btn ghost" href={`#/analise/fen/${encodeURIComponent(it.fen)}`}>Analisar</a>
           </div>

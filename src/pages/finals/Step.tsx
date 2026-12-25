@@ -6,7 +6,9 @@ import Coach, { type Tone } from '../../components/Coach'
 import NextSteps from '../../components/NextSteps'
 import TablePlay from '../../components/TablePlay'
 import { Gate } from '../../components/LimitNote'
-import Round from './Round'
+import Round, { type Mark } from './Round'
+import SessionEnd from '../../components/SessionEnd'
+import { helped } from '../../lib/aprendizado'
 import { Loading, useDrills } from './Course'
 import table from '../../data/finais-tabela.json'
 import motor from '../../data/finais-motor.json'
@@ -107,10 +109,13 @@ function Test({ d, id, onExit }: { d: Drills; id: string; onExit: () => void }) 
   const st = STEPS.find((s) => s.id === id)!
   const make = () => stepItems(d, st, getState().finals)
   const [items, setItems] = useState(make)
-  const [res, setRes] = useState<{ theme: string; ok: boolean }[] | null>(null)
+  const [res, setRes] = useState<Mark[] | null>(null)
   const [stop, setStop] = useState(false)
+  const [redo, setRedo] = useState<typeof items | null>(null)
+  const [marks, setMarks] = useState<Mark[] | null>(null)
   if (stop) return <><Coach text="Prova interrompida. Nada foi registrado." /><NextSteps steps={[{ onClick: onExit, label: 'Voltar à etapa' }]} /></>
-  if (!res) return <Round items={items} title={`Prova da etapa, ${STEP_NEED} para fechar`} hide onStop={() => setStop(true)} onEnd={(r) => {
+  if (res && redo) return <Round key="redo" review items={redo} title="Revisão do que precisou de ajuda" onStop={() => setRedo(null)} onEnd={(r) => { setMarks(r); setRedo(null) }} />
+  if (!res) return <Round items={items} place={{ title: `Prova da etapa: ${st.name}`, href: `#/finais/etapa/${id}`, note: 'A prova recomeça, com posições sorteadas de novo.' }} title={`Prova da etapa, ${STEP_NEED} para fechar`} hide onStop={() => setStop(true)} onEnd={(r) => {
     const first = !getState().finalsCourse.steps[id]?.passed
     const good = r.filter((x) => x.ok).length
     setState((s) => {
@@ -130,12 +135,12 @@ function Test({ d, id, onExit }: { d: Drills; id: string; onExit: () => void }) 
     <div className="col" style={{ maxWidth: 760 }}>
       <Coach tone={pass ? 'certo' : 'atencao'} text={`${good} de ${res.length}. ${pass ? 'Etapa concluída.' : `São ${STEP_NEED} para concluir.`}${pass && id === 'mates' && execLeft(s.finalsCourse).length ? ' Agora execute os mates sem ajuda para dominar.' : ''}${miss.length ? ` ${pass ? 'Ainda vale olhar' : 'Estude antes de repetir'}: ${miss.map((m) => themeOf(m)!.name).join(', ')}.` : ''}`} />
       {pass && <div className="card"><h3>E agora</h3><p style={{ margin: 0 }}>{nx.kind === 'pausa' ? st.after : nx.step.id === id ? st.after : `A sequência segue com a etapa “${nx.step.name}”.`}</p></div>}
-      <NextSteps steps={[
+      <SessionEnd list={(marks ?? res).map((x) => x.o)} review={!!marks} onReview={() => setRedo((marks ?? res).filter((x) => helped(x.o)).map((x) => items.find((y) => y.theme === x.theme && y.i === x.i)!))} steps={[
         !pass && !!miss[0] && { href: `#/finais/tema/${miss[0]}`, label: `Estudar: ${themeOf(miss[0])!.name}` },
         pass && nx.kind === 'pausa' && { href: '#/taticas', label: 'Treinar tática' },
         pass && id === 'mates' && !!execLeft(s.finalsCourse)[0] && { href: `#/finais/etapa/mates/${execLeft(s.finalsCourse)[0]}`, label: `Executar: ${themeOf(execLeft(s.finalsCourse)[0])!.name}` },
         pass && { href: '#/finais', label: nx.kind === 'pausa' ? 'Ver o curso' : 'Continuar o curso' },
-        !pass && left('finals') > 0 && { onClick: () => { setItems(make()); setRes(null) }, label: 'Refazer a prova', icon: 'retry' as const },
+        !pass && left('finals') > 0 && { onClick: () => { setItems(make()); setMarks(null); setRes(null) }, label: 'Refazer a prova', icon: 'retry' as const },
         { onClick: onExit, label: 'Voltar à etapa' },
       ]} />
     </div>

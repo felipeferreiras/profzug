@@ -35,7 +35,7 @@ export default function Plans() {
       {!ENFORCE && <div className="notice">A plataforma está em teste: tudo está liberado no nível Pro, de graça, e ainda não há assinatura. Os números abaixo podem mudar até o lançamento.</div>}
       <div className="grid g3 mt">
         {PLAN_IDS.map((id) => (
-          <div key={id} className={'card col' + (sim === id ? ' hl' : '')}>
+          <div key={id} className={'card col' + (sim === id ? ' sel' : '')}>
             <div>
               <h2 style={{ margin: 0 }}>{PLANS[id].name}</h2>
               <p className="small muted" style={{ margin: '4px 0 0' }}>{PLANS[id].who}</p>

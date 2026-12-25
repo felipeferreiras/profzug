@@ -11,8 +11,9 @@ import { toast } from '../lib/router'
 import { parsePgn, toPgn, mainline, type Shape, type GameTree } from '../lib/pgn'
 import { sanPt, safeChess, playUci, type Color } from '../lib/chessutil'
 import { sfx, sfxForSan } from '../lib/sound'
+import { PAUSE } from '../lib/movimento'
 
-export default function StudyBoard({ pgn, editable, onChange, compact, afterPractice }: { pgn: string; editable?: boolean; onChange?: (pgn: string) => void; compact?: boolean; afterPractice?: ReactNode }) {
+export default function StudyBoard({ pgn, editable, onChange, compact, afterPractice, start = 0, onAt }: { pgn: string; editable?: boolean; onChange?: (pgn: string) => void; compact?: boolean; afterPractice?: ReactNode; /** lance da linha principal em que abre */ start?: number; onAt?: (ply: number, fen: string) => void }) {
   const initial = useMemo<GameTree>(() => parsePgn(pgn), [pgn])
   const t = useTree(initial)
   const trainColor = (initial.headers.Treino as Color | undefined) ?? null
@@ -26,7 +27,16 @@ export default function StudyBoard({ pgn, editable, onChange, compact, afterPrac
   useEffect(() => {
     if (initial.truncated) toast('Capítulo muito longo: mostrando só o começo.')
     t.load(initial)
+    const n = start > 0 ? mainline(initial.root)[start] : undefined
+    if (n) t.goTo(n.id)
   }, [initial]) // eslint-disable-line
+  useEffect(() => {
+    if (!onAt || practice) return
+    const ply = mainline(t.tree.root).indexOf(t.node)
+    // só depois que o aluno para num lance: passar rápido não conta
+    const id = ply > 0 ? setTimeout(() => onAt(ply, t.node.fen), 500) : 0
+    return () => clearTimeout(id)
+  }, [t.node, practice]) // eslint-disable-line
 
   const changed = () => {
     t.refresh()
@@ -53,7 +63,7 @@ export default function StudyBoard({ pgn, editable, onChange, compact, afterPrac
       t.goTo(expected.id)
       setPMsg(expected.comment ? `Certo. ${expected.comment}` : 'Certo, é esse')
       const reply = expected.children[0]
-      if (reply) setTimeout(() => { t.goTo(reply.id); sfxForSan(reply.san ?? ''); if (!reply.children[0]) setPMsg('Fim da linha. Muito bem.') }, 450)
+      if (reply) setTimeout(() => { t.goTo(reply.id); sfxForSan(reply.san ?? ''); if (!reply.children[0]) setPMsg('Fim da linha. Muito bem.') }, PAUSE)
       else setPMsg('Fim da linha. Muito bem.')
     } else {
       const ch = safeChess(t.node.fen)
@@ -70,7 +80,7 @@ export default function StudyBoard({ pgn, editable, onChange, compact, afterPrac
     setOrientation(myColor)
     setPMsg(`Jogue os lances das ${myColor === 'w' ? 'brancas' : 'pretas'}. O tabuleiro responde com a linha do estudo.`)
     const root = t.tree.root
-    if (safeChess(root.fen).turn() !== myColor && root.children[0]) setTimeout(() => t.goTo(root.children[0].id), 400)
+    if (safeChess(root.fen).turn() !== myColor && root.children[0]) setTimeout(() => t.goTo(root.children[0].id), PAUSE)
   }
 
   const comment = t.node.comment || (t.node === t.tree.root ? t.tree.root.comment : '')

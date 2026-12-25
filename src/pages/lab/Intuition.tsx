@@ -37,7 +37,7 @@ export default function Intuition() {
   const [ans, setAns] = useState<number | null>(null)
   const [ok, setOk] = useState(0)
   if (!all) return <p className="muted">Abrindo suas partidas…</p>
-  if (!list.length) return <div className="card" style={{ maxWidth: 680 }}><Coach text="Este exercício usa as suas partidas. Analise algumas no Treinador e volte aqui." /><a className="btn pri mt" href="#/treinador">Ir ao Treinador</a></div>
+  if (!list.length) return <div className="card" style={{ maxWidth: 680 }}><Coach text="Este exercício usa as suas partidas. Analise algumas no Raio-X e volte aqui." /><a className="btn pri mt" href="#/treinador">Ir ao Treinador</a></div>
   const q = list[i]
   if (!q)
     return (

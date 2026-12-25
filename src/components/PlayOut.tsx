@@ -6,6 +6,7 @@ import { Icon } from './Icon'
 import { engine, winPct } from '../lib/engine'
 import { safeChess, playUci, sanPt, uciLineToSan, turnOf, type Color } from '../lib/chessutil'
 import { sfx, sfxForSan } from '../lib/sound'
+import { rest } from '../lib/movimento'
 
 /** Lances do aluno até o objetivo contar como cumprido. */
 const LENGTH = 15
@@ -51,7 +52,9 @@ export default function PlayOut({ fen: from, me, goal, onDone }: { fen: string; 
     }
   }
   const reply = async (fen: string, n: number) => {
+    const since = Date.now()
     const r = await engine.analyse(fen, { depth: 13 })
+    await rest(since)
     if (!live.current) return
     const now = pov(winPct(r.lines[0]))
     setWp(now)

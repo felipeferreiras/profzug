@@ -32,13 +32,18 @@
 
 ## 2. Rotas e subrotas
 
-**27 rotas** (contando subrotas e variações com parâmetro), mais 2 entradas por query string. Arquivos em `src/pages/`, salvo indicação.
+**32 rotas** (contando subrotas e variações com parâmetro), mais 2 entradas por query string. Arquivos em `src/pages/`, salvo indicação.
 
 ### 2.1 Comece aqui
 
 | Rota | Arquivo | Objetivo | Chega-se por | Vai para |
 |---|---|---|---|---|
-| `#/inicio` (também `#/` e vazio; rota desconhecida mostra "Página não encontrada") | `Home.tsx` | Painel do dia: nível, ofensiva, rating de puzzles, revisões pendentes, missões, mapa de calor de 4 semanas, puzzle do dia, estudo em destaque (ou "Estudo do vídeo" do canal), plano da semana do Raio-X, "Comece por aqui" para aluno novo, as duas academias, trilhas | Logo e "Fortaleza" no menu lateral; "Início" no menu do celular; links de canal; `Settings` não liga para cá | `#/perfil`, `#/taticas`, `#/taticas/p/:id` (puzzle do dia), `#/estudos/:id` (destaque), `#/estudos`, itens do plano (rotas do Raio-X), as 6 trilhas |
+| `#/conhecer` | `Vitrine.tsx` | Apresentação: proposta, posição para jogar, três cursos, como funciona e planos. Cabeçalho próprio, sem menu do aluno | Primeira visita; Conta | `#/hoje`, `#/planos`, cursos |
+| `#/hoje` | `Hoje.tsx` | Área do aluno: última posição, quem joga, "Continuar", próximo exercício, treino do dia, ofensiva, revisões, missões, focos da semana | Menu; logo | Treinos |
+| `#/inicio` (também `#/` e vazio) | `App.tsx` | Mostra a apresentação para quem nunca treinou e Hoje para quem já treinou (`started` em `lib/aprendizado.ts`) | Endereço do site | Conforme o caso |
+| `#/treinos` | `Treinos.tsx` | Os três cursos, com onde cada um parou, e os outros treinos | Menu | Cursos |
+| `#/progresso` | `Progresso.tsx` | Acertos de primeira, com dica e soluções consultadas, por curso e período; nível, ofensiva, atividade | Menu | Passaporte, relatório, comparação, temas |
+| `#/conta` | `Conta.tsx` | Planos, configurações e apresentação | Botão "Conta" no celular; quadro do nível no computador | `#/planos`, `#/config` |
 | `#/perfil` | `Profile.tsx` | Raio-X: baixa as partidas mais recentes do Chess.com e do Lichess (15, 100 ou 300 conforme o plano, com escolha de ritmo no Pro), gera relatório, diagnóstico, plano de treino; Raio-X profundo (Stockfish em 10 ou 40 partidas, guardadas para o Treinador) transforma erros em puzzles | Menu; botões "Fazer meu Raio-X" e "Começar Raio-X" da Home; "Ir para o Raio-X" em `#/taticas/erros` | Itens do plano (`#/estudos`, `#/taticas`, `#/taticas/corrida`, `#/estrategia`, `#/finais`, `#/taticas/erros`, `#/perfil`); "treinar" → `#/taticas/erros`; "estudar" de cada abertura → `#/estudos`; "Analisar" de cada partida → `#/analise/sessao/:cor` |
 | `#/perfil/abertura/:cor/:familia` | `OpeningFocus.tsx` | Uma abertura do aluno: partidas, primeiro desvio que se repete (ou primeiro erro da linha, achado pelo motor) e treino da posição | Plano e tabela de aberturas do Raio-X | Revisão, repertório, análise |
 | `#/treinador` | `Trainer.tsx` | Memória do aluno: erros recorrentes e efeito do treino. Início: plano do dia. Diagnóstico: `/erros`, `/ameacas`, `/nivel`, `/criticos`, `/vantagens`, `/finais`, `/trocas`, `/estruturas`, `/habitos`. Preparação: `/repertorio`, `/adversario`, `/calculo`, `/diario`, `/espelho` (contra mim ou contra um nível). Progresso: `/passaporte` (estado, provas e próximo passo de cada competência; abre sem partidas), `/relatorio`, `/comparar`. E `/padrao/:id`, `/treinar/:id`, `/treinar/:id/novas`, `/jogar/:partida/:lance` | Menu "Treinador" | `#/perfil`, `#/analise/fen/:fen`, `#/analise/sessao/:cor`, rotas de treino de cada padrão |
@@ -107,35 +112,23 @@
 
 ## 3. Árvore de navegação
 
-### 3.1 Menu lateral (computador, acima de 820 px) e menu do celular
+### 3.1 Menu pela intenção do aluno
+
+As mesmas cinco seções aparecem no menu lateral (computador) e na barra inferior (celular, até 820 px). A regra que diz a que seção cada endereço pertence está em `src/lib/nav.ts`. Os endereços antigos continuam valendo.
 
 ```mermaid
 flowchart LR
-  subgraph LATERAL["Menu lateral - acima de 820 px"]
-    L0["Logo: inicio"]
-    L1["Comece aqui"] --> L1a["Fortaleza: inicio"]
-    L1 --> L1b["Raio-X do perfil: perfil"]
-    L2["Treinar"] --> L2a["Táticas: taticas"]
-    L2 --> L2b["Estratégia: estrategia"]
-    L2 --> L2c["Finais: finais"]
-    L2 --> L2d["Repertório: aberturas"]
-    L3["Estudar"] --> L3a["Estudos: estudos"]
-    L3 --> L3b["Análise: analise"]
-    L4["Conta"] --> L4a["Planos: planos"]
-    L4 --> L4b["Configurações: config"]
-    L5["Rodapé: créditos"] --> L4b
-  end
-  subgraph CELULAR["Menu do celular - até 820 px"]
-    M1["Início: inicio"]
-    M2["Táticas: taticas"]
-    M3["Raio-X: perfil"]
-    M4["Estudos: estudos"]
-    M5["Análise: analise"]
-  end
-  CELULAR -.->|"sem acesso direto"| SEM["Estratégia, Finais, Repertório: só pela Home<br/>Planos e Configurações: nenhum caminho"]
+  A["Hoje: hoje"]
+  B["Treinos: treinos"] --> B1["Táticas"] & B2["Finais"] & B3["Repertório"] & B4["Estratégia"] & B5["Laboratório"] & B6["Preparação: treinador/repertorio"]
+  C["Análise: analise"] --> C1["Tabuleiro"] & C2["Raio-X: perfil"] & C3["Diagnóstico: treinador/erros"]
+  D["Estudos: estudos"]
+  E["Progresso: progresso"] --> E1["Passaporte"] & E2["Semana"] & E3["Comparação"]
+  F["Conta: conta"] --> F1["Planos"] & F2["Configurações"]
 ```
 
 ### 3.2 Links internos entre páginas
+
+No desenho, HOME é a tela inicial de antes da separação: leia como `#/hoje`.
 
 ```mermaid
 flowchart TD
@@ -502,3 +495,9 @@ Itens da seção de lacunas que já foram resolvidos no código:
 Ainda em aberto: os itens 6, 8, 9 e 10 do relatório (plano do Raio-X com destinos genéricos, "Treinar meus erros" sem levar ao treino, progresso de estudos por link e rotas silenciosas).
 
 Também no Treinador: `#/treinador/perguntar`, `#/treinador/conferir` e o torneio dentro de `#/treinador/espelho`.
+
+## Mudança de 2026-12-25: vitrine, área do aluno e menu por intenção
+
+- A tela inicial única virou duas: `#/conhecer` (apresentação) e `#/hoje` (aluno). `Home.tsx` saiu.
+- O menu passou a ter Hoje, Treinos, Análise, Estudos e Progresso. O botão "Mais" do celular saiu: planos e configurações ficam em Conta.
+- As seções 4 a 7 descrevem o site como era antes desta data.

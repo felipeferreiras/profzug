@@ -1,5 +1,6 @@
 import { BRAND } from '../config/brand'
 import { useState, type ChangeEvent } from 'react'
+import { systemCalm } from '../lib/movimento'
 import { useStore, useDemo, setState, resetAll, exportBackup, importBackup, previewBackup } from '../lib/store'
 import { loginLichess, logoutLichess } from '../lib/lichessAuth'
 import { validProxy } from '../lib/proxy'
@@ -58,7 +59,8 @@ export default function Settings() {
           <div style={{ maxWidth: 220 }}><Board fen="r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3" /></div>
           <label className="row"><input type="checkbox" checked={s.settings.coords} onChange={(e) => setState((st) => (st.settings.coords = e.target.checked))} /> Mostrar coordenadas</label>
           <label className="row"><input type="checkbox" checked={s.settings.sound} onChange={(e) => setState((st) => (st.settings.sound = e.target.checked))} /> Sons</label>
-          <label className="row"><input type="checkbox" checked={s.settings.pieceAnim} onChange={(e) => setState((st) => (st.settings.pieceAnim = e.target.checked))} /> Animar peças</label>
+          <label className="row"><input type="checkbox" checked={!s.settings.pieceAnim} onChange={(e) => setState((st) => (st.settings.pieceAnim = !e.target.checked))} /> Reduzir movimento</label>
+          <p className="tiny muted" style={{ margin: 0 }}>{systemCalm() ? 'Seu aparelho já pede menos movimento, e o site respeita isso. ' : ''}Sem animação, as peças trocam de casa na hora e as sequências só avançam quando você manda. A origem, o destino e a pausa antes da resposta continuam.</p>
         </div>
         <div className="col">
           <div className="card col">
@@ -77,7 +79,7 @@ export default function Settings() {
           <div className="card col">
             <h3>Seus dados</h3>
             {demo ? <p className="small" style={{ margin: 0 }}>Você está na demonstração. Saia dela para exportar, importar ou apagar o seu progresso.</p> : <>
-            <p className="small muted" style={{ margin: 0 }}>Tudo fica salvo só neste navegador, inclusive as partidas analisadas pelo Treinador. Faça backup para levar para outro aparelho. O arquivo não inclui o login do Lichess.</p>
+            <p className="small muted" style={{ margin: 0 }}>Tudo fica salvo só neste navegador, inclusive as partidas analisadas no Raio-X. Faça backup para levar para outro aparelho. O arquivo não inclui o login do Lichess.</p>
             <div className="row">
               <button className="btn sm" onClick={async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([await exportBackup()], { type: 'application/json' })); a.download = `${BRAND.slug}-backup.json`; a.click() }}>Exportar backup</button>
               <label className="btn sm">Importar backup<input type="file" hidden accept=".json" onChange={restoreFile} /></label>

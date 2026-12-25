@@ -4,7 +4,9 @@ import Coach from '../../components/Coach'
 import NextSteps from '../../components/NextSteps'
 import TablePlay from '../../components/TablePlay'
 import { Icon } from '../../components/Icon'
-import Round from './Round'
+import Round, { type Mark } from './Round'
+import SessionEnd from '../../components/SessionEnd'
+import { helped } from '../../lib/aprendizado'
 import Pairs from './Pairs'
 import { Gate } from '../../components/LimitNote'
 import Decide from './Decide'
@@ -259,10 +261,13 @@ function Work({ id, d, mode }: { id: string; d: Drills; mode: 'treino' | 'prova'
   const n = { treino: TRAIN_N, prova: EXAM_N, revisao: REVIEW_N }[mode]
   const make = () => pick(d, id, exam, n, getState().finals[id]?.seen ?? [])
   const [items, setItems] = useState<Item[]>(make)
-  const [res, setRes] = useState<{ ok: number; was: boolean } | null>(null)
+  const [res, setRes] = useState<{ ok: number; was: boolean; marks: Mark[] } | null>(null)
   const [stop, setStop] = useState(false)
+  const [redo, setRedo] = useState<Item[] | null>(null)
+  const [marks, setMarks] = useState<Mark[] | null>(null)
   if (stop) return <><Coach text="Rodada interrompida. Nada foi registrado." /><NextSteps steps={[{ href: href(id), label: 'Voltar ao tema' }]} /></>
-  if (!res) return <Round items={items} title={{ treino: 'Treino', prova: `Prova, ${EXAM_NEED} para passar`, revisao: `Revisão, ${REVIEW_NEED} para manter` }[mode]} onStop={() => setStop(true)} onEnd={(r) => {
+  if (res && redo) return <Round key="redo" review items={redo} title="Revisão do que precisou de ajuda" onStop={() => setRedo(null)} onEnd={(r) => { setMarks(r); setRedo(null) }} />
+  if (!res) return <Round items={items} place={{ title: `${{ treino: 'Treino', prova: 'Prova', revisao: 'Revisão' }[mode]} de final: ${themeOf(id)!.name}`, href: href(id, mode), note: 'A rodada recomeça, com posições sorteadas de novo.' }} title={{ treino: 'Treino', prova: `Prova, ${EXAM_NEED} para passar`, revisao: `Revisão, ${REVIEW_NEED} para manter` }[mode]} onStop={() => setStop(true)} onEnd={(r) => {
     const ok = r.filter((x) => x.ok).length
     const was = !!getState().finals[id]?.passed
     setState((s) => {
@@ -273,7 +278,8 @@ function Work({ id, d, mode }: { id: string; d: Drills; mode: 'treino' | 'prova'
     })
     if (mode !== 'revisao') spend('finals')
     gainXp(mode === 'prova' && ok >= EXAM_NEED && !was ? 50 : ok * 3, 'endgame')
-    setRes({ ok, was })
+    setMarks(null)
+    setRes({ ok, was, marks: r })
   }} />
   const need = mode === 'prova' ? EXAM_NEED : mode === 'revisao' ? REVIEW_NEED : 0
   const pass = res.ok >= need
@@ -287,7 +293,7 @@ function Work({ id, d, mode }: { id: string; d: Drills; mode: 'treino' | 'prova'
   return (
     <div className="col">
       <Coach text={text} tone={pass ? 'certo' : 'atencao'} />
-      <NextSteps steps={[
+      <SessionEnd list={(marks ?? res.marks).map((x) => x.o)} review={!!marks} onReview={() => setRedo((marks ?? res.marks).filter((x) => helped(x.o)).map((x) => items.find((y) => y.theme === x.theme && y.i === x.i)!))} steps={[
         mode === 'treino' && res.ok >= items.length - 1 && { href: href(id, 'jogar'), label: 'Jogar até o fim' },
         exam && !pass && { href: href(id, 'treino'), label: 'Treinar o tema' },
         exam && pass && on,
@@ -306,7 +312,7 @@ function Play({ id, d }: { id: string; d: Drills }) {
   return (
     <div className="col">
       <div className="row" role="group" aria-label="Posições">{list.map((_, n) => <button key={n} className={'btn sm' + (n === i ? ' gold' : '')} aria-pressed={n === i} onClick={() => setI(n)}>{done[n] && <Icon n="check" size={14} />}Posição {n + 1}</button>)}</div>
-      <TablePlay key={i} fen={list[i].fen} known={list[i].v} mate={t.kind === 'Mates'} onFirst={(ok) => setState((s) => { s.finals[id] = addRun(s.finals[id], list[i].fen, ok) })} onDone={(clean) => {
+      <TablePlay key={i} place={{ title: `Jogar até o fim: ${t.name}`, href: href(id, 'jogar') }} fen={list[i].fen} known={list[i].v} mate={t.kind === 'Mates'} onFirst={(ok) => setState((s) => { s.finals[id] = addRun(s.finals[id], list[i].fen, ok) })} onDone={(clean) => {
         setDone((x) => ({ ...x, [i]: true }))
         if (clean) setState((s) => { s.finals[id] = { ...(s.finals[id] ?? blank()), played: Date.now() } })
         gainXp(clean ? 20 : 5, 'endgame')
@@ -334,20 +340,24 @@ function MixedRound({ d }: { d: Drills }) {
     return pickMixed(d, ids, MIX_N, s.finals)
   }
   const [items, setItems] = useState(make)
-  const [res, setRes] = useState<{ theme: string; ok: boolean }[] | null>(null)
+  const [res, setRes] = useState<Mark[] | null>(null)
   const [stop, setStop] = useState(false)
+  const [redo, setRedo] = useState<Item[] | null>(null)
+  const [marks, setMarks] = useState<Mark[] | null>(null)
   if (stop) return <><Coach text="Rodada interrompida. Nada foi registrado." /><NextSteps steps={[{ href: '#/finais', label: 'Voltar aos finais' }]} /></>
-  if (!res) return <Round items={items} title="Rodada misturada" hide onStop={() => setStop(true)} onEnd={(r) => {
+  if (res && redo) return <Round key="redo" review items={redo} title="Revisão do que precisou de ajuda" onStop={() => setRedo(null)} onEnd={(r) => { setMarks(r); setRedo(null) }} />
+  if (!res) return <Round items={items} place={{ title: 'Rodada misturada de finais', href: '#/finais/misturado', note: 'A rodada recomeça, com posições sorteadas de novo.' }} title="Rodada misturada" hide onStop={() => setStop(true)} onEnd={(r) => {
     setState((s) => { for (const x of r) s.finals[x.theme] = record(s.finals[x.theme], [x]) })
     spend('finals')
     gainXp(r.filter((x) => x.ok).length * 3, 'endgame')
+    setMarks(null)
     setRes([...r])
   }} />
   const miss = [...new Set(res.filter((x) => !x.ok).map((x) => x.theme))]
   return (
     <div className="col">
       <Coach text={`${res.filter((x) => x.ok).length} de ${res.length}.${miss.length ? ` Para rever: ${miss.map((m) => themeOf(m)!.name).join(', ')}.` : ' Nenhum tema para rever.'}`} tone={miss.length ? 'atencao' : 'certo'} />
-      <NextSteps steps={[!!miss[0] && { href: href(miss[0]), label: `Rever: ${themeOf(miss[0])!.name}` }, left('finals') > 0 && { onClick: () => { setItems(make()); setRes(null) }, label: 'Outra rodada', icon: 'retry' }, { href: '#/finais', label: 'Voltar aos finais' }]} />
+      <SessionEnd list={(marks ?? res).map((x) => x.o)} review={!!marks} onReview={() => setRedo((marks ?? res).filter((x) => helped(x.o)).map((x) => items.find((y) => y.theme === x.theme && y.i === x.i)!))} steps={[!!miss[0] && { href: href(miss[0]), label: `Rever: ${themeOf(miss[0])!.name}` }, left('finals') > 0 && { onClick: () => { setItems(make()); setRes(null) }, label: 'Outra rodada', icon: 'retry' }, { href: '#/finais', label: 'Voltar aos finais' }]} />
     </div>
   )
 }

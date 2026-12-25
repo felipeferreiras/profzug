@@ -28,4 +28,6 @@
 | F25 | Jogue como os mestres | Feito com 8 partidas (`#/laboratorio/mestres`) e com a partida que o aluno trouxer, com link para compartilhar. Faltam partidas de Tal: não havia fonte conferida |
 | F26, F27 | Academia, professores, comunidade | Parcial, sem contas: competências com prova de entrada, desafio da semana com convite por link e torneio contra o modelo de jogadores. Turmas, professores e placar geral exigem contas e servidor |
 
+**Área do aluno (2026-12-25):** apresentação separada de Hoje, menu por intenção, gravuras dos cursos, sequência animada e resumo do que o aluno aprendeu. Ficam de fora do resumo os resultados anteriores a esta data: o site não guardava se houve dica.
+
 **Antes do lançamento:** quando o sistema for dado como pronto, lembrar o responsável da política de privacidade (rascunho pendente).

@@ -9,6 +9,7 @@ import { Chess } from 'chess.js'
 import { piecesFromFen, sqToXY, xyToSq, legalDests, isPromotion, kingSquare, type Color } from '../lib/chessutil'
 import type { Shape } from '../lib/pgn'
 import { useStore } from '../lib/store'
+import { SLIDE } from '../lib/movimento'
 
 export const BRUSH: Record<Shape['brush'], string> = {
   G: '#15781B',
@@ -313,9 +314,11 @@ export default function Board(props: BoardProps) {
           return <rect key={i} x={x} y={y} width={1} height={1} fill={(x + y) % 2 ? dark : light} />
         })}
         {lastMove &&
-          lastMove.map((sq) => {
+          lastMove.map((sq, i) => {
             const { x, y } = pct(sq)
-            return <rect key={'lm' + sq} x={x} y={y} width={1} height={1} fill="#F5F682" opacity={0.75} />
+            // origem: só o contorno, a casa ficou vazia; destino: casa cheia
+            return i ? <rect key={'to' + sq} className="mark-to" x={x} y={y} width={1} height={1} fill="#F5F682" opacity={0.78} />
+              : <g key={'from' + sq} className="mark-from"><rect x={x} y={y} width={1} height={1} fill="#F5F682" opacity={0.3} /><rect x={x + 0.05} y={y + 0.05} width={0.9} height={0.9} fill="none" stroke="#F5F682" strokeWidth={0.1} /></g>
           })}
         {highlights &&
           Object.entries(highlights).map(([sq, c]) => {
@@ -368,7 +371,7 @@ export default function Board(props: BoardProps) {
               src={pieceUrl(pc.p)}
               draggable={false}
               className={'piece' + (dragging ? ' ghosted' : '')}
-              style={{ transform: `translate(${x * 100}%, ${y * 100}%)`, transition: animate && !skip ? 'transform .18s ease' : 'none' }}
+              style={{ transform: `translate(${x * 100}%, ${y * 100}%)`, transition: animate && !skip ? `transform ${SLIDE}ms cubic-bezier(.3, .1, .3, 1)` : 'none' }}
               alt={pc.p}
             />
           )

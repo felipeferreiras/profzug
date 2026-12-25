@@ -22,7 +22,9 @@ O build usa caminhos relativos (`base: './'`): dá para publicar `dist/` em GitH
 
 | Módulo | Destaques |
 |---|---|
-| **Fortaleza** (início) | XP e níveis (Peão → Grande Mestre), ofensiva diária, missões do dia, mapa de calor de atividade, puzzle do dia, plano de estudo do Raio-X |
+| **Apresentação** | Proposta, cursos e planos para quem está conhecendo (`#/conhecer`) |
+| **Hoje** | Última posição, lado a jogar, próximo exercício, treino do dia, missões e revisões |
+| **Progresso** | Acertos de primeira, com dica e soluções consultadas, por curso; XP, níveis, ofensiva e atividade |
 | **Raio-X do perfil** | Lê Chess.com + Lichess (APIs públicas). Mostra resultados por cor, ritmo, abertura (nomes em português), como as partidas terminam, apuros no relógio, *tilt* (desempenho depois de derrota), horário, adversários mais fortes e mais fracos, radar de habilidades e um diagnóstico com plano. O **Raio-X profundo** passa o Stockfish nas partidas e transforma cada erro grave em puzzle pessoal. Inclui perfil de demonstração. |
 | **Táticas** | Trilha temática com 27 puzzles conferidos pelo motor, Corrida (3 min, 3 vidas), Revisão com repetição espaçada, **Seus erros** (puzzles das suas partidas), puzzle diário do Lichess e estatística por tema. Rating de puzzle estilo Elo. |
 | **Estratégia** | Lições "encontre o plano" inspiradas em clássicos de domínio público (Capablanca, Nimzowitsch, Réti, Philidor). Aceita os planos certos e usa o motor como juiz para lances alternativos. |

@@ -1,8 +1,9 @@
-/** As duas academias na tela inicial: onde cada uma parou e o próximo passo. */
+/** Os três cursos: onde cada um parou e o próximo passo. */
 import { dayOf, phase, TEST_N } from '../lib/ciclos'
 import { levelGuess, nextFinal } from '../lib/finais'
+import { repertoireLines } from '../lib/lines'
 import { useStore, type State } from '../lib/store'
-import { Icon } from './Icon'
+import Gravura from './Gravura'
 
 interface Step { state: string; text: string; href: string; go: string }
 const br = (d: string) => d.split('-').reverse().join('/')
@@ -30,20 +31,31 @@ export function finalsStep(s: Pick<State, 'finals' | 'finalsCourse' | 'skills' |
   return { state: 'Prova da etapa', text: n.step.name, href: `#/finais/etapa/${n.step.id}`, go: 'Fazer a prova' }
 }
 
+export function repertoireStep(s: Pick<State, 'studies' | 'repertoire'>, now = Date.now()): Step {
+  const l = repertoireLines(s.studies)
+  const seen = l.filter((x) => s.repertoire[x.id])
+  const due = seen.filter((x) => s.repertoire[x.id].due <= now)
+  const next = due[0] ?? l.find((x) => !s.repertoire[x.id])
+  if (!next) return { state: 'Em dia', text: `${l.length} ${l.length === 1 ? 'linha treinada' : 'linhas treinadas'}. A próxima revisão chega no dia certo.`, href: '#/aberturas', go: 'Ver as linhas' }
+  return { state: due.length ? `${due.length} ${due.length === 1 ? 'linha' : 'linhas'} para revisar` : seen.length ? `${seen.length} de ${l.length} linhas treinadas` : 'Ainda não começou', text: `${due.length ? 'Agora' : 'A próxima'}: ${next.title}.`, href: '#/aberturas/' + next.id, go: due.length ? 'Revisar a linha' : 'Treinar a linha' }
+}
+
 export default function Academies() {
   const s = useStore((x) => x)
   const l = [
-    { t: 'Academia de Táticas', ic: 'taticas' as const, how: 'Um conjunto fixo, repetido em ciclos cada vez mais curtos, até você reconhecer a ideia na hora.', x: tacticsStep(s) },
-    { t: 'Academia de Finais', ic: 'finais' as const, how: 'Um tema por vez, da base até o seu nível. Fechou a etapa, para e joga.', x: finalsStep(s) },
+    { t: 'Academia de Táticas', art: 'cavalo' as const, how: 'Um conjunto fixo, repetido em ciclos cada vez mais curtos, até você reconhecer a ideia na hora.', x: tacticsStep(s) },
+    { t: 'Academia de Finais', art: 'torre' as const, how: 'Um tema por vez, da base até o seu nível. Fechou a etapa, para e joga.', x: finalsStep(s) },
+    { t: 'Academia de Repertório', art: 'livro' as const, how: 'As suas aberturas lance a lance, com o motivo de cada um. O que falha volta antes.', x: repertoireStep(s) },
   ]
   return (
-    <div className="grid g2">
-      {l.map(({ t, ic, how, x }) => (
-        <section key={t} className="card col" aria-label={t}>
-          <h2 className="trail-t" style={{ margin: 0 }}><Icon n={ic} size={20} />{t}</h2>
+    <div className="grid g3">
+      {l.map(({ t, art, how, x }) => (
+        <section key={t} className="card col academy" aria-label={t}>
+          <Gravura n={art} h={132} />
+          <h2 style={{ margin: 0 }}>{t}</h2>
           <p className="small muted" style={{ margin: 0 }}>{how}</p>
           <p style={{ margin: 0 }}><b>{x.state}.</b> {x.text}</p>
-          <div style={{ marginTop: 'auto' }}><a className="btn pri" href={x.href}>{x.go}</a></div>
+          <div style={{ marginTop: 'auto' }}><a className="btn" href={x.href}>{x.go}</a></div>
         </section>
       ))}
     </div>

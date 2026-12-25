@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Coach from '../../components/Coach'
 import NextSteps from '../../components/NextSteps'
+import { logOutcome } from '../../lib/aprendizado'
 import Solve from './Solve'
 import { MOTIFS } from '../../data/motivos'
 import { THEMES } from '../../data/openings'
@@ -304,7 +305,8 @@ function Session({ items }: { items: Map<string, Item> }) {
       </div>
       {goal.current > 0 && run.n === goal.current && <div className="notice">Meta de hoje cumprida. Pode parar aqui ou adiantar.</div>}
       <Solve key={id} it={it} fast={at >= FAST_FROM} ask={(w) => setState((s) => { if (s.ciclos.cur) s.ciclos.cur.why[id!] = w })}
-        onScore={(sc) => {
+        place={{ title: `Ciclo ${at}, posição ${c.order.indexOf(id!) + 1} de ${c.order.length}`, href: B + '/treino' }}
+        onScore={(sc, _m, _w, o) => {
           pend.current = sc[3]
           // reenvio ou outra aba: vale a primeira resposta, sem XP repetido
           const again = !!getState().ciclos.cur?.cycles[at - 1]?.log[id!]
@@ -314,6 +316,7 @@ function Session({ items }: { items: Map<string, Item> }) {
             s.puzzle.seen[id!] ??= Date.now()
           })
           setRun((r) => ({ n: r.n + 1, ok: r.ok + sc[0], secs: r.secs + sc[3] }))
+          if (o && !again) logOutcome('taticas', o)
           if (sc[0] && !again) gainXp(at === 1 ? 5 : 2, 'puzzles')
         }}
         onNext={(all) => {
@@ -373,7 +376,8 @@ function Exam({ kind, items }: { kind: TestKind; items: Map<string, Item> }) {
       </div>
       {i === 0 && <p className="small" style={{ margin: 0 }}>Nesta prova nada é corrigido antes de você confirmar. {keep ? 'Basta o primeiro lance.' : 'Você move os dois lados, pode desfazer, e a correção vem depois da linha.'}</p>}
       <Solve key={it.id} it={it} exam fast={!!keep} last={i + 1 === N}
-        onScore={(sc, _m, whole) => {
+        onScore={(sc, _m, whole, o) => {
+          if (o) logOutcome('taticas', o)
           const ok = keep ? sc[0] === 1 : sc[1] === sc[2]
           log.current.push({ it, ok, secs: sc[3], whole })
           if (!keep && !isTrapTurn(i)) level.current = Math.min(2700, Math.max(400, level.current + (ok ? 0.5 : -0.5) * gain(i) * (ok === it.rating >= level.current ? 1.1 : 0.9)))

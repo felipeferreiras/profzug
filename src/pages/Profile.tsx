@@ -131,7 +131,7 @@ export default function Profile({ section }: { section?: string }) {
               {report.weaknesses.map((s) => <p key={s} className="small li-ic"><Icon n="alerta" className="warn" />{s}</p>)}
               {!report.weaknesses.length && !report.strengths.length && <p className="small muted">Ainda não há amostra para apontar pontos fortes ou fracos.</p>}
               <h3 className="mt">Plano de treino</h3>
-              <p className="small muted" style={{ marginTop: 0 }}>Alternativas para a semana. O <a href="#/inicio">treino do dia</a> escolhe uma por vez, dentro do seu tempo.</p>
+              <p className="small muted" style={{ marginTop: 0 }}>Alternativas para a semana. O <a href="#/hoje">treino do dia</a> escolhe uma por vez, dentro do seu tempo.</p>
               <div className="col" style={{ gap: 8 }}>
                 {report.plan.map((p) => (
                   <a key={p.title} className="card flat click" style={{ padding: 12 }} href={p.route}>

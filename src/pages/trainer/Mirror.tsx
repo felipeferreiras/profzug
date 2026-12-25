@@ -4,6 +4,7 @@ import Coach from '../../components/Coach'
 import { mirrorMove, styleOf, EMPTY, type Style } from '../../lib/mirror'
 import { safeChess, playUci, sanPt, type Color } from '../../lib/chessutil'
 import { sansToTree, toPgn } from '../../lib/pgn'
+import { rest } from '../../lib/movimento'
 import { sfxForSan } from '../../lib/sound'
 import { go } from '../../lib/router'
 import Tournament from './Tournament'
@@ -69,7 +70,7 @@ export function Play({ style, me, who, rating, onExit, onEnd }: { style: Style; 
     let ok = true
     void (async () => {
       try {
-        const [c] = await Promise.all([mirrorMove(ch.fen(), sans.length, style, undefined, undefined, rating ? { rating } : undefined), new Promise((r) => setTimeout(r, 500))])
+        const [c] = await Promise.all([mirrorMove(ch.fen(), sans.length, style, undefined, undefined, rating ? { rating } : undefined), rest(Date.now())])
         if (!ok || !live.current || !c) return
         const m = playUci(safeChess(ch.fen()), c.uci)
         if (!m) return

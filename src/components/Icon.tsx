@@ -1,13 +1,14 @@
 /** Ícones de linha (lucide), um tamanho e um traço em todo o app. */
 import {
-  Castle, ScanSearch, Swords, Compass, Crown, BookOpen, Clapperboard, Microscope, Star, Settings,
+  Castle, ScanSearch, Compass, BookOpen, Clapperboard, Microscope, Star, Settings,
   Flame, Check, X, Lightbulb, RotateCcw, Undo2, ArrowUpDown, Cpu, Target, Trash2, FolderOpen, Link2,
   ExternalLink, Library, Pencil, Save, Share2, Repeat, Globe, ChartColumn, ListChecks, Puzzle, CalendarDays,
   TrendingUp, TriangleAlert, ArrowUp, Brain, ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight, Play, Menu,
+  ChessKnight, ChessRook, Dumbbell,
 } from 'lucide-react'
 
 const SET = {
-  fortaleza: Castle, raiox: ScanSearch, taticas: Swords, estrategia: Compass, finais: Crown, repertorio: BookOpen,
+  fortaleza: Castle, raiox: ScanSearch, taticas: ChessKnight, treinos: Dumbbell, estrategia: Compass, finais: ChessRook, repertorio: BookOpen,
   estudos: Clapperboard, analise: Microscope, planos: Star, config: Settings, ofensiva: Flame, check: Check, x: X,
   dica: Lightbulb, retry: RotateCcw, undo: Undo2, flip: ArrowUpDown, motor: Cpu, alvo: Target, lixo: Trash2,
   arquivo: FolderOpen, link: Link2, externo: ExternalLink, livro: Library, editar: Pencil, salvar: Save,

@@ -28,6 +28,10 @@ Cada partida é analisada uma vez e vira um registro permanente. Todos os diagn�
 | `src/lib/themes.ts` | Detector de temas com vários rótulos. Conferido contra puzzles etiquetados do Lichess por `tools/validar_temas.ts`; só os temas com mais de 70% de precisão (`RELIABLE`) viram diagnóstico |
 | `src/lib/evidence.ts`, `src/lib/stats.ts` | Rótulos de cada erro, denominadores, intervalo de Wilson, tendência, confiança e reamostragem |
 | `src/lib/mastery.ts` | Estágios: corrigir, reter, generalizar, transferir. Liga cada padrão aos temas do banco |
+| `src/lib/aprendizado.ts` | Desfecho de cada exercício (de primeira, com dica, depois de errar, solução consultada, sem resolver), somado por dia e área em `learn`, e a última posição aberta em `last`. Refazer no fim da sessão não entra na conta |
+| `src/components/Session.tsx`, `SessionEnd.tsx` | Sessão com começo e fim, resumo e "Revisar os que precisei de ajuda" |
+| `src/lib/movimento.ts`, `src/lib/useSequence.ts` | Ritmo único do tabuleiro (deslize, pausa antes da resposta) e linhas que tocam lance a lance. Com movimento reduzido, pela opção ou pelo aparelho, nada anda sozinho |
+| `src/lib/nav.ts` | Seções do menu e a que seção cada endereço pertence |
 | `src/lib/srs.ts` | Revisão com FSRS (`ts-fsrs`). Converte itens do agendador antigo; `kept` conta acertos sem ajuda em outro dia |
 | `src/lib/plan.ts` | Plano do dia de 15, 20 ou 40 minutos |
 | `src/lib/finais.ts`, `src/data/finais*.{ts,json}`, `tools/gen_finais.py` | Curso de finais; exercícios gerados e conferidos por tabela (até 7 peças; acima disso, `tools/gen_motor.py` usa o motor) |

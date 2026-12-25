@@ -21,14 +21,14 @@ export function Radar({ data, size = 300 }: { data: Record<string, number | unde
         return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="rgba(236,232,223,.1)" />
       })}
       {/* a área só fecha com todas as medidas; faltando alguma, cada nota fica no próprio eixo */}
-      {has.length === keys.length ? <polygon points={poly} fill="rgba(189,153,91,.18)" stroke="#d4b37a" strokeWidth={1.5} /> : has.map(([i, v]) => { const [x, y] = pt(i, v); return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="#d4b37a" strokeWidth={3} /> })}
+      {has.length === keys.length ? <polygon points={poly} fill="rgba(233,223,200,.14)" stroke="#e9dfc8" strokeWidth={1.5} /> : has.map(([i, v]) => { const [x, y] = pt(i, v); return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="#e9dfc8" strokeWidth={3} /> })}
       {keys.map((k, i) => {
         const [x, y] = pt(i, 100)
         const v = data[k]
         const [px, py] = pt(i, v ?? 0)
         return (
           <g key={k}>
-            {v !== undefined && <circle cx={px} cy={py} r={4} fill="#d4b37a" />}
+            {v !== undefined && <circle cx={px} cy={py} r={4} fill="#e9dfc8" />}
             <text x={x} y={y} dy={y < c ? -8 : 16} textAnchor={Math.abs(x - c) < 5 ? 'middle' : x < c ? 'end' : 'start'}>
               {v === undefined ? <>{k}<tspan x={x} dy={14} fill="#868d88">sem dados</tspan></> : `${k} ${v}`}
             </text>

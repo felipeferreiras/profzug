@@ -8,6 +8,8 @@ import { decided } from '../lib/finais'
 import { beyond, eligible, probe, type TbMove, type Verdict } from '../lib/tablebase'
 import { moveToUci, piecesFromFen, playUci, safeChess, sanPt, turnOf, type Color } from '../lib/chessutil'
 import { sfx, sfxForSan } from '../lib/sound'
+import { rest } from '../lib/movimento'
+import { closeLast, logOutcome, remember, type Place } from '../lib/aprendizado'
 
 const RANK = { vitória: 2, empate: 1, derrota: 0 }
 const FLIP = { vitória: 'derrota', empate: 'empate', derrota: 'vitória' } as const
@@ -47,7 +49,7 @@ async function reply(fen: string, l: Look): Promise<string | undefined> {
   return (same[0] ?? l.moves[0])?.uci
 }
 
-export default function TablePlay({ fen: from, known, mate, onDone, onFirst, strict }: { fen: string; /** resultado já conferido na tabela */ known: Verdict; mate: boolean; onDone: (clean: boolean) => void; /** primeira tentativa nesta posição: chegou ao fim sem ajuda? Só é chamado com resultado certo, nunca por falha da tabela */ onFirst?: (ok: boolean, why: string) => void; /** prova: sem voltar lance e sem mostrar o que servia */ strict?: boolean }) {
+export default function TablePlay({ fen: from, known, mate, onDone, onFirst, strict, place }: { fen: string; /** resultado já conferido na tabela */ known: Verdict; mate: boolean; onDone: (clean: boolean) => void; /** primeira tentativa nesta posição: chegou ao fim sem ajuda? Só é chamado com resultado certo, nunca por falha da tabela */ onFirst?: (ok: boolean, why: string) => void; /** prova: sem voltar lance e sem mostrar o que servia */ strict?: boolean; place?: Place }) {
   const me: Color = turnOf(from)
   const [hist, setHist] = useState<Pos[]>([{ fen: from, last: null }])
   const [st, setSt] = useState<'play' | 'busy' | 'slip' | 'ok' | 'bad' | 'off'>('busy')
@@ -59,6 +61,7 @@ export default function TablePlay({ fen: from, known, mate, onDone, onFirst, str
   const live = useRef(true)
   const run = useRef(0)
   const told = useRef(false)
+  const counted = useRef(false)
   const first = (ok: boolean, why = '') => { if (!told.current) { told.current = true; onFirst?.(ok, why) } }
   const cur = hist[hist.length - 1]
   const mine = hist.filter((h, i) => i && turnOf(h.fen) !== me).length
@@ -84,6 +87,7 @@ export default function TablePlay({ fen: from, known, mate, onDone, onFirst, str
   }
   useEffect(() => {
     live.current = true
+    if (place) remember(place, from, me)
     void begin()
     return () => {
       live.current = false
@@ -96,7 +100,9 @@ export default function TablePlay({ fen: from, known, mate, onDone, onFirst, str
     setSt(ok ? 'ok' : 'bad')
     setMsg({ t: ok && !clean ? `${t} Você precisou voltar lances: tente outra posição sem voltar.` : t, e: ok ? 'certo' : 'atencao' })
     sfx(ok ? 'win' : 'fail')
-    if (ok) onDone(clean)
+    // com a tabela fora do ar o resultado é estimativa e não entra na conta
+    if (!counted.current && (!est || beyond(from))) { counted.current = true; logOutcome('finais', ok ? (clean ? 'primeira' : 'nova') : 'erro') }
+    if (ok) { closeLast(from); onDone(clean) }
   }
   const drawn = (h: Pos[]): string | null => {
     const f = h[h.length - 1].fen
@@ -121,6 +127,7 @@ export default function TablePlay({ fen: from, known, mate, onDone, onFirst, str
     const d = drawn(h)
     if (d) return end(goal === 'empate', goal === 'empate' ? d : `${d} A vitória escapou.`)
     setSt('busy')
+    const since = Date.now()
     const id = run.current
     const on = () => live.current && id === run.current
     try {
@@ -148,6 +155,7 @@ export default function TablePlay({ fen: from, known, mate, onDone, onFirst, str
       const done = h.filter((x, i) => i && turnOf(x.fen) !== me).length
       if (goal === 'empate' && now === 'empate' && done >= HOLD) return end(true, `Você segurou ${HOLD} lances sem deixar o empate escapar.`)
       const u = await reply(ch.fen(), l)
+      await rest(since)
       if (!on()) return
       const c2 = safeChess(ch.fen())
       const r = u ? playUci(c2, u) : null

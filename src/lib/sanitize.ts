@@ -6,6 +6,7 @@
  */
 import type { State, SrsItem, OwnPuzzle, StudyRef, Mission, TrainLog, CalcLog, DiaryEntry } from './store'
 import type { Tour } from './skills'
+import type { Last } from './aprendizado'
 import type { Final, FinalsCourse } from './finais'
 import type { Campaign, Ciclos, Cycle, Past, Score, Test } from './ciclos'
 import type { GameRecord, MyMove, ErrorRec, Threat } from './record'
@@ -164,6 +165,9 @@ const campaign: Fix<Campaign | undefined> = (v) => {
   return c.order.length && c.cycles.length ? c : undefined
 }
 
+const lastShape = obj<Last>({ fen: str(100), side: oneOf('w', 'b'), title: str(160), href: str(400), at: num(), done: bool(false), note: optStr(200) })
+const last: Fix<Last | undefined> = (v) => (isObj(v) && isFen(v.fen) && typeof v.href === 'string' && v.href.startsWith('#/') ? lastShape(v) : undefined)
+
 const STATE = obj<State>({
   version: () => 1,
   name: str(),
@@ -221,6 +225,8 @@ const STATE = obj<State>({
   challenge: map(obj<State['challenge'][string]>({ ok: int(0, 0, 10), secs: num(0, 0), at: num() })),
   tour: opt(obj<Tour>({ at: num(), level: num(1500), games: list(obj<Tour['games'][0]>({ opp: num(1500), r: oneOf('draw', 'win', 'loss'), color: oneOf('w', 'b') })) })),
   plan: obj<State['plan']>({ minutes: int(20, 5, 120), day: str(10), done: strs }),
+  learn: map(map((v) => Array.from({ length: 5 }, (_, i) => int(0, 0, 1e6)((v as unknown[])[i])), Array.isArray)),
+  last,
   origin: obj<State['origin']>({ first: visit, last: visit, visits: numMap }),
   settings: obj<State['settings']>({
     sound: bool(true), coords: bool(true), pieceAnim: bool(true),

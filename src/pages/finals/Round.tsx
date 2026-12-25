@@ -1,5 +1,5 @@
 /** Rodada de exercícios de finais: primeiro o resultado, depois o lance. */
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Board from '../../components/Board'
 import Coach, { type Tone } from '../../components/Coach'
 import { Icon } from '../../components/Icon'
@@ -7,14 +7,19 @@ import { gradeMove, moverName, themeOf, type Drill, type Item } from '../../lib/
 import { formatLine, playUci, safeChess, sanPt, turnOf, uciLineToSan } from '../../lib/chessutil'
 import type { Shape } from '../../lib/pgn'
 import { sfx, sfxForSan } from '../../lib/sound'
+import { useSequence } from '../../lib/useSequence'
+import SeqControls from '../../components/SeqControls'
+import { closeLast, logOutcome, remember, type Outcome, type Place } from '../../lib/aprendizado'
+
+export interface Mark { theme: string; i: number; ok: boolean; o: Outcome }
 
 const ASK: [Drill['r'], string][] = [['v', 'Ganho'], ['e', 'Empate'], ['d', 'Perdido']]
 const NAME = { v: 'ganho', e: 'empatado', d: 'perdido' }
 const arrow = (u: string, brush: Shape['brush']): Shape => ({ brush, orig: u.slice(0, 2), dest: u.slice(2, 4) }) as Shape
 
-export default function Round({ items, title, hide, onEnd, onStop }: { items: Item[]; title: string; hide?: boolean; onEnd: (r: { theme: string; i: number; ok: boolean }[]) => void; onStop: () => void }) {
+export default function Round({ items, title, hide, onEnd, onStop, place, review }: { items: Item[]; title: string; hide?: boolean; onEnd: (r: Mark[]) => void; onStop: () => void; place?: Place; /** refazer os que precisaram de ajuda: não entra em conta nenhuma */ review?: boolean }) {
   const [k, setK] = useState(0)
-  const log = useRef<{ theme: string; i: number; ok: boolean }[]>([])
+  const log = useRef<Mark[]>([])
   const it = items[k]
   const good = log.current.filter((x) => x.ok).length
   return (
@@ -23,8 +28,9 @@ export default function Round({ items, title, hide, onEnd, onStop }: { items: It
         <span className="small muted">{title} · {k + 1} de {items.length} · {good} {good === 1 ? 'certa' : 'certas'}</span>
         <button className="btn sm ghost" onClick={onStop}>Parar</button>
       </div>
-      <One key={it.theme + it.i} it={it} hide={hide} last={k + 1 === items.length} onNext={(ok) => {
-        log.current.push({ theme: it.theme, i: it.i, ok })
+      <One key={it.theme + it.i} it={it} hide={hide} last={k + 1 === items.length} place={review ? undefined : place} onNext={(ok, o) => {
+        if (!review) logOutcome('finais', o)
+        log.current.push({ theme: it.theme, i: it.i, ok, o })
         if (k + 1 < items.length) setK(k + 1)
         else onEnd(log.current)
       }} />
@@ -32,13 +38,15 @@ export default function Round({ items, title, hide, onEnd, onStop }: { items: It
   )
 }
 
-function One({ it, hide, last, onNext }: { it: Item; hide?: boolean; last: boolean; onNext: (ok: boolean) => void }) {
+function One({ it, hide, last, place, onNext }: { it: Item; hide?: boolean; last: boolean; place?: Place; onNext: (ok: boolean, o: Outcome) => void }) {
   const { d } = it
   const me = turnOf(d.f)
   const theme = themeOf(it.theme)!
   const [step, setStep] = useState<'result' | 'move' | 'end'>(d.n ? 'move' : 'result')
   const [ok, setOk] = useState(true)
   const [slow, setSlow] = useState(false)
+  const q = useSequence()
+  useEffect(() => { if (place) remember(place, d.f, me) }, []) // eslint-disable-line
   const [view, setView] = useState<{ fen: string; last: [string, string] | null; arrows: Shape[] }>({ fen: d.f, last: null, arrows: [] })
   const [msg, setMsg] = useState<{ t: string; e: Tone }>({ t: d.n ? `Mate em ${d.n}. Qual é o primeiro lance?` : `${theme.motor ? 'Avaliação do motor, em profundidade: esta posição tem peças demais para a tabela exata. ' : ''}As ${moverName(d.f)} jogam. Com os melhores lances dos dois lados, como está para elas?`, e: 'pensar' })
   const line = useMemo(() => formatLine(d.f, uciLineToSan(d.f, d.l)), [d])
@@ -47,6 +55,7 @@ function One({ it, hide, last, onNext }: { it: Item; hide?: boolean; last: boole
   const finish = (right: boolean, t: string) => {
     setOk(right)
     setStep('end')
+    if (right) closeLast(d.f)
     setMsg({ t, e: right ? 'certo' : 'atencao' })
     sfx(right ? 'win' : 'fail')
   }
@@ -86,7 +95,7 @@ function One({ it, hide, last, onNext }: { it: Item; hide?: boolean; last: boole
   }
   return (
     <div className="study">
-      <div className="board-col"><Board fen={view.fen} orientation={me} lastMove={view.last} autoShapes={view.arrows} movable={step === 'move' ? me : 'none'} onMove={step === 'move' ? onMove : undefined} /></div>
+      <div className="board-col"><Board fen={q.cur?.fen ?? view.fen} orientation={me} lastMove={q.cur ? q.cur.last : view.last} autoShapes={q.cur ? [] : view.arrows} movable={step === 'move' ? me : 'none'} onMove={step === 'move' ? onMove : undefined} /></div>
       <div className="panel">
         {(!hide || step === 'end') && <h2 style={{ margin: 0 }}>{theme.name}</h2>}
         <Coach text={msg.t} tone={msg.e} />
@@ -94,9 +103,11 @@ function One({ it, hide, last, onNext }: { it: Item; hide?: boolean; last: boole
         {step === 'end' && (
           <>
             {!ok && <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{theme.rules.map((r) => <li key={r}>{r}</li>)}</ul>}
+            <SeqControls q={q} label="Linha principal" />
             <div className="row">
-              <button className="btn pri" onClick={() => onNext(ok)}>{last ? 'Ver resultado' : 'Próxima'}</button>
-              {view.last && <button className="btn" onClick={() => setView({ fen: d.f, last: null, arrows: d.l.slice(0, 1).map((u) => arrow(u, 'G')) })}><Icon n="undo" />Ver a posição</button>}
+              <button className="btn pri" onClick={() => onNext(ok, !ok ? 'erro' : slow ? 'nova' : 'primeira')}>{last ? 'Ver resultado' : 'Próxima'}</button>
+              {!q.n && d.l.length > 1 && <button className="btn" onClick={() => q.play(d.f, d.l)}><Icon n="play" />Ver a linha</button>}
+              {!q.n && view.last && <button className="btn" onClick={() => setView({ fen: d.f, last: null, arrows: d.l.slice(0, 1).map((u) => arrow(u, 'G')) })}><Icon n="undo" />Ver a posição</button>}
             </div>
           </>
         )}

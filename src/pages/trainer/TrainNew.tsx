@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import PuzzlePlayer from '../../components/PuzzlePlayer'
-import NextSteps from '../../components/NextSteps'
+import Session, { type Done } from '../../components/Session'
 import Coach from '../../components/Coach'
 import { Gate } from '../../components/LimitNote'
 import { PATTERNS } from '../../lib/coach'
@@ -18,8 +18,10 @@ function Trial({ id }: { id: string }) {
   const [i, setI] = useState(0)
   const score = useRef({ ok: 0, total: 0 })
   const [over, setOver] = useState(false)
+  const log = useRef<Done[]>([])
   const load = () => loadBank().then((b) => {
     score.current = { ok: 0, total: 0 }
+    log.current = []
     setI(0)
     setOver(false)
     setList(pick(b, FRESH_NEED, { themes: PATTERN_THEMES[id] }))
@@ -36,7 +38,7 @@ function Trial({ id }: { id: string }) {
     return (
       <div className="col" style={{ maxWidth: 680 }}>
         <Coach tone={good ? 'certo' : 'pensar'} text={`${ok} de ${total} em posições que você nunca tinha visto. ${good ? 'O tema já funciona fora das suas partidas. Falta a prova final: jogar e ver se o erro diminui.' : 'A meta é 70%. Volte às suas posições antes de tentar de novo.'}`} />
-        <NextSteps steps={[{ href: good ? '#/laboratorio/real' : '#/treinador/treinar/' + id, label: good ? 'Treinar sem saber o tema' : 'Rever suas posições', icon: 'alvo' }, { onClick: load, label: 'Mais 8 posições', icon: 'retry' }, { href: '#/treinador/erros', label: 'Suas dificuldades' }]} />
+        <Session done={log.current} next={() => null} steps={[{ href: good ? '#/laboratorio/real' : '#/treinador/treinar/' + id, label: good ? 'Treinar sem saber o tema' : 'Rever suas posições', icon: 'alvo' }, { onClick: load, label: 'Mais 8 posições', icon: 'retry' }, { href: '#/treinador/erros', label: 'Suas dificuldades' }]} />
       </div>
     )
   }
@@ -54,6 +56,7 @@ function Trial({ id }: { id: string }) {
       <PuzzlePlayer
         key={p.id}
         spec={spec}
+        onOutcome={(o) => log.current.push({ ex: { spec, onResult: () => {} }, o })}
         onResult={(ok, r) => {
           score.current.total++
           if (ok && !r.hint) score.current.ok++

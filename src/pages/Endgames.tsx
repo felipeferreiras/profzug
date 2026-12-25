@@ -4,6 +4,9 @@ import Board from '../components/Board'
 import Coach, { type Tone } from '../components/Coach'
 import data from '../data/endgames.json'
 import NextSteps from '../components/NextSteps'
+import CourseHead from '../components/CourseHead'
+import { closeLast, logOutcome, outcomeOf, remember } from '../lib/aprendizado'
+import { rest } from '../lib/movimento'
 import { Course, Mixed, ThemePage } from './finals/Course'
 import { ExecPage, FlowPage, FunPage, StepPage } from './finals/Step'
 import { FLOWS, FUN, STEPS } from '../data/finais-temas'
@@ -30,12 +33,7 @@ export default function Endgames({ args }: { args: string[] }) {
   const cats = [...new Set(LIST.map((e) => e.cat))]
   return (
     <div>
-      <div className="page-head">
-        <div>
-          <h1>Finais</h1>
-          <p>Só o que serve ao seu nível, uma etapa de cada vez, de baixo para cima.</p>
-        </div>
-      </div>
+      <CourseHead art="torre" title="Finais" sub="Só o que serve ao seu nível, uma etapa de cada vez, de baixo para cima." />
       <Course />
       <h2 style={{ marginTop: 34 }}>Posições clássicas</h2>
       <p className="small muted">{LIST.length} posições para jogar contra o Stockfish na força máxima, com limite de lances.</p>
@@ -70,11 +68,15 @@ function Trainer({ eg }: { eg: EG }) {
   const [msg, setMsg] = useState<{ t: string; e: Tone }>({ t: `${GOAL_TXT[eg.goal]}. ${eg.note}`, e: 'neutro' })
   const [showIdeas, setShowIdeas] = useState(false)
   const userMoves = useRef(0)
+  const tries = useRef(0)
+  const counted = useRef(false)
+  const helpSeen = useRef(false)
   const fen = history[history.length - 1]
   const opp: Color = eg.side === 'w' ? 'b' : 'w'
 
   useEffect(() => {
     engine.newGame()
+    remember({ title: `Final: ${eg.title}`, href: '#/finais/' + eg.id }, eg.fen, eg.side)
     // se não for a vez do aluno, o motor começa
     if (safeChess(eg.fen).turn() !== eg.side) engineMove(eg.fen)
   }, []) // eslint-disable-line
@@ -117,6 +119,8 @@ function Trainer({ eg }: { eg: EG }) {
   }
   const win = (t: string) => {
     setStateL('won')
+    closeLast(eg.fen)
+    if (!counted.current) { counted.current = true; logOutcome('finais', outcomeOf({ tries: tries.current, hint: helpSeen.current })) }
     setMsg({ t, e: 'certo' })
     sfx('win')
     const first = !getState().endgames[eg.id]?.done
@@ -125,6 +129,7 @@ function Trainer({ eg }: { eg: EG }) {
     return true
   }
   const lose = (t: string) => {
+    tries.current++
     setStateL('lost')
     setMsg({ t, e: 'atencao' })
     sfx('fail')
@@ -134,7 +139,9 @@ function Trainer({ eg }: { eg: EG }) {
 
   const engineMove = async (f: string) => {
     setStateL('thinking')
+    const since = Date.now()
     const r = await engine.analyse(f, { movetime: 700 })
+    await rest(since)
     const ch = safeChess(f)
     const m = r.bestmove ? playUci(ch, r.bestmove) : null
     if (!m) {
@@ -162,6 +169,7 @@ function Trainer({ eg }: { eg: EG }) {
     if (!over) await engineMove(nf)
   }
   const takeback = () => {
+    tries.current++
     if (history.length < 3) return reset()
     userMoves.current = Math.max(0, userMoves.current - 1)
     setHistory((h) => h.slice(0, -2))
@@ -210,7 +218,7 @@ function Trainer({ eg }: { eg: EG }) {
           <div className="card flat">
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <h3 style={{ margin: 0 }}>Ideias-chave</h3>
-              <button className="btn sm" onClick={() => setShowIdeas((v) => !v)}>{showIdeas ? 'Esconder' : 'Mostrar'}</button>
+              <button className="btn sm" onClick={() => { helpSeen.current = true; setShowIdeas((v) => !v) }}>{showIdeas ? 'Esconder' : 'Mostrar'}</button>
             </div>
             {showIdeas ? (
               <ol className="small" style={{ paddingLeft: 18 }}>{eg.ideas.map((i) => <li key={i} style={{ margin: '6px 0' }}>{i}</li>)}</ol>

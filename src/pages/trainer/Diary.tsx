@@ -28,7 +28,7 @@ export default function Diary({ recs }: { recs: GameRecord[] }) {
     <div className="col" style={{ gap: 18 }}>
       {open ? <div className="card"><Entry d={open} /><button className="btn gold mt" onClick={() => setOpen(null)}>Próxima decisão →</button></div>
         : spot ? <Form key={id(spot)} s={spot} onSkip={() => setSkip([...skip, id(spot)])} onDone={setOpen} />
-          : <Coach text="Nenhuma decisão nova para anotar. Analise mais partidas no Treinador e volte aqui." />}
+          : <Coach text="Nenhuma decisão nova para anotar. Analise mais partidas no Raio-X e volte aqui." />}
       {diary.length > 0 && (
         <div className="card">
           <h3>Suas anotações ({diary.length})</h3>

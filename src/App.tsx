@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { go, useRoute, setToastHandler } from './lib/router'
 import { useStore, useDemo, setDemo, levelOf, liveStreak, ensureMissions } from './lib/store'
 import { refreshReport, stopAnalysis } from './lib/scan'
@@ -6,9 +6,15 @@ import { Logo } from './components/Logo'
 import { BRAND } from './config/brand'
 import { captureChannel } from './lib/channel'
 import { embedUrl } from './lib/share'
-import { Icon, PieceBadge, type IconName } from './components/Icon'
+import { Icon, PieceBadge } from './components/Icon'
 import { handleLichessCallback } from './lib/lichessAuth'
-import Home from './pages/Home'
+import Hoje from './pages/Hoje'
+import Vitrine, { PublicShell } from './pages/Vitrine'
+import Treinos from './pages/Treinos'
+import Progresso from './pages/Progresso'
+import Conta from './pages/Conta'
+import { SECTIONS, whereAmI } from './lib/nav'
+import { started } from './lib/aprendizado'
 import Profile from './pages/Profile'
 import Analysis from './pages/Analysis'
 import Tactics from './pages/Tactics'
@@ -22,40 +28,12 @@ import Trainer from './pages/Trainer'
 import Lab from './pages/Lab'
 import OpeningFocus from './pages/OpeningFocus'
 
-const NAV = [
-  { sec: 'Comece aqui' },
-  { r: 'inicio', ic: 'fortaleza', t: 'Fortaleza' },
-  { r: 'perfil', ic: 'raiox', t: 'Raio-X do perfil' },
-  { r: 'treinador', ic: 'revisar', t: 'Treinador' },
-  { sec: 'Treinar' },
-  { r: 'taticas', ic: 'taticas', t: 'Táticas' },
-  { r: 'laboratorio', ic: 'alvo', t: 'Laboratório' },
-  { r: 'estrategia', ic: 'estrategia', t: 'Estratégia' },
-  { r: 'finais', ic: 'finais', t: 'Finais' },
-  { r: 'aberturas', ic: 'repertorio', t: 'Repertório' },
-  { sec: 'Estudar' },
-  { r: 'estudos', ic: 'estudos', t: 'Estudos' },
-  { r: 'analise', ic: 'analise', t: 'Análise' },
-  { sec: 'Conta' },
-  { r: 'planos', ic: 'planos', t: 'Planos' },
-  { r: 'config', ic: 'config', t: 'Configurações' },
-] as const
-
-/** A folha "Mais" do celular só mostra o que a barra inferior não tem. */
-const BAR = ['inicio', 'taticas', 'perfil', 'estudos']
-const SHEET_NAV = NAV.filter((n, i) => {
-  if ('r' in n) return !BAR.includes(n.r)
-  const rest = NAV.slice(i + 1)
-  const end = rest.findIndex((x) => 'sec' in x)
-  return (end < 0 ? rest : rest.slice(0, end)).some((x) => 'r' in x && !BAR.includes(x.r))
-})
-
 function Lost() {
   return (
     <div className="col" style={{ maxWidth: 560 }}>
       <h1>Página não encontrada</h1>
       <p className="muted" style={{ margin: 0 }}>O endereço pode ter mudado ou vindo cortado no link.</p>
-      <div><a className="btn pri" href="#/inicio">Ir para o início</a></div>
+      <div><a className="btn pri" href="#/hoje">Ir para Hoje</a></div>
     </div>
   )
 }
@@ -66,40 +44,13 @@ export default function App() {
   const xp = useStore((s) => s.xp)
   const streak = useStore(liveStreak0)
   const demo = useDemo()
+  const name = useStore((x) => x.name)
   const lvl = levelOf(xp)
   const [toast, setToast] = useState<string | null>(null)
-  const [more, setMore] = useState(false)
-  useEffect(() => setMore(false), [route.join('/')])
-  const sheetRef = useRef<HTMLElement>(null)
-  const moreRef = useRef<HTMLButtonElement>(null)
-  const closeSheet = () => {
-    setMore(false)
-    moreRef.current?.focus()
-  }
-  // ao abrir a folha, o foco vai para o primeiro link
-  useEffect(() => {
-    if (more) sheetRef.current?.querySelector<HTMLElement>('a')?.focus()
-  }, [more])
-  // Esc fecha e Tab fica preso dentro da folha
-  const onSheetKey = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      e.preventDefault()
-      closeSheet()
-      return
-    }
-    if (e.key !== 'Tab' || !sheetRef.current) return
-    const links = [...sheetRef.current.querySelectorAll<HTMLElement>('a')]
-    if (!links.length) return
-    const first = links[0]
-    const last = links[links.length - 1]
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault()
-      last.focus()
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault()
-      first.focus()
-    }
-  }
+  const known = useStore(started)
+  const anim = useStore((x) => x.settings.pieceAnim)
+  // movimento reduzido vale para a tela toda, não só para o tabuleiro
+  useEffect(() => { document.documentElement.classList.toggle('calm', !anim) }, [anim])
   useEffect(() => {
     captureChannel()
     ensureMissions()
@@ -135,90 +86,62 @@ export default function App() {
       case 'aberturas': return <Repertoire args={route.slice(1)} />
       case 'planos': return <Plans />
       case 'config': return <Settings />
-      case 'inicio': return <Home />
+      case 'conta': return <Conta />
+      case 'treinos': return <Treinos />
+      case 'progresso': return <Progresso />
+      case 'inicio': case 'hoje': return <Hoje />
       default: return <Lost />
     }
   })()
-  const active = route[0] === 'estudo' ? 'estudos' : route[0]
+  const toastBox = toast && <div className="toast" role="status">{toast}</div>
+  // quem está conhecendo vê a apresentação; quem já treina cai direto em Hoje
+  const visitor = !known && !demo
+  if (route[0] === 'conhecer' || (visitor && route[0] === 'inicio')) return <><Vitrine key="v" back={!visitor} />{toastBox}</>
+  if (visitor && route[0] === 'planos') return <><PublicShell><Plans /></PublicShell>{toastBox}</>
+  const { section, sub } = whereAmI(route)
+  const here = SECTIONS.find((x) => x.id === section)
 
   return (
     <div className="app">
       <aside className="side">
-        <a className="brand" href="#/inicio">
+        <a className="brand" href="#/hoje">
           <Logo size={40} />
           <div>
             <b>{BRAND.name}</b>
             <small>{BRAND.tagline}</small>
           </div>
         </a>
+        <nav aria-label="Menu" className="side-nav">
+          {SECTIONS.map((n) => (
+            <div key={n.id}>
+              <a href={n.href} className={'nav' + (section === n.id ? ' on' : '')} aria-current={section === n.id && !sub ? 'page' : undefined}><Icon n={n.ic} size={18} />{n.t}</a>
+              {section === n.id && n.subs.length > 0 && <div className="subnav">{n.subs.map((x) => <a key={x.href} href={x.href} className={sub === x ? 'on' : ''} aria-current={sub === x ? 'page' : undefined}>{x.t}</a>)}</div>}
+            </div>
+          ))}
+        </nav>
         <div className="lvl">
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <span className="lvl-name"><PieceBadge code={lvl.icon} />{lvl.name}</span>
-            <span className="meta">{xp} XP</span>
-          </div>
+          <a className="lvl-name" href="#/conta"><PieceBadge code={lvl.icon} />{name || lvl.name}</a>
           <div className="bar"><i style={{ width: `${lvl.progress * 100}%` }} /></div>
-          <div className="lvl-streak"><Icon n="ofensiva" size={14} />{streak} {streak === 1 ? 'dia' : 'dias'} de ofensiva</div>
+          <div className="lvl-streak"><span className="meta">{xp} XP</span><Icon n="ofensiva" size={14} />{streak} {streak === 1 ? 'dia' : 'dias'} de ofensiva</div>
+          <div className="lvl-links"><a href="#/planos" className={route[0] === 'planos' ? 'on' : ''}>Planos</a><a href="#/config" className={route[0] === 'config' ? 'on' : ''}>Configurações</a></div>
         </div>
-        {NAV.map((n, i) =>
-          'sec' in n ? (
-            <div key={i} className="nav-sec">{n.sec}</div>
-          ) : (
-            <a key={n.r} href={'#/' + n.r} className={'nav' + (active === n.r ? ' on' : '')}>
-              <Icon n={n.ic} />
-              {n.t}
-            </a>
-          ),
-        )}
         <div className="side-foot">
           Motor: Stockfish 18 (GPLv3) no seu navegador · Peças: cburnett (GPLv2+) · <a href="#/config">créditos</a>
         </div>
       </aside>
       <main className="main">
+        <div className="topbar">
+          {section === 'treinos' && route[0] !== 'treinos' ? <a className="topbar-back" href="#/treinos"><Icon n="ant" size={18} />Treinos</a> : <a className="brand" href="#/hoje"><Logo size={30} /><b>{BRAND.short}</b></a>}
+          <a className={'topbar-me' + (section === 'conta' ? ' on' : '')} href="#/conta"><PieceBadge code={lvl.icon} size={22} />Conta</a>
+        </div>
         {demo && <div className="demo-bar" role="status"><span><b>Demonstração · dados fictícios.</b> O que você fizer aqui não entra no seu progresso.</span><button className="btn sm" onClick={leaveDemo}>Sair da demonstração</button></div>}
+        {here && here.id !== 'treinos' && here.subs.length > 0 && <nav className="chips row only-mobile mb" aria-label={here.t} style={{ gap: 8 }}>{here.subs.map((x) => <a key={x.href} href={x.href} className={'theme-chip tab-link' + (sub === x ? ' on' : '')} aria-current={sub === x ? 'page' : undefined}>{x.t}</a>)}</nav>}
         {page}
       </main>
-      {more && (
-        <div className="sheet-back" onClick={() => setMore(false)}>
-          <nav
-            ref={sheetRef}
-            className="sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Todas as seções"
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={onSheetKey}
-          >
-            {SHEET_NAV.map((n, i) =>
-              'sec' in n ? (
-                <div key={i} className="nav-sec">{n.sec}</div>
-              ) : (
-                <a key={n.r} href={'#/' + n.r} className={'nav' + (active === n.r ? ' on' : '')}>
-                  <Icon n={n.ic} />
-                  {n.t}
-                </a>
-              ),
-            )}
-          </nav>
-        </div>
-      )}
-      <nav className="mobile-nav">
-        {[
-          ['inicio', 'fortaleza', 'Início'],
-          ['taticas', 'taticas', 'Táticas'],
-          ['perfil', 'raiox', 'Raio-X'],
-          ['estudos', 'estudos', 'Estudos'],
-        ].map(([r, ic, t]) => (
-          <a key={r} href={'#/' + r} className={active === r && !more ? 'on' : ''}>
-            <Icon n={ic as IconName} size={18} />
-            {t}
-          </a>
-        ))}
-        <button ref={moreRef} type="button" className={more || !['inicio', 'taticas', 'perfil', 'estudos'].includes(active) ? 'on' : ''} aria-expanded={more} onClick={() => setMore((m) => !m)}>
-          <Icon n="mais" size={18} />
-          Mais
-        </button>
+      <nav className="mobile-nav" aria-label="Menu">
+        {SECTIONS.map((n) => <a key={n.id} href={n.href} className={section === n.id ? 'on' : ''} aria-current={section === n.id ? 'page' : undefined}><Icon n={n.ic} size={20} />{n.t}</a>)}
       </nav>
-      {toast && <div className="toast">{toast}</div>}
+      {toastBox}
     </div>
   )
 }

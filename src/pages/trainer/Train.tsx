@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import PuzzlePlayer from '../../components/PuzzlePlayer'
-import NextSteps from '../../components/NextSteps'
+import Session, { type Done } from '../../components/Session'
 import Coach from '../../components/Coach'
 import { PATTERNS, type Pattern } from '../../lib/coach'
 import { getState, setState, gainXp, srsReview } from '../../lib/store'
@@ -25,6 +25,7 @@ export default function Train({ pattern }: { pattern: Pattern }) {
   const [ok, setOk] = useState(0)
   const [answered, setAnswered] = useState(0)
   const [over, setOver] = useState(false)
+  const log = useRef<Done[]>([])
   const info = PATTERNS[pattern.id]
   const p = list[i]
   const spec = useMemo(() => (p ? { id: p.id, fen: p.fen, solution: [p.best], hint: `Na partida você jogou ${p.played}. ${info.tip}`, note: `Na partida foi ${p.played}; o melhor era ${p.bestSan}.`, acceptByEngine: true } : null), [p, info])
@@ -41,8 +42,7 @@ export default function Train({ pattern }: { pattern: Pattern }) {
     return (
       <div className="col" style={{ maxWidth: 680 }}>
         <Coach tone={ok >= list.length * 0.7 ? 'certo' : 'pensar'} text={`${ok} de ${answered} certas. Acertar aqui é o primeiro passo. Elas voltam em outro dia para ver se você lembra; depois vêm posições novas, e a prova final são as suas próximas partidas. Jogue, volte e analise as novas. Eu comparo a frequência deste erro antes e depois de hoje.`} />
-        <NextSteps steps={[{ href: `#/treinador/treinar/${pattern.id}/novas`, label: 'Posições novas do mesmo tema', icon: 'puzzle' }, { href: '#/treinador', label: 'Voltar ao plano de hoje', icon: 'revisar' }]} />
-        <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={() => { setRound(round + 1); setI(0); setOk(0); setAnswered(0); setOver(false) }}>Mais uma rodada</button>
+        <Session done={log.current} next={() => null} steps={[{ href: `#/treinador/treinar/${pattern.id}/novas`, label: 'Posições novas do mesmo tema', icon: 'puzzle' }, { onClick: () => { log.current = []; setRound(round + 1); setI(0); setOk(0); setAnswered(0); setOver(false) }, label: 'Mais uma rodada' }, { href: '#/hoje', label: 'Voltar para Hoje' }]} />
       </div>
     )
   if (!p || !spec) return <p className="muted">Sem posições para treinar.</p>
@@ -52,6 +52,8 @@ export default function Train({ pattern }: { pattern: Pattern }) {
       <PuzzlePlayer
         key={p.id + round}
         spec={spec}
+        place={{ title: `${info.label}, das suas partidas`, href: '#/treinador/treinar/' + pattern.id }}
+        onOutcome={(o) => log.current.push({ ex: { spec, onResult: () => {} }, o })}
         onResult={(good, r) => {
           const id = 'own:' + p.id
           setAnswered((n) => n + 1)

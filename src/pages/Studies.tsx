@@ -11,6 +11,7 @@ import { go, toast } from '../lib/router'
 import { CHANNELS } from '../config/channels'
 import NextSteps from '../components/NextSteps'
 import { channelLink, lastChannel } from '../lib/channel'
+import { remember } from '../lib/aprendizado'
 
 interface Study { id: string; title: string; subtitle?: string; tags: string[]; chapters: { title: string; pgn: string }[]; video?: string; own?: boolean }
 
@@ -33,7 +34,7 @@ export default function Studies({ args }: { args: string[] }) {
     return s ? <Viewer study={fromShared(s, 'x')} shareCode={args[1]} /> : (
       <div className="col" style={{ maxWidth: 560 }}>
         <div className="notice err">Este link de estudo está incompleto, foi cortado ou é grande demais. Peça o link de novo a quem divulgou.</div>
-        <div className="row"><a className="btn gold" href="#/estudos">Ver os estudos</a><a className="btn" href="#/inicio">Ir para o início</a></div>
+        <div className="row"><a className="btn gold" href="#/estudos">Ver os estudos</a><a className="btn" href="#/hoje">Ir para Hoje</a></div>
       </div>
     )
   }
@@ -41,7 +42,7 @@ export default function Studies({ args }: { args: string[] }) {
     const seed = STUDIES.find((s) => s.id === args[0])
     const mine = own.find((s) => s.id === args[0])
     const study = seed ? fromSeed(seed) : mine ? fromRef(mine) : null
-    if (study) return <Viewer study={study} chapter={Number(args[1] ?? 0)} />
+    if (study) return <Viewer study={study} chapter={Number(args[1]) || 0} ply={Number(args[2]) || 0} />
   }
   return <Library />
 }
@@ -84,7 +85,7 @@ function Library() {
         <input className="input" placeholder="Buscar estudos…" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="row" style={{ flexWrap: 'nowrap' }}>
           <input className="input" placeholder="Importar do Lichess: cole o link do estudo" value={imp} onChange={(e) => setImp(e.target.value)} />
-          <button className="btn pri" disabled={busy || !imp} onClick={importLichess}>{busy ? '…' : 'Importar'}</button>
+          <button className="btn" disabled={busy || !imp} onClick={importLichess}>{busy ? '…' : 'Importar'}</button>
         </div>
       </div>
       <div className="grid g3">
@@ -149,7 +150,7 @@ function SharePanel({ study, code }: { study: Study; code?: string }) {
   )
 }
 
-function Viewer({ study, chapter = 0, shareCode }: { study: Study; chapter?: number; shareCode?: string }) {
+function Viewer({ study, chapter = 0, ply = 0, shareCode }: { study: Study; chapter?: number; ply?: number; shareCode?: string }) {
   const [ch, setCh] = useState(Math.min(chapter, study.chapters.length - 1))
   const seen = useRef(false)
   useEffect(() => {
@@ -185,6 +186,9 @@ function Viewer({ study, chapter = 0, shareCode }: { study: Study; chapter?: num
       <StudyBoard
         key={study.id + ch}
         pgn={study.chapters[ch].pgn}
+        start={ch === chapter ? ply : 0}
+        // estudo recebido por link não fica guardado aqui: não há para onde voltar
+        onAt={shareCode ? undefined : (n, fen) => remember({ title: `Estudo: ${study.title}`, href: `#/estudos/${study.id}/${ch}/${n}` }, fen, fen.split(' ')[1] as 'w' | 'b')}
         afterPractice={
           <div className="mt">
             <NextSteps

@@ -12,6 +12,10 @@ import Coach, { type Tone } from './Coach'
 import { safeChess, playUci, turnOf, uciLineToSan, sanPt, formatLine } from '../lib/chessutil'
 import { engine, winPct } from '../lib/engine'
 import { sfx, sfxForSan } from '../lib/sound'
+import { PAUSE } from '../lib/movimento'
+import { useSequence } from '../lib/useSequence'
+import SeqControls from './SeqControls'
+import { closeLast, logOutcome, outcomeOf, remember, type Outcome, type Place } from '../lib/aprendizado'
 import type { Shape } from '../lib/pgn'
 
 export interface PuzzleSpec {
@@ -28,7 +32,7 @@ export interface PuzzleSpec {
 }
 type Status = 'play' | 'wrong' | 'solved' | 'shown' | 'checking'
 
-export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec: PuzzleSpec; onResult: (ok: boolean, info: { hint: boolean; tries: number }) => void; onNext?: () => void; compact?: boolean }) {
+export default function PuzzlePlayer({ spec, onResult, onOutcome, onNext, nextLabel = 'Próximo →', compact, place, learn = true }: { spec: PuzzleSpec; /** primeira resposta: vale para rating e revisão */ onResult: (ok: boolean, info: { hint: boolean; tries: number }) => void; /** desfecho: sozinho, com ajuda ou com a solução aberta */ onOutcome?: (o: Outcome) => void; onNext?: () => void; nextLabel?: string; compact?: boolean; /** para onde "Continuar" volta; sem isto a posição não é guardada */ place?: Place; /** entra na conta do que o aluno aprendeu */ learn?: boolean }) {
   const [fen, setFen] = useState(spec.fen)
   const [idx, setIdx] = useState(0)
   const [status, setStatus] = useState<Status>('play')
@@ -42,11 +46,26 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
   const [step, setStep] = useState(0)
   const solverColor = useRef(turnOf(spec.fen))
   const startFen = useRef(spec.fen)
+  const timer = useRef(0)
+  const q = useSequence()
+  const settled = useRef(false)
+  const settle = (o: Outcome) => {
+    if (settled.current) return
+    settled.current = true
+    if (learn) logOutcome('taticas', o)
+    if (place && o !== 'erro') closeLast(startFen.current)
+    onOutcome?.(o)
+  }
+  const leave = useRef(() => {})
+  // saiu depois de errar e sem resolver
+  leave.current = () => { if (tries.current) settle('erro') }
 
   useEffect(() => {
     reported.current = false
     tries.current = 0
     usedHint.current = false
+    settled.current = false
+    q.stop()
     setHint([])
     setStep(0)
     setStatus('play')
@@ -59,22 +78,23 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
       startFen.current = ch.fen()
       setFen(spec.fen)
       setMsg({ t: 'Observe o lance do adversário…', e: 'pensar' })
-      const t = setTimeout(() => {
+      timer.current = window.setTimeout(() => {
         if (m) {
           setFen(ch.fen())
           setLast([m.from, m.to])
           sfxForSan(m.san)
         }
         setMsg({ t: `${solverColor.current === 'w' ? 'Brancas' : 'Pretas'} jogam. Encontre o melhor lance.`, e: 'pensar' })
-      }, 700)
-      return () => clearTimeout(t)
+      }, PAUSE)
     } else {
       solverColor.current = turnOf(spec.fen)
       startFen.current = spec.fen
       setFen(spec.fen)
       setMsg({ t: spec.title ? `${spec.title}. ${turnOf(spec.fen) === 'w' ? 'Brancas' : 'Pretas'} jogam.` : 'Encontre o melhor lance.', e: 'pensar' })
     }
-  }, [spec])
+    if (place) remember(place, startFen.current, solverColor.current)
+    return () => { clearTimeout(timer.current); leave.current() }
+  }, [spec]) // eslint-disable-line
 
   const finish = (ok: boolean) => {
     if (reported.current) return
@@ -121,26 +141,29 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
     if (nextIdx >= spec.solution.length || isMate || other || spec.acceptByEngine) {
       setStatus('solved')
       sfx('ok')
+      settle(outcomeOf({ tries: tries.current, hint: usedHint.current }))
       setMsg({ t: other ? `${sanPt(m.san)} também resolve. A linha do banco é ${formatLine(spec.fen, uciLineToSan(spec.fen, spec.solution))}.` : spec.note ? `Isso. ${spec.note}` : isMate ? 'Xeque-mate.' : 'Resolvido. Bom olho.', e: 'certo' })
       finish(true)
       return
     }
     setStatus('play')
-    setMsg({ t: 'Boa! Continue…', e: 'neutro' })
-    setTimeout(() => {
+    setMsg({ t: 'Certo. O adversário responde…', e: 'neutro' })
+    timer.current = window.setTimeout(() => {
       const reply = spec.solution[nextIdx]
       const m2 = playUci(ch, reply)
       if (m2) {
         setFen(ch.fen())
         setLast([m2.from, m2.to])
         sfxForSan(m2.san)
+        setMsg({ t: `Ele jogou ${sanPt(m2.san)}. Continue.`, e: 'pensar' })
       }
       setIdx(nextIdx + 1)
       if (nextIdx + 1 >= spec.solution.length) {
         setStatus('solved')
+        settle(outcomeOf({ tries: tries.current, hint: usedHint.current }))
         finish(true)
       }
-    }, 450)
+    }, PAUSE)
     setIdx(nextIdx)
   }
 
@@ -149,6 +172,7 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
     const ch = safeChess(startFen.current)
     for (let i = 0; i < idx; i++) playUci(ch, spec.solution[i])
     setFen(ch.fen())
+    setLast(null)
     setStatus('play')
     setMsg({ t: 'De novo. Calma: xeques, capturas e ameaças.', e: 'pensar' })
   }
@@ -163,11 +187,15 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
   }
   const showSolution = () => {
     finish(false)
+    settle('solucao')
+    clearTimeout(timer.current)
     const ch = safeChess(startFen.current)
     for (let i = 0; i < idx; i++) playUci(ch, spec.solution[i])
     const sans = uciLineToSan(ch.fen(), spec.solution.slice(idx))
-    setHint(spec.solution.slice(idx, idx + 1).map((u) => ({ orig: u.slice(0, 2), dest: u.slice(2, 4), brush: 'G' as const })))
+    setHint([])
     setFen(ch.fen())
+    setLast(null)
+    q.play(ch.fen(), spec.solution.slice(idx))
     setStatus('shown')
     setMsg({ t: `Solução: ${formatLine(ch.fen(), sans)}. ${spec.note ?? ''}`, e: 'neutro' })
   }
@@ -175,11 +203,12 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
   return (
     <div className="study">
       <div className="board-col">
-        <Board fen={fen} orientation={solverColor.current} onMove={status === 'play' ? onMove : undefined} movable={status === 'play' ? solverColor.current : 'none'} lastMove={last} autoShapes={hint} />
+        <Board fen={q.cur?.fen ?? fen} orientation={solverColor.current} onMove={status === 'play' ? onMove : undefined} movable={status === 'play' ? solverColor.current : 'none'} lastMove={q.cur ? q.cur.last : last} autoShapes={hint} />
       </div>
       <div className="panel">
         <Coach text={msg.t} tone={msg.e} compact={compact} />
-        {status === 'solved' && <div className="result-banner ok"><Icon n="check" />Resolvido</div>}
+        <SeqControls q={q} />
+        {status === 'solved' && <div className="result-banner ok"><Icon n="check" />{usedHint.current ? 'Resolvido com dica' : tries.current ? 'Resolvido depois de errar' : 'Resolvido de primeira'}</div>}
         {status === 'wrong' && <div className="result-banner bad"><Icon n="x" />Errou. Conta como falha, mas dá para tentar de novo</div>}
         {status === 'shown' && <div className="result-banner info">Solução mostrada</div>}
         {status === 'checking' && <div className="result-banner info">Conferindo com o Stockfish…</div>}
@@ -187,7 +216,7 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
           {status === 'play' && step < 3 && <button className="btn" onClick={showHint}><Icon n="dica" />{step === 0 ? 'Dica' : step === 1 ? 'Qual peça?' : 'Qual lance?'}</button>}
           {status === 'wrong' && <button className="btn pri" onClick={retry}><Icon n="retry" />Tentar de novo</button>}
           {(status === 'play' || status === 'wrong') && <button className="btn ghost" onClick={showSolution}>Ver solução</button>}
-          {(status === 'solved' || status === 'shown' || status === 'wrong') && onNext && <button className="btn gold" onClick={onNext}>Próximo →</button>}
+          {(status === 'solved' || status === 'shown' || status === 'wrong') && onNext && <button className={'btn' + (status === 'wrong' ? '' : ' pri')} onClick={() => { leave.current(); onNext() }}>{nextLabel}</button>}
           {(status === 'solved' || status === 'shown') && (
             <a className="btn ghost" href={`#/analise/fen/${encodeURIComponent(startFen.current)}`}><Icon n="analise" />Analisar posição</a>
           )}

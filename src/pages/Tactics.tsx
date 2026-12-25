@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import PuzzlePlayer, { type PuzzleSpec } from '../components/PuzzlePlayer'
 import Coach from '../components/Coach'
-import { Gate } from '../components/LimitNote'
+import Session, { type Ex } from '../components/Session'
+import CourseHead from '../components/CourseHead'
 import Hanging from './Hanging'
 import Cycles from './cycles/Cycles'
 import { useBank, bankSpec, pick, logPuzzle, type BankPuzzle } from '../lib/bank'
@@ -29,19 +30,14 @@ export default function Tactics({ args }: { args: string[] }) {
   ]
   return (
     <div>
-      <div className="page-head">
-        <div>
-          <h1>Táticas</h1>
-          <p>Mais de 2.400 puzzles por tema e nível. Os que você erra voltam na hora certa.</p>
-        </div>
-        <div className="spacer" />
+      <CourseHead art="cavalo" title="Táticas" sub="Mais de 2.400 puzzles por tema e nível. Os que você erra voltam na hora certa.">
         <div className="tabs">
           {tabs.map(([k, t]) => (
             <button key={k} className={mode === k || ((mode === 'p' || mode === 'tema') && k === 'trilha') ? 'on' : ''} onClick={() => (window.location.hash = '#/taticas/' + k)}>{t}</button>
           ))}
         </div>
-      </div>
-      {mode === 'ciclos' ? <Cycles args={args.slice(1)} /> : mode === 'penduradas' ? <Hanging /> : mode === 'corrida' ? <Rush /> : mode === 'revisao' ? <Review /> : mode === 'erros' ? <Own /> : mode === 'diario' ? <Daily /> : mode === 'temas' ? <ThemeStats /> : <Trail key={args[1] ?? 'trail'} initialId={mode === 'p' ? args[1] : undefined} initialTheme={mode === 'tema' ? args[1] : undefined} />}
+      </CourseHead>
+      {mode === 'ciclos' ? <Cycles args={args.slice(1)} /> : mode === 'penduradas' ? <Hanging /> : mode === 'corrida' ? <Rush /> : mode === 'revisao' ? <Review /> : mode === 'erros' ? <Own id={args[1] && decodeURIComponent(args[1])} /> : mode === 'diario' ? <Daily /> : mode === 'temas' ? <ThemeStats /> : <Trail key={args[1] ?? 'trail'} initialId={mode === 'p' ? args[1] : undefined} initialTheme={mode === 'tema' ? args[1] : undefined} />}
     </div>
   )
 }
@@ -55,29 +51,29 @@ function Trail({ initialId, initialTheme }: { initialId?: string; initialTheme?:
 function TrailIn({ bank, initialId, initialTheme }: { bank: BankPuzzle[]; initialId?: string; initialTheme?: string }) {
   const [theme, setTheme] = useState<string | null>(initialTheme ?? null)
   const [more, setMore] = useState(!!initialTheme && !MAIN.includes(initialTheme))
-  const next = (t: string | null, not?: string) => pick(bank, 1, { themes: t ? [t] : undefined, exclude: not ? new Set([not]) : undefined })[0] ?? bank[0]
-  const [cur, setCur] = useState<BankPuzzle>(() => bank.find((p) => p.id === initialId) ?? next(initialTheme ?? null))
+  const [first] = useState(() => bank.find((p) => p.id === initialId))
   const rating = useStore((s) => s.puzzle.rating)
   const themes = useMemo(() => {
     const all = [...new Set(bank.flatMap((p) => p.themes))].filter((t) => THEMES[t])
     return [...MAIN, ...all.filter((t) => !MAIN.includes(t))]
   }, [bank])
-  const spec = useMemo(() => toSpec(cur), [cur])
-  const choose = (t: string | null) => {
-    setTheme(t)
-    setCur(next(t, cur.id))
+  const next = (done: string[]): Ex | null => {
+    const p = (!done.length && !theme && first) || pick(bank, 1, { themes: theme ? [theme] : undefined, exclude: new Set(done) })[0]
+    return p ? {
+      spec: toSpec(p), onResult: (ok, i) => logPuzzle(p, ok, i.hint),
+      place: { title: p.title ? `Tática: ${p.title}` : 'Tática da trilha', href: '#/taticas/p/' + p.id },
+      foot: <div className="small muted">Puzzle com rating {p.rating}{p.id.startsWith('lb:') && <> · <a href={`https://lichess.org/training/${p.id.slice(3)}`} target="_blank" rel="noreferrer">ver no Lichess ↗</a></>}</div>,
+    } : null
   }
   return (
     <div className="col">
       <div className="row chips" role="group" aria-label="Filtrar por tema">
-        <button className={'theme-chip' + (!theme ? ' on' : '')} aria-pressed={!theme} onClick={() => choose(null)}>Todos</button>
-        {(more ? themes : themes.slice(0, MAIN.length)).map((t) => <button key={t} className={'theme-chip' + (theme === t ? ' on' : '')} aria-pressed={theme === t} onClick={() => choose(t)}>{THEMES[t]}</button>)}
+        <button className={'theme-chip' + (!theme ? ' on' : '')} aria-pressed={!theme} onClick={() => setTheme(null)}>Todos</button>
+        {(more ? themes : themes.slice(0, MAIN.length)).map((t) => <button key={t} className={'theme-chip' + (theme === t ? ' on' : '')} aria-pressed={theme === t} onClick={() => setTheme(t)}>{THEMES[t]}</button>)}
         <button className="theme-chip" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Menos temas' : 'Mais temas'}</button>
       </div>
-      <Gate key={cur.id} m="puzzles"><PuzzlePlayer spec={spec} onResult={(ok, i) => logPuzzle(cur, ok, i.hint)} onNext={() => setCur(next(theme, cur.id))} /></Gate>
-      <div className="small muted">
-        Seu rating de puzzles: <b className="gold">{rating}</b> · Puzzle com rating {cur.rating}{cur.id.startsWith('lb:') && <> · <a href={`https://lichess.org/training/${cur.id.slice(3)}`} target="_blank" rel="noreferrer">ver no Lichess ↗</a></>}
-      </div>
+      <Session key={theme ?? 'todos'} next={next} gate="puzzles" steps={[{ href: '#/hoje', label: 'Voltar para Hoje' }]} note="Eles também entram na revisão e voltam no dia certo." />
+      <div className="small muted">Seu rating de puzzles: <b>{rating}</b></div>
     </div>
   )
 }
@@ -165,63 +161,64 @@ function Review() {
   const repDue = dueItems(useStore((s) => s.repertoire)).length
   const resolve = (id: string) => (id.startsWith('own:') ? own.find((o) => 'own:' + o.id === id) : bank?.find((p) => p.id === id))
   const due = dueItems(srs).filter((id) => resolve(id))
-  const [curId, setCurId] = useState<string | null>(null)
-  const id = curId && due.includes(curId) ? curId : due[0]
-  const item = id ? resolve(id) : undefined
-  const spec = useMemo(() => (!item || !id ? null : id.startsWith('own:') ? ownSpec(item as OwnPuzzle) : toSpec(item as BankPuzzle)), [id, item])
+  const [start] = useState(due.length)
   if (!bank) return <Loading />
-  if (!id || !item || !spec)
+  // a fila já respondida some da lista: o resumo da sessão continua na tela
+  if (!start && !due.length)
     return (
       <div className="col" style={{ maxWidth: 680 }}>
         <Coach tone="neutro" text={`Nada para revisar agora. Puzzles que você erra e posições das suas partidas voltam aqui no intervalo calculado para você lembrar com 90% de chance (algoritmo FSRS). Na memória: ${Object.keys(srs).length}.`} />
-        {repDue > 0 && <a className="btn gold" href="#/aberturas">Revisar {repDue} {repDue === 1 ? 'linha' : 'linhas'} de repertório</a>}
+        {repDue > 0 && <a className="btn pri" href="#/aberturas">Revisar {repDue} {repDue === 1 ? 'linha' : 'linhas'} de repertório</a>}
       </div>
     )
+  return <ReviewRun bank={bank} due={due.length} repDue={repDue} />
+}
+function ReviewRun({ bank, due, repDue }: { bank: BankPuzzle[]; due: number; repDue: number }) {
+  const place = { title: 'Revisão de táticas', href: '#/taticas/revisao' }
+  const next = (done: string[]): Ex | null => {
+    const s = getState()
+    for (const id of dueItems(s.srs)) {
+      if (done.includes(id)) continue
+      const own = id.startsWith('own:') ? s.own.find((o) => 'own:' + o.id === id) : undefined
+      if (own) return { spec: { ...ownSpec(own), id }, place, onResult: (ok, i) => logOwn(own.id, ok, i.hint) }
+      const p = bank.find((x) => x.id === id)
+      if (p) return { spec: toSpec(p), place, onResult: (ok, i) => logPuzzle(p, ok, i.hint) }
+    }
+    return null
+  }
   return (
     <div className="col">
-      <div className="small muted">{due.length} {due.length === 1 ? 'revisão pendente' : 'revisões pendentes'}{repDue > 0 && <> · <a href="#/aberturas">{repDue} de repertório</a></>}</div>
-      <PuzzlePlayer
-        key={id}
-        spec={spec}
-        onResult={(ok, i) => {
-          if (id.startsWith('own:')) {
-            setState((s) => (s.srs[id] = srsReview(s.srs[id], ok ? (i.hint ? 1 : 2) : 0)))
-            if (ok) gainXp(15, 'puzzles')
-          } else logPuzzle(item as BankPuzzle, ok, i.hint)
-        }}
-        onNext={() => setCurId(dueItems(getState().srs).find((d) => d !== id && resolve(d)) ?? null)}
-      />
+      <div className="small muted">{due === 0 ? 'Fila de hoje em dia' : due === 1 ? '1 revisão pendente' : `${due} revisões pendentes`}{repDue > 0 && <> · <a href="#/aberturas">{repDue} de repertório</a></>}</div>
+      <Session next={next} size={Math.min(10, Math.max(1, due))} again="Continuar a revisão" steps={[{ href: '#/hoje', label: 'Voltar para Hoje' }]} />
     </div>
   )
 }
+const logOwn = (id: string, ok: boolean, hint: boolean) => {
+  setState((s) => (s.srs['own:' + id] = srsReview(s.srs['own:' + id], ok ? (hint ? 1 : 2) : 0)))
+  if (ok) gainXp(15, 'puzzles')
+}
 
-function Own() {
+function Own({ id }: { id?: string }) {
   const own = useStore((s) => s.own)
-  const [i, setI] = useState(0)
-  const p = own[i % Math.max(1, own.length)]
-  const spec = useMemo<PuzzleSpec | null>(() => (p ? ownSpec(p) : null), [p])
-  if (!spec)
+  if (!own.length)
     return (
       <div className="card" style={{ maxWidth: 680 }}>
         <Coach tone="pensar" text="Aqui aparecem as posições das SUAS partidas em que você errou feio. Faça o Raio-X profundo no seu perfil e cada erro vira um puzzle." />
-        <a className="btn gold mt" href="#/perfil">Ir para o Raio-X</a>
+        <a className="btn pri mt" href="#/perfil">Ir para o Raio-X</a>
       </div>
     )
+  const from = Math.max(0, own.findIndex((o) => o.id === id))
+  const next = (done: string[]): Ex | null => {
+    const p = [...own.slice(from), ...own.slice(0, from)].find((o) => !done.includes(o.id))
+    return p ? {
+      spec: ownSpec(p), onResult: (ok, i) => logOwn(p.id, ok, i.hint), place: { title: `Da sua partida${p.opening ? `: ${p.opening}` : ''}`, href: '#/taticas/erros/' + encodeURIComponent(p.id) },
+      foot: <div className="row small muted">{p.opening && <span>{p.opening}</span>}{p.gameUrl && <a href={p.gameUrl} target="_blank" rel="noreferrer">ver partida original ↗</a>}</div>,
+    } : null
+  }
   return (
     <div className="col">
-      <div className="row small muted">
-        <span>{own.length} posições das suas partidas</span>
-        {p.opening && <span>· {p.opening}</span>}
-        {p.gameUrl && <a href={p.gameUrl} target="_blank" rel="noreferrer">· ver partida original ↗</a>}
-      </div>
-      <PuzzlePlayer
-        spec={spec}
-        onResult={(ok, r) => {
-          setState((s) => (s.srs['own:' + p.id] = srsReview(s.srs['own:' + p.id], ok ? (r.hint ? 1 : 2) : 0)))
-          if (ok) gainXp(15, 'puzzles')
-        }}
-        onNext={() => setI((x) => x + 1)}
-      />
+      <div className="small muted">{own.length} posições das suas partidas</div>
+      <Session next={next} size={Math.min(10, own.length)} steps={[{ href: '#/hoje', label: 'Voltar para Hoje' }]} />
     </div>
   )
 }
@@ -251,7 +248,7 @@ function Daily() {
           <a href={`https://lichess.org/training/${info.id}`} target="_blank" rel="noreferrer">abrir no Lichess ↗</a>
         </div>
       )}
-      <PuzzlePlayer spec={spec} onResult={(ok) => { if (ok) { gainXp(15, 'puzzles'); toast('+15 XP') } }} />
+      <PuzzlePlayer spec={spec} place={{ title: 'Puzzle diário do Lichess', href: '#/taticas/diario' }} onResult={(ok) => { if (ok) { gainXp(15, 'puzzles'); toast('+15 XP') } }} />
     </div>
   )
 }

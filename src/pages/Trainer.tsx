@@ -26,11 +26,11 @@ import { useRecords } from '../lib/memory'
 import { useStore } from '../lib/store'
 import type { Report } from '../lib/profile'
 
-const GROUPS: { label: string; tabs: [string, string][] }[] = [
-  { label: 'Hoje', tabs: [['', 'Plano'], ['perguntar', 'Perguntar']] },
-  { label: 'Diagnóstico', tabs: [['erros', 'Suas dificuldades'], ['ameacas', 'Ameaças'], ['nivel', 'Erros ao seu alcance'], ['criticos', 'Momentos críticos'], ['vantagens', 'Vantagens'], ['finais', 'Seus finais'], ['trocas', 'Trocas'], ['estruturas', 'Estruturas'], ['habitos', 'Hábitos e relógio']] },
-  { label: 'Preparação', tabs: [['repertorio', 'Repertório'], ['adversario', 'Adversário'], ['calculo', 'Teste de cálculo'], ['diario', 'Diário'], ['espelho', 'Jogar contra alguém']] },
-  { label: 'Progresso', tabs: [['passaporte', 'Passaporte'], ['relatorio', 'Relatório da semana'], ['comparar', 'Comparação'], ['conferir', 'Conferir diagnósticos']] },
+const GROUPS: { label: string; sub: string; tabs: [string, string][] }[] = [
+  { label: 'Plano de hoje', sub: 'Montado com as suas partidas e o que venceu para revisão.', tabs: [['', 'Plano']] },
+  { label: 'Diagnóstico', sub: 'O que se repete nas suas partidas, e se o treino funcionou.', tabs: [['erros', 'Suas dificuldades'], ['perguntar', 'Perguntar'], ['ameacas', 'Ameaças'], ['nivel', 'Erros ao seu alcance'], ['criticos', 'Momentos críticos'], ['vantagens', 'Vantagens'], ['finais', 'Seus finais'], ['trocas', 'Trocas'], ['estruturas', 'Estruturas'], ['habitos', 'Hábitos e relógio']] },
+  { label: 'Preparação', sub: 'Aberturas, adversário e cálculo antes da próxima partida.', tabs: [['repertorio', 'Repertório'], ['adversario', 'Adversário'], ['calculo', 'Teste de cálculo'], ['diario', 'Diário'], ['espelho', 'Jogar contra alguém']] },
+  { label: 'Nas suas partidas', sub: 'O que mudou desde que você começou a treinar.', tabs: [['passaporte', 'Passaporte'], ['relatorio', 'Relatório da semana'], ['comparar', 'Comparação'], ['conferir', 'Conferir diagnósticos']] },
 ]
 
 export default function Trainer({ args }: { args: string[] }) {
@@ -50,8 +50,8 @@ export default function Trainer({ args }: { args: string[] }) {
     <div className="page-head">
       <div>
         {deep && <a className="small" href="#/treinador/erros">← Suas dificuldades</a>}{tab === 'jogar' && <a className="small" href="#/treinador/vantagens">← Vantagens</a>}
-        <h1>{deep ? PATTERNS[args[1]]?.label ?? 'Treinador' : tab === 'jogar' ? 'Retomar a partida' : 'Treinador'}</h1>
-        {!deep && tab !== 'jogar' && <p>Guarda suas partidas, encontra o que se repete e confere se o treino funcionou.</p>}
+        <h1>{deep ? PATTERNS[args[1]]?.label ?? 'Diagnóstico' : tab === 'jogar' ? 'Retomar a partida' : group.label}</h1>
+        {!deep && tab !== 'jogar' && <p>{group.sub}</p>}
       </div>
     </div>
   )
@@ -104,9 +104,6 @@ export default function Trainer({ args }: { args: string[] }) {
         <span><b>{recs.length}</b> {recs.length === 1 ? 'partida analisada' : 'partidas analisadas'}</span>
         <div className="row"><AnalyseMore /><a className="small" href="#/perfil">Baixar partidas novas</a></div>
       </div>
-      <nav className="tabs mb trainer-groups" aria-label="Áreas do Treinador">
-        {GROUPS.map((g) => <a key={g.label} href={'#/treinador' + (g.tabs[0][0] ? '/' + g.tabs[0][0] : '')} className={g === group ? 'on' : ''} aria-current={g === group ? 'true' : undefined}>{g.label}</a>)}
-      </nav>
       {group.tabs.length > 1 && (
         <nav ref={tabs} className="chips row mb" style={{ gap: 8 }} aria-label={group.label}>
           {group.tabs.map(([id, t]) => <a key={id} href={'#/treinador/' + id} className={'theme-chip tab-link' + (tab === id ? ' on' : '')} aria-current={tab === id ? 'page' : undefined}>{t}</a>)}
