@@ -7,6 +7,7 @@
 import { getState } from './store'
 import { viaProxy } from './proxy'
 import { openingPt } from '../data/openings'
+import { basis, evidenceOf, ranked, type Evidence } from './evidencia'
 
 export type Site = 'chesscom' | 'lichess'
 export type Result = 'win' | 'draw' | 'loss'
@@ -285,7 +286,11 @@ export interface Report {
   avgLength: number
   accuracy?: number
   ratingSeries: { tc: string; pts: { t: number; r: number }[] }[]
-  skills: Record<string, number> // 0–100
+  /** 0 a 100, só das habilidades com amostra; o porquê está em `evidence` */
+  skills: Record<string, number>
+  evidence?: Record<string, Evidence>
+  /** sites que falharam nesta leitura */
+  partial?: string[]
   strengths: string[]
   weaknesses: string[]
   plan: { title: string; why: string; route: string; minutes: number }[]
@@ -296,6 +301,9 @@ export interface DeepScan {
   games: number
   moves: number
   phaseAcc: Record<string, number>
+  /** lances do aluno por fase e partidas com pelo menos três deles */
+  phaseMoves?: Record<string, number>
+  phaseGames?: Record<string, number>
   blundersPerGame: number
   errorsByPhase: Record<string, number>
   missedTactics: number
@@ -455,64 +463,57 @@ export function buildReport(games: NGame[], users: Report['users'], ratings: Rep
   return report
 }
 
-/** Habilidades 0–100 e diagnóstico em linguagem direta. */
+export const openingHref = (color: 'w' | 'b', family: string) => `#/perfil/abertura/${color}/${encodeURIComponent(family)}`
+/** Notas com amostra e diagnóstico em linguagem direta. */
 export function diagnose(r: Report) {
-  const clamp = (v: number) => Math.max(5, Math.min(98, Math.round(v)))
   const losses = r.wdl.l || 1
   const timeLossPct = r.timeTrouble.pctLossesOnTime
   const shortPct = pct(r.shortLosses, losses)
-  const longGames = r.games.filter((g) => g.moves.length > 80)
-  const longScore = sc(longGames.filter((g) => g.result === 'win').length, longGames.filter((g) => g.result === 'draw').length, longGames.length)
   const deep = r.deep
-  const skills: Record<string, number> = {
-    Abertura: clamp(deep?.phaseAcc.abertura ?? 90 - shortPct * 0.6),
-    Tática: clamp(deep ? 100 - deep.blundersPerGame * 22 : r.accuracy ? r.accuracy : 60 - pct(r.lossTerms.mate ?? 0, losses) * 0.3 + (r.score - 50) * 0.4),
-    'Meio-jogo': clamp(deep?.phaseAcc['meio-jogo'] ?? 50 + (r.score - 50) * 0.8),
-    Finais: clamp(deep?.phaseAcc.final ?? (longGames.length >= 3 ? longScore : 50)),
-    Relógio: clamp(100 - timeLossPct * 1.6 - pct(r.timeTrouble.lowClockLosses, losses) * 0.4),
-    Resiliência: clamp(50 + (r.afterLoss.n >= 5 ? (r.afterLoss.score - r.score) * 1.5 : 0) + ((r.vsStrength[0].n + r.vsStrength[1].n ? (r.vsStrength[0].score * r.vsStrength[0].n + r.vsStrength[1].score * r.vsStrength[1].n) / (r.vsStrength[0].n + r.vsStrength[1].n) : 30) - 30) / 2),
-  }
-  r.skills = skills
+  const ev = (r.evidence = evidenceOf(r))
+  const low = ranked(ev)
+  r.skills = Object.fromEntries(low.map(([k, e]) => [k, e.v]))
   const S: string[] = []
   const W: string[] = []
   const plan: Report['plan'] = []
-  const sorted = Object.entries(skills).sort((a, b) => b[1] - a[1])
   const bestOp = r.openings.filter((o) => o.games >= 4).sort((a, b) => b.score - a.score)[0]
   const worstOp = r.openings.filter((o) => o.games >= 4).sort((a, b) => a.score - b.score)[0]
   if (bestOp && bestOp.score >= 55) S.push(`Sua arma: ${bestOp.family} de ${bestOp.color === 'w' ? 'brancas' : 'pretas'} (${bestOp.score}% em ${bestOp.games} partidas).`)
-  if (r.byColor.w.score - r.byColor.b.score > 8) W.push(`Você rende bem menos de pretas (${r.byColor.b.score}% contra ${r.byColor.w.score}% de brancas).`)
-  else if (r.byColor.b.score - r.byColor.w.score > 8) W.push(`Curioso: de brancas você rende menos (${r.byColor.w.score}%) do que de pretas (${r.byColor.b.score}%).`)
+  if (r.byColor.w.n >= 10 && r.byColor.b.n >= 10) {
+    if (r.byColor.w.score - r.byColor.b.score > 8) W.push(`Você rende bem menos de pretas (${r.byColor.b.score}% contra ${r.byColor.w.score}% de brancas).`)
+    else if (r.byColor.b.score - r.byColor.w.score > 8) W.push(`Curioso: de brancas você rende menos (${r.byColor.w.score}%) do que de pretas (${r.byColor.b.score}%).`)
+  }
   if (worstOp && worstOp.score < 45) {
     W.push(`${worstOp.family} de ${worstOp.color === 'w' ? 'brancas' : 'pretas'} está te custando pontos: ${worstOp.score}% em ${worstOp.games} jogos.`)
-    plan.push({ title: `Conserte a ${worstOp.family}`, why: `Seu pior resultado frequente (${worstOp.score}%).`, route: '#/estudos', minutes: 20 })
+    plan.push({ title: `Conserte: ${worstOp.family}`, why: `${worstOp.score}% em ${worstOp.games} partidas de ${worstOp.color === 'w' ? 'brancas' : 'pretas'}. Veja onde você sai do caminho.`, route: openingHref(worstOp.color, worstOp.family), minutes: 5 })
   }
-  if (timeLossPct >= 20) {
+  if (timeLossPct >= 20 && r.wdl.l >= 5) {
     W.push(`${timeLossPct}% das suas derrotas são no relógio.`)
-    plan.push({ title: 'Corrida de puzzles (3 min)', why: 'Velocidade de cálculo para não afundar no tempo.', route: '#/taticas/corrida', minutes: 10 })
-  } else if (r.timeTrouble.gamesWithClock > 5) S.push('Você administra bem o relógio — raramente perde por tempo.')
-  if (shortPct >= 25) {
-    W.push(`${shortPct}% das derrotas acontecem em até 25 lances: problema de abertura/tática inicial.`)
-    plan.push({ title: 'Armadilhas e princípios de abertura', why: 'Muitas derrotas curtas.', route: '#/estudos', minutes: 15 })
+    plan.push({ title: 'Corrida de puzzles (3 min)', why: 'Velocidade de cálculo para não afundar no tempo.', route: '#/taticas/corrida', minutes: 5 })
+  } else if (r.timeTrouble.gamesWithClock >= 10 && timeLossPct < 10) S.push('Você administra bem o relógio: raramente perde por tempo.')
+  if (shortPct >= 25 && r.wdl.l >= 5) {
+    W.push(`${shortPct}% das derrotas acontecem em até 25 lances: problema de abertura ou de tática inicial.`)
+    plan.push({ title: 'Armadilhas de abertura', why: `${r.shortLosses} derrotas em até 25 lances.`, route: '#/taticas/tema/abertura', minutes: 5 })
   }
-  if (r.afterLoss.n >= 5 && r.afterLoss.score < r.score - 6) {
-    W.push(`Tilt detectado: depois de uma derrota seu aproveitamento cai para ${r.afterLoss.score}% (média ${r.score}%).`)
-    plan.push({ title: 'Regra das duas derrotas: perdeu 2 seguidas, pare 10 minutos', why: 'Seu desempenho cai após derrotas.', route: '#/perfil', minutes: 0 })
-  }
+  if (r.afterLoss.n >= 5 && r.afterLoss.score < r.score - 6) W.push(`Depois de uma derrota, seu aproveitamento cai para ${r.afterLoss.score}% (média ${r.score}%, ${r.afterLoss.n} partidas). Perdeu duas seguidas? Pare 10 minutos.`)
   if (r.vsStrength[0].n >= 3 && r.vsStrength[0].score >= 35) S.push(`Você incomoda os mais fortes: ${r.vsStrength[0].score}% contra +150 de rating.`)
-  if (r.vsStrength[4].n >= 3 && r.vsStrength[4].score < 70) W.push(`Contra bem mais fracos você faz só ${r.vsStrength[4].score}% — falta converter vantagem.`)
-  for (const [k, v] of sorted.slice(0, 2)) if (v >= 60) S.push(`${k} é um ponto forte (nota ${v}).`)
-  const weakest = sorted[sorted.length - 1]
-  const second = sorted[sorted.length - 2]
-  const routeFor: Record<string, string> = { Abertura: '#/estudos', Tática: '#/taticas', 'Meio-jogo': '#/estrategia', Finais: '#/finais', Relógio: '#/taticas/corrida', Resiliência: '#/taticas' }
-  for (const [k, v] of [weakest, second]) {
-    W.push(`${k} é o seu calcanhar de Aquiles (nota ${v}).`)
-    plan.push({ title: `Treino de ${k.toLowerCase()}`, why: `Habilidade mais baixa do seu radar (${v}).`, route: routeFor[k], minutes: 15 })
+  if (r.vsStrength[4].n >= 3 && r.vsStrength[4].score < 70) W.push(`Contra bem mais fracos você faz só ${r.vsStrength[4].score}%: falta converter vantagem.`)
+  for (const [k, e] of [...low].reverse().slice(0, 2)) if (e.v >= 60) S.push(`${k} é um ponto forte (nota ${e.v}, ${basis(e)}).`)
+  // só entra na lista de dificuldades o que foi observado
+  const routeFor: Record<string, [string, string]> = {
+    Abertura: ['#/treinador/repertorio', 'Treino de abertura'], Tática: ['#/taticas/trilha', 'Treino de tática'], 'Meio-jogo': ['#/estrategia', 'Treino de meio-jogo'], Finais: ['#/finais', 'Treino de finais'],
+    Relógio: ['#/taticas/corrida', 'Treino de relógio'], Resiliência: deep ? ['#/treinador/vantagens/piores', 'Resistir em posições piores'] : ['#/taticas/tema/defesa', 'Defender posições difíceis'],
   }
-  if (deep && deep.missedTactics > 0) plan.unshift({ title: 'Seus erros viraram puzzles', why: `${deep.missedTactics} posições das suas partidas onde havia algo muito melhor.`, route: '#/taticas/erros', minutes: 15 })
+  for (const [k, e] of low.filter((x) => x[1].v < 75).slice(0, 2)) {
+    W.push(`${k} é ${low[0][0] === k ? 'a sua nota mais baixa' : 'uma das suas notas mais baixas'} (${e.v}, ${basis(e)}).`)
+    plan.push({ title: routeFor[k][1], why: `${k}: nota ${e.v}, com ${basis(e)}.`, route: routeFor[k][0], minutes: 5 })
+  }
+  if (ev.Finais.v === undefined) plan.push({ title: 'Prova de finais básicos', why: 'Ainda sem finais suficientes nas suas partidas. A prova mostra por onde começar.', route: '#/finais/etapa/mates', minutes: 5 })
+  if (deep && deep.missedTactics > 0) plan.unshift({ title: 'Seus erros viraram puzzles', why: `${deep.missedTactics} posições das suas partidas onde havia algo muito melhor.`, route: '#/taticas/erros', minutes: 5 })
   r.strengths = [...new Set(S)].slice(0, 4)
   r.weaknesses = [...new Set(W)].slice(0, 5)
-  const uniq = new Map(plan.map((p) => [p.title, p]))
-  r.plan = [...uniq.values()].slice(0, 5)
+  const uniq = new Map(plan.map((p) => [p.route, p]))
+  r.plan = [...uniq.values()].slice(0, 6)
 }
 
 export const TERM_PT: Record<string, string> = {

@@ -46,7 +46,7 @@ async function reply(fen: string, l: Look): Promise<string | undefined> {
   return (same[0] ?? l.moves[0])?.uci
 }
 
-export default function TablePlay({ fen: from, known, mate, onDone }: { fen: string; /** resultado já conferido na tabela */ known: Verdict; mate: boolean; onDone: (clean: boolean) => void }) {
+export default function TablePlay({ fen: from, known, mate, onDone, onFirst, strict }: { fen: string; /** resultado já conferido na tabela */ known: Verdict; mate: boolean; onDone: (clean: boolean) => void; /** primeira tentativa nesta posição: chegou ao fim sem ajuda? Só é chamado com resultado certo, nunca por falha da tabela */ onFirst?: (ok: boolean, why: string) => void; /** prova: sem voltar lance e sem mostrar o que servia */ strict?: boolean }) {
   const me: Color = turnOf(from)
   const [hist, setHist] = useState<Pos[]>([{ fen: from, last: null }])
   const [st, setSt] = useState<'play' | 'busy' | 'slip' | 'ok' | 'bad' | 'off'>('busy')
@@ -57,11 +57,15 @@ export default function TablePlay({ fen: from, known, mate, onDone }: { fen: str
   const [backs, setBacks] = useState(0)
   const live = useRef(true)
   const run = useRef(0)
+  const told = useRef(false)
+  const first = (ok: boolean, why = '') => { if (!told.current) { told.current = true; onFirst?.(ok, why) } }
   const cur = hist[hist.length - 1]
   const mine = hist.filter((h, i) => i && turnOf(h.fen) !== me).length
 
   const begin = async () => {
     const id = ++run.current
+    // recomeçar no meio é ajuda
+    if (hist.length > 1 && st !== 'ok') first(false, 'Recomeçou no meio da posição.')
     setHist([{ fen: from, last: null }])
     setSlips(0)
     setBacks(0)
@@ -87,8 +91,9 @@ export default function TablePlay({ fen: from, known, mate, onDone }: { fen: str
 
   const end = (ok: boolean, t: string) => {
     const clean = ok && !slips && !backs
+    first(clean, clean ? '' : t)
     setSt(ok ? 'ok' : 'bad')
-    setMsg({ t: ok && !clean ? `${t} Você precisou voltar lances: tente de novo sem voltar.` : t, e: ok ? 'certo' : 'atencao' })
+    setMsg({ t: ok && !clean ? `${t} Você precisou voltar lances: tente outra posição sem voltar.` : t, e: ok ? 'certo' : 'atencao' })
     sfx(ok ? 'win' : 'fail')
     if (ok) onDone(clean)
   }
@@ -122,10 +127,14 @@ export default function TablePlay({ fen: from, known, mate, onDone }: { fen: str
       if (!on()) return
       setEst(l.est)
       const now = FLIP[l.v]
-      if (RANK[now] < RANK[goal]) {
+      if (RANK[now] < RANK[goal] && strict && !l.est) {
+        return end(false, `${sanPt(m.san)} deixa a vitória escapar: ${ch.moves().some((x) => /x/.test(x)) ? 'o adversário pode capturar' : 'o rei adversário escapa ou fica sem lances'}.`)
+      }
+      if (RANK[now] < RANK[goal] && !(strict && l.est)) {
         const alt = (await look(before)).moves.filter((x) => x.v === goal && x.uci !== moveToUci(m)).slice(0, 4).map((x) => sanPt(x.san))
         if (!on()) return
-        setSlips((x) => x + 1)
+        // estimativa do motor não vira nota: só resultado exato conta como deslize
+        if (!l.est) { setSlips((x) => x + 1); first(false, `${sanPt(m.san)} mudou o resultado.`) }
         setSt('slip')
         sfx('fail')
         const n = playUci(safeChess(ch.fen()), (await reply(ch.fen(), l)) ?? '')
@@ -156,7 +165,7 @@ export default function TablePlay({ fen: from, known, mate, onDone }: { fen: str
   const back = () => {
     let h = hist.slice(0, -1)
     while (h.length > 1 && turnOf(h[h.length - 1].fen) !== me) h = h.slice(0, -1)
-    if (st === 'play') setBacks((x) => x + 1)
+    if (st === 'play') { setBacks((x) => x + 1); first(false, 'Voltou um lance.') }
     setHist(h)
     setSt('play')
     setMsg({ t: goal === 'vitória' ? 'Voltamos. O que o adversário quer fazer se você não fizer nada?' : 'Voltamos. Qual lance dele você precisa impedir?', e: 'pensar' })
@@ -166,19 +175,19 @@ export default function TablePlay({ fen: from, known, mate, onDone }: { fen: str
       <div className="board-col">
         <Board fen={cur.fen} orientation={me} lastMove={cur.last} movable={st === 'play' ? me : 'none'} onMove={st === 'play' ? onMove : undefined} />
         <div className="ctrl">
-          <button className={'btn' + (st === 'slip' ? ' gold' : '')} onClick={back} disabled={st === 'busy' || st === 'ok' || hist.length < 2}><Icon n="undo" />Voltar lance</button>
-          <button className="btn" onClick={() => void begin()} disabled={st === 'busy'}><Icon n="retry" />Recomeçar</button>
-          <a className="btn ghost" href={`#/analise/fen/${encodeURIComponent(cur.fen)}`}><Icon n="analise" />Analisar</a>
+          {!strict && <button className={'btn' + (st === 'slip' ? ' gold' : '')} onClick={back} disabled={st === 'busy' || st === 'ok' || hist.length < 2}><Icon n="undo" />Voltar lance</button>}
+          {(!strict || st === 'off') && <button className="btn" onClick={() => void begin()} disabled={st === 'busy'}><Icon n="retry" />Recomeçar</button>}
+          {(!strict || st === 'ok' || st === 'bad') && <a className="btn ghost" href={`#/analise/fen/${encodeURIComponent(cur.fen)}`}><Icon n="analise" />Analisar</a>}
         </div>
       </div>
       <div className="panel">
         <Coach text={msg.t} tone={msg.e} />
         {st === 'ok' && <div className="result-banner ok"><Icon n="check" />{slips + backs ? 'Chegou lá, com ajuda' : 'Resultado mantido do começo ao fim'}</div>}
         <div className="small muted">
-          Você joga de {me === 'w' ? 'brancas' : 'pretas'} · {mine} {mine === 1 ? 'lance' : 'lances'}{goal === 'empate' && ` de ${HOLD}`} · {slips} {slips === 1 ? 'deslize' : 'deslizes'}
+          Você joga de {me === 'w' ? 'brancas' : 'pretas'} · {mine} {mine === 1 ? 'lance' : 'lances'}{goal === 'empate' && ` de ${HOLD}`} · {strict ? 'sem voltar lances' : `${slips} ${slips === 1 ? 'deslize' : 'deslizes'}`}
         </div>
         <p className="tiny muted" style={{ margin: 0 }}>
-          {est ? 'A tabela não respondeu. O resultado da posição inicial é conhecido, mas a conferência dos lances é uma estimativa do Stockfish.' : `Resultado exato, da tabela pública de finais do Lichess. Só a posição (${piecesFromFen(cur.fen).length} peças) é enviada.`}
+          {est ? 'Resultado exato indisponível agora: a tabela não respondeu. Os avisos deste trecho são estimativa do Stockfish e não contam como erro. O seu progresso está salvo.' : `Resultado exato, da tabela pública de finais do Lichess. Só a posição (${piecesFromFen(cur.fen).length} peças) é enviada.`}
         </p>
       </div>
     </div>

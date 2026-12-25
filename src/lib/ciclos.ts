@@ -6,13 +6,13 @@
 import type { BankPuzzle } from './bank'
 
 export interface Trap { f: string; t: string; ok: string[]; l: string[]; b: string[] }
-export interface Item { id: string; fen: string; line: string[]; rating: number; themes: string[]; trap?: Trap }
+export interface Item { id: string; fen: string; line: string[]; rating: number; themes: string[]; trap?: Trap; /** outros primeiros lances que resolvem igualmente */ alt?: string[] }
 /** primeiro lance certo (0 ou 1), pontos, pontos possíveis, segundos pensando */
 export type Score = [first: number, pts: number, max: number, secs: number]
 export interface Cycle { start: string; end?: string; log: Record<string, Score>; /** segundos ativos por dia */ days: Record<string, number> }
 export type TestKind = 'entrada' | 'final' | 'lembrar'
 export interface Test { kind: TestKind; day: string; ok: number; n: number; level: number; secs: number; traps: [ok: number, n: number]; weak: string[] }
-export interface Campaign { id: number; mode: 'fiel' | 'livre'; minutes: number; days: number; level: number; order: string[]; frozen: boolean; cycles: Cycle[]; why: Record<string, string>; tests: Test[]; ended?: string }
+export interface Campaign { id: number; mode: 'fiel' | 'livre'; minutes: number; days: number; level: number; order: string[]; frozen: boolean; cycles: Cycle[]; why: Record<string, string>; tests: Test[]; ended?: string; /** versão de cada posição quando entrou no conjunto */ sig?: Record<string, string>; /** posições anuladas e o motivo: saem da conta de todos os ciclos, sem mudar a ordem */ out?: Record<string, 'saiu' | 'mudou'> }
 export interface Past { id: number; size: number; day: string; first: number[]; secs: number[] }
 export interface Ciclos { entry?: Test; cur?: Campaign; past: Past[] }
 
@@ -44,9 +44,9 @@ export const hash = (s: string) => {
 /** Um sétimo do banco fica só para as provas: nunca entra num conjunto. */
 export const reserved = (id: string) => hash(id) % 7 === 0
 export const trapId = (f: string) => 'arm:' + hash(f).toString(36)
-export function itemsOf(bank: BankPuzzle[], traps: Trap[]): Item[] {
+export function itemsOf(bank: BankPuzzle[], traps: Trap[], alt: Record<string, string[]> = {}): Item[] {
   return [
-    ...bank.filter((p) => p.id.startsWith('lb:')).map((p) => ({ id: p.id, fen: p.fen, line: p.moves, rating: p.rating, themes: p.themes })),
+    ...bank.filter((p) => p.id.startsWith('lb:')).map((p) => ({ id: p.id, fen: p.fen, line: p.moves, rating: p.rating, themes: p.themes, ...(alt[p.id.slice(3)] ? { alt: alt[p.id.slice(3)] } : {}) })),
     ...traps.map((t) => ({ id: trapId(t.f), fen: t.f, line: t.b, rating: 0, themes: [], trap: t })),
   ]
 }
@@ -60,10 +60,18 @@ export function mixOf(level: number): { easy: number; mid: number; hard: number;
   if (level < 2200) return { easy: 0.25, mid: 0.7, hard: 0.05, top: 500 }
   return { easy: 0.2, mid: 0.75, hard: 0.05, top: 800 }
 }
+/** O que limita o tamanho do conjunto, para a tela dizer a verdade. */
+export function limitFor(minutesWeek: number, secs: number, level: number, cap = Infinity, stock = Infinity): { size: number; by: 'tempo' | 'nivel' | 'plano' | 'estoque' } {
+  const l = [['tempo', fitFor(minutesWeek, secs)], ['nivel', mixOf(level).top], ['plano', cap], ['estoque', stock]] as const
+  const min = l.reduce((a, x) => (x[1] < a[1] ? x : a))
+  return { size: Math.max(MIN_SET, min[1]), by: min[0] }
+}
+/** Posições do banco que servem ao nível: perto do rating, fora das reservadas para prova. */
+export const stockOf = (all: Item[], level: number) => all.filter((p) => !reserved(p.id) && (p.trap || Math.abs(p.rating - (level - 150)) <= 500)).length
+export const fitFor = (minutesWeek: number, secs: number) => Math.floor((4 * minutesWeek * 60 * 0.85) / Math.max(10, secs))
 /** Quanto cabe em 4 semanas, com 15% de folga. `secs` já inclui conferir a resposta. */
 export function sizeFor(minutesWeek: number, secs: number, level: number, cap = Infinity): number {
-  const fit = Math.floor((4 * minutesWeek * 60 * 0.85) / Math.max(10, secs))
-  return Math.max(MIN_SET, Math.min(fit, mixOf(level).top, cap))
+  return limitFor(minutesWeek, secs, level, cap).size
 }
 
 const shuffled = <T,>(a: T[], rnd: () => number) => a.map((x) => [rnd(), x] as const).sort((x, y) => x[0] - y[0]).map((x) => x[1])
@@ -118,8 +126,27 @@ export function start(o: Pick<Campaign, 'mode' | 'minutes' | 'days' | 'level' | 
 }
 export const cur = (c: Campaign) => c.cycles[c.cycles.length - 1]
 export const targetOf = (n: number) => TARGETS[Math.min(n, LAST) - 1]
-export const nextId = (c: Campaign) => c.order.find((id) => !cur(c).log[id])
-export const doneIn = (c: Campaign) => c.order.filter((id) => cur(c).log[id]).length
+/** Posições que valem: a ordem do conjunto, sem as anuladas. */
+export const live = (c: Campaign) => (c.out ? c.order.filter((id) => !c.out![id]) : c.order)
+export const nextId = (c: Campaign) => live(c).find((id) => !cur(c).log[id])
+export const doneIn = (c: Campaign) => live(c).filter((id) => cur(c).log[id]).length
+export const sigOf = (it: Item) => hash([it.fen, ...it.line, it.trap?.t ?? '', ...(it.trap?.ok ?? [])].join('|')).toString(36)
+/** Confere o conjunto com o banco: guarda a versão das posições novas e anula, com registro, a que saiu ou mudou. */
+export function guard(c: Campaign, items: Map<string, Item>, day = dayOf()): Campaign {
+  const sig = { ...c.sig }
+  const out = { ...c.out }
+  let dirty = false
+  for (const id of c.order) {
+    if (out[id]) continue
+    const it = items.get(id)
+    const now = it && sigOf(it)
+    if (now && !sig[id]) { sig[id] = now; dirty = true } else if (!now || sig[id] !== now) { out[id] = now ? 'mudou' : 'saiu'; dirty = true }
+  }
+  if (!dirty) return c
+  const next = { ...c, sig, ...(Object.keys(out).length ? { out } : {}) }
+  // anular a última pendente fecha o ciclo
+  return next.frozen && !cur(next).end && live(next).length && !nextId(next) ? close(next, day) : next
+}
 
 export type Phase =
   | { k: 'ativo'; n: number; done: number; total: number; used: number; target: number; today: number; doneToday: number }
@@ -130,17 +157,20 @@ export type Phase =
 
 /** Primeiro dia em que o próximo ciclo pode começar: no modo fiel, um dia inteiro sem xadrez. */
 export const restUntil = (c: Campaign) => addDays(cur(c).end!, c.mode === 'fiel' ? 2 : 1)
+/** Dias inteiros sem xadrez, no modo fiel: o que vem depois de fechar cada ciclo. */
+export const restDays = (c: Campaign) => (c.mode === 'fiel' ? c.cycles.filter((y, i) => y.end && !(c.ended && i === c.cycles.length - 1)).map((y) => addDays(y.end!, 1)) : [])
 export function phase(c: Campaign, day = dayOf()): Phase {
   const y = cur(c)
   const n = c.cycles.length
   if (!y.end) {
     const done = doneIn(c)
-    if (!c.frozen && done === c.order.length) return { k: 'formar', done }
+    const total = live(c).length
+    if (!c.frozen && done === total) return { k: 'formar', done }
     const used = Math.max(1, diff(y.start, day) + 1)
     const target = targetOf(n)
     const doneToday = y.days[day] ? Object.values(y.log).length - (y.days['#' + day] ?? 0) : 0
     const open = Math.max(1, Math.ceil(((target - used + 1) * c.days) / 7))
-    return { k: 'ativo', n, done, total: c.order.length, used, target, doneToday, today: Math.ceil((c.order.length - done + doneToday) / open) }
+    return { k: 'ativo', n, done, total, used, target, doneToday, today: Math.ceil((total - done + doneToday) / open) }
   }
   if (c.ended) {
     const at = diff(c.ended, day)
@@ -157,7 +187,7 @@ export function phase(c: Campaign, day = dayOf()): Phase {
 /** Registra uma resposta. Repetir o envio não muda nada: vale a primeira do ciclo. */
 export function answer(c: Campaign, id: string, s: Score, active: number, day = dayOf()): Campaign {
   const y = cur(c)
-  if (y.end || y.log[id] || !c.order.includes(id)) return c
+  if (y.end || y.log[id] || c.out?.[id] || !c.order.includes(id)) return c
   const days = { ...y.days, [day]: (y.days[day] ?? 0) + active }
   // quantas já estavam feitas quando o dia começou
   days['#' + day] ??= Object.keys(y.log).length
@@ -195,7 +225,8 @@ export const isVague = (t: string) => t === 'abertura' || t === 'meioJogo' || t.
 export interface Stat { n: number; done: number; first: number; full: number; median: number; active: number; days: number; end?: string }
 export function stats(c: Campaign): Stat[] {
   return c.cycles.map((y, i) => {
-    const l = Object.values(y.log)
+    // mesma base em todos os ciclos: a anulada sai de todos
+    const l = Object.entries(y.log).filter(([id]) => !c.out?.[id]).map((x) => x[1])
     const sum = (k: number) => l.reduce((a, s) => a + s[k], 0)
     return { n: i + 1, done: l.length, first: l.length ? (100 * sum(0)) / l.length : 0, full: l.length ? (100 * sum(1)) / sum(2) : 0, median: quant(l.map((s) => s[3]), 0.5), active: Object.entries(y.days).reduce((a, [d, v]) => a + (d[0] === '#' ? 0 : v), 0), days: daysUsed(y), end: y.end }
   })
@@ -207,7 +238,7 @@ export function tooFast(c: Campaign): boolean {
   return !!a && b.done >= 20 && b.first < a.first - 5
 }
 /** Posições que falham ciclo após ciclo, e os temas em que os erros se juntam. */
-export const stubborn = (c: Campaign) => c.order.filter((id) => c.cycles.filter((y) => y.log[id] && !y.log[id][0]).length >= 2)
+export const stubborn = (c: Campaign) => live(c).filter((id) => c.cycles.filter((y) => y.log[id] && !y.log[id][0]).length >= 2)
 export function byTheme(c: Campaign, items: Map<string, Item>): { theme: string; miss: number; n: number }[] {
   const m = new Map<string, { miss: number; n: number }>()
   for (const [id, s] of Object.entries(cur(c).log)) {
@@ -234,6 +265,19 @@ export function drawTest(all: Item[], i: number, level: number, seen: Record<str
   return l[0].p
 }
 export function keepSet(c: Campaign, rnd = Math.random): string[] {
-  return shuffled(c.order, rnd).slice(0, KEEP_N)
+  return shuffled(live(c), rnd).slice(0, KEEP_N)
 }
-export const archive = (c: Campaign, day = dayOf()): Past => ({ id: c.id, size: c.order.length, day: c.ended ?? day, first: stats(c).map((s) => Math.round(s.first)), secs: stats(c).map((s) => Math.round(s.median)) })
+/** Terminar o protocolo e provar que ele transferiu são coisas diferentes. */
+export function verdicts(c: Campaign, entry?: Test): { protocol: 'andamento' | 'concluido'; general: 'pendente' | 'melhorou' | 'nao' | 'incerto'; memory: 'pendente' | 'sim' | 'nao' } {
+  const fin = c.tests.find((t) => t.kind === 'final')
+  const keep = c.tests.filter((t) => t.kind === 'lembrar').pop()
+  const d = fin && entry ? fin.level - entry.level : 0
+  return {
+    protocol: c.ended ? 'concluido' : 'andamento',
+    general: !fin ? 'pendente' : !entry || Math.abs(d) < 150 ? 'incerto' : d > 0 ? 'melhorou' : 'nao',
+    memory: !keep ? 'pendente' : keep.ok / keep.n >= 0.8 ? 'sim' : 'nao',
+  }
+}
+/** Tempos só se comparam com a mesma exigência: a linha inteira, até o 5º ciclo. */
+export const sameDemand = <T,>(l: T[]) => l.slice(0, FAST_FROM - 1)
+export const archive = (c: Campaign, day = dayOf()): Past => ({ id: c.id, size: live(c).length, day: c.ended ?? day, first: stats(c).map((s) => Math.round(s.first)), secs: stats(c).map((s) => Math.round(s.median)) })

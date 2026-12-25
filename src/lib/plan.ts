@@ -3,10 +3,21 @@ import { patterns, breaks, repertoire, PATTERNS, type RepGame } from './coach'
 import { masteryOf, nextAction } from './mastery'
 import { dueItems, type State } from './store'
 import { dueFinals, everyDays, levelGuess, nextFinal, themeOf } from './finais'
-import { dayOf, phase } from './ciclos'
+import { addDays, dayOf, phase, restDays, type Campaign } from './ciclos'
 import type { GameRecord } from './record'
+import type { Report } from './profile'
 import type { IconName } from '../components/Icon'
 
+export interface Focus { title: string; why: string; route: string }
+/** Os focos do Raio-X espalhados pelos próximos dias: um por dia, dentro do tempo do dia. No descanso integral dos ciclos, nenhum. */
+export function weekFocus(plan: Focus[], day: string, c?: Campaign, n = 7): { day: string; focus: Focus | null; rest: boolean }[] {
+  const rest = new Set(c ? restDays(c) : [])
+  return Array.from({ length: n }, (_, i) => {
+    const d = addDays(day, i)
+    const off = rest.has(d)
+    return { day: d, rest: off, focus: off || !plan.length ? null : plan[Math.floor(Date.parse(d) / 864e5) % plan.length] }
+  })
+}
 export interface Task { id: string; min: number; title: string; why: string; href: string; icon: IconName }
 export const TIMES = [15, 20, 40] as const
 
@@ -15,7 +26,7 @@ export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'pu
   // ciclos em curso: são a tática do dia; no modo fiel, o dia de descanso é sem xadrez
   const cic = s.ciclos?.cur
   const ph = cic && phase(cic, dayOf(now))
-  if (cic && ph?.k === 'descanso' && cic.mode === 'fiel') return [{ id: 'desc', min: 5, title: 'Dia de descanso', why: 'Entre um ciclo e outro, um dia inteiro sem xadrez. Volte amanhã.', href: '#/taticas/ciclos', icon: 'check' }]
+  if (cic && restDays(cic).includes(dayOf(now))) return [{ id: 'desc', min: 5, title: 'Dia de descanso', why: 'Entre um ciclo e outro, um dia inteiro sem xadrez. Volte amanhã.', href: '#/taticas/ciclos', icon: 'check' }]
   const cycle: Task | null = !cic || !ph || ph.k === 'descanso' ? null
     : ph.k === 'ativo' ? (ph.doneToday >= ph.today ? null : { id: 'cic', min: 10, title: `Ciclo ${ph.n}: ${ph.today - ph.doneToday} posições`, why: `${ph.done} de ${ph.total} feitas. Mesmo conjunto, mesma ordem.`, href: '#/taticas/ciclos/treino', icon: 'taticas' })
       : ph.k === 'fim' && !ph.test && !ph.redo ? null : { id: 'cic', min: 10, title: ph.k === 'pronto' ? `Começar o ciclo ${ph.n}` : 'Próximo passo dos ciclos', why: 'O descanso acabou.', href: '#/taticas/ciclos', icon: 'taticas' }
@@ -28,11 +39,13 @@ export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'pu
   // impacto = frequência x custo; o que está em observação ou consolidado não ocupa o dia
   const open = pats.map((x) => ({ ...x, act: nextAction(x.p, x.m) })).filter((x) => x.act)
   // o tema do dia muda, para não repetir só o primeiro da lista
-  const day = Math.floor(now / 864e5)
+  const day = Math.floor(Date.parse(dayOf(now)) / 864e5)
+  const foco = weekFocus((s.profile?.report as Report | undefined)?.plan ?? [], dayOf(now), cic, 1)[0].focus
   const top = open.slice(0, 3)
   const main = top.length ? top[day % top.length] : undefined
   if (main) out.push({ id: 'pad:' + main.p.id, min: 5, title: PATTERNS[main.p.id].label, why: `Aconteceu em ${main.p.games} de ${recs.length} partidas. ${main.act!.label}.`, href: main.act!.href, icon: 'alvo' })
   else if (!cic || ph?.k === 'fim') out.push({ id: 'tat', min: 5, title: 'Táticas do seu nível', why: recs.length ? 'Nenhuma dificuldade recorrente pendente hoje.' : 'Analise suas partidas para o plano mirar nos seus erros.', href: '#/taticas/trilha', icon: 'taticas' })
+  if (foco && !out.some((t) => t.href === foco.route)) out.push({ id: 'foco:' + foco.route, min: 5, title: foco.title, why: foco.why, href: foco.route, icon: 'raiox' })
   if (dueRep) out.push({ id: 'rep', min: 5, title: `Revisar ${dueRep} ${dueRep === 1 ? 'linha' : 'linhas'} de abertura`, why: 'Linhas do seu repertório que venceram hoje.', href: '#/aberturas', icon: 'repertorio' })
   out.push({ id: 'real', min: 5, title: 'Partida real', why: 'Posições misturadas, sem dizer o tema: é assim que a tática aparece no jogo.', href: '#/laboratorio/real', icon: 'taticas' })
   const finals = s.finals ?? {}
@@ -55,10 +68,12 @@ export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'pu
   const b = recs.length >= 10 ? [...breaks(repertoire(reps, 'w')), ...breaks(repertoire(reps, 'b'))].filter((x) => x.kind !== 'aposta').sort((x, y) => y.n - x.n)[0] : undefined
   if (b) alt.unshift({ id: 'abre', min: 5, title: `Abertura: ${b.family}`, why: `Você perde terreno aqui em ${b.n} partidas.`, href: '#/treinador/repertorio', icon: 'repertorio' })
   if (top.length > 1) alt.unshift({ id: 'pad2:' + top[(day + 1) % top.length].p.id, min: 5, title: PATTERNS[top[(day + 1) % top.length].p.id].label, why: 'Sua segunda prioridade.', href: top[(day + 1) % top.length].act!.href, icon: 'alvo' })
-  for (let i = 0; out.reduce((x, t) => x + t.min, 0) < minutes && i < alt.length; i++) out.push(alt[(i + (top.length > 1 ? 0 : day)) % alt.length])
+  const free = alt.filter((t) => !out.some((x) => x.href === t.href))
+  for (let i = 0; out.reduce((x, t) => x + t.min, 0) < minutes && i < free.length; i++) out.push(free[(i + (top.length > 1 ? 0 : day)) % free.length])
   const fit: Task[] = []
   let left = minutes
-  for (const t of out) if (t.min <= left) {
+  // a mesma página não entra duas vezes: uma revisão que também é foco ou missão conta uma só
+  for (const t of out) if (t.min <= left && !fit.some((x) => x.href === t.href)) {
     fit.push(t)
     left -= t.min
   }

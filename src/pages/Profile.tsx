@@ -1,19 +1,33 @@
 import { Icon } from '../components/Icon'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Coach from '../components/Coach'
 import { Radar, LineChart, WdlBar, Bars } from '../components/Charts'
 import AnalyseMore from '../components/AnalyseMore'
-import { TERM_PT, TC_PT, type NGame, type Report, type TimeClass } from '../lib/profile'
+import { TERM_PT, TC_PT, type Report, type TimeClass } from '../lib/profile'
 import { useLimits } from '../lib/usage'
 import { scanProfile } from '../lib/scan'
-import { useStore, gainXp } from '../lib/store'
-import { sansToTree, toPgn } from '../lib/pgn'
+import { useStore, gainXp, useDemo } from '../lib/store'
+import { CONF, SKILL_NAMES, SRC, type Evidence } from '../lib/evidencia'
+import { openingHref } from '../lib/profile'
+import { openGame } from './openGame'
 import { sanPt } from '../lib/chessutil'
-import { go, toast } from '../lib/router'
+import { toast } from '../lib/router'
 
 const scoreColor = (v: number) => (v >= 55 ? '#5fbf7f' : v >= 45 ? '#e0b04a' : '#e5484d')
 
-export default function Profile() {
+/** De onde sai cada nota do radar. */
+function Evidences({ ev, period }: { ev: Record<string, Evidence>; period: string }) {
+  return (
+    <details className="small"><summary>De onde vem cada nota</summary>
+      <p className="muted">{period}</p>
+      <ul className="ev-list">{Object.entries(ev).map(([k, e]) => (
+        <li key={k}><b>{k}: {e.v ?? 'sem dados suficientes'}</b><span className="muted">{e.miss ?? `${e.n} ${e.unit}${e.src === 'motor' ? ` em ${e.games} ${e.games === 1 ? 'partida' : 'partidas'}` : ''}. Confiança ${CONF[e.conf]}${e.conf === 'baixa' ? ': a nota ainda pode mudar bastante' : ''}. Fonte: ${SRC[e.src]}.`}{e.href && e.n > 0 && <> <a href={e.href}>Ver</a></>}{k === 'Finais' && e.v === undefined && <> <a href="#/finais/etapa/mates">Fazer a prova de finais</a></>}</span></li>
+      ))}</ul>
+    </details>
+  )
+}
+
+export default function Profile({ section }: { section?: string }) {
   const prof = useStore((s) => s.profile)
   const [cc, setCc] = useState(prof.chesscom)
   const [li, setLi] = useState(prof.lichess)
@@ -24,7 +38,15 @@ export default function Profile() {
   const [err, setErr] = useState('')
   const [filter, setFilter] = useState<'all' | 'chesscom' | 'lichess'>('all')
   const report = prof.report as Report | undefined
-  const isDemo = report?.users.chesscom === 'demo'
+  const isDemo = useDemo()
+  useEffect(() => {
+    if (prof.chesscom) setCc(prof.chesscom)
+    if (prof.lichess) setLi(prof.lichess)
+  }, [isDemo]) // eslint-disable-line
+  useEffect(() => { if (section === 'partidas') document.getElementById('partidas')?.scrollIntoView() }, [section])
+  const dates = report?.games.map((g) => g.date) ?? []
+  const day = (t: number) => new Date(t).toLocaleDateString('pt-BR')
+  const period = report ? `${report.total} partidas, de ${day(Math.min(...dates))} a ${day(Math.max(...dates))}. Ritmos: ${report.byTc.map((t) => `${(TC_PT[t.tc] ?? t.tc).toLowerCase()} (${t.n})`).join(', ')}.` : ''
 
   const run = async (demo = false) => {
     setErr('')
@@ -39,13 +61,6 @@ export default function Profile() {
     } finally {
       setBusy(false)
     }
-  }
-
-  const openGame = (g: NGame) => {
-    const t = sansToTree(g.moves)
-    t.headers = { White: g.color === 'w' ? g.me : g.opp, Black: g.color === 'b' ? g.me : g.opp, Site: g.url, Opening: g.family, Result: g.result === 'draw' ? '1/2-1/2' : (g.result === 'win') === (g.color === 'w') ? '1-0' : '0-1', Orientation: g.color === 'w' ? 'white' : 'black' }
-    sessionStorage.setItem('fx-analise', toPgn(t))
-    go('/analise/sessao/' + g.color)
   }
 
   const games = report ? report.games.filter((g) => filter === 'all' || g.site === filter) : []
@@ -91,7 +106,7 @@ export default function Profile() {
 
       {report && (
         <div className="col mt" style={{ gap: 18 }}>
-          {isDemo && <div className="notice">Perfil de demonstração — dados fictícios gerados para mostrar o produto.</div>}
+          {!!report.partial?.length && <div className="notice">Leitura parcial: {report.partial.join(' e ')} não respondeu. O que aparece abaixo vem do outro site e, se havia, da última leitura que deu certo. Tente de novo mais tarde.</div>}
           <div className="grid g4">
             {report.ratings.map((r) => (
               <div className="card flat kpi" key={r.site + r.tc}>
@@ -106,20 +121,22 @@ export default function Profile() {
           <div className="grid g2">
             <div className="card">
               <h3>Radar de habilidades</h3>
-              <div className="center"><Radar data={report.skills} /></div>
-              <p className="tiny muted">{report.deep ? `Com Raio-X profundo (${report.deep.games} partidas, ${report.deep.moves} lances analisados pelo Stockfish).` : 'Estimativa por estatísticas. Rode o Raio-X profundo para notas medidas pelo motor.'}</p>
+              <div className="center"><Radar data={Object.fromEntries(SKILL_NAMES.map((k) => [k, report.evidence?.[k]?.v]))} /></div>
+              <p className="tiny muted">{report.deep ? `Com Raio-X profundo (${report.deep.games} partidas, ${report.deep.moves} lances analisados pelo Stockfish).` : 'Sem análise lance a lance, só dá para medir o que o resultado e o relógio mostram.'}</p>
+              {report.evidence && <Evidences ev={report.evidence} period={period} />}
             </div>
             <div className="card">
               <h3>Diagnóstico</h3>
               {report.strengths.map((s) => <p key={s} className="small li-ic"><Icon n="forte" className="ok" />{s}</p>)}
               {report.weaknesses.map((s) => <p key={s} className="small li-ic"><Icon n="alerta" className="warn" />{s}</p>)}
+              {!report.weaknesses.length && !report.strengths.length && <p className="small muted">Ainda não há amostra para apontar pontos fortes ou fracos.</p>}
               <h3 className="mt">Plano de treino</h3>
+              <p className="small muted" style={{ marginTop: 0 }}>Alternativas para a semana. O <a href="#/inicio">treino do dia</a> escolhe uma por vez, dentro do seu tempo.</p>
               <div className="col" style={{ gap: 8 }}>
                 {report.plan.map((p) => (
                   <a key={p.title} className="card flat click" style={{ padding: 12 }} href={p.route}>
                     <div className="row" style={{ justifyContent: 'space-between' }}>
                       <b>{p.title}</b>
-                      {p.minutes > 0 && <span className="tag">{p.minutes} min/dia</span>}
                     </div>
                     <div className="small muted">{p.why}</div>
                   </a>
@@ -130,7 +147,7 @@ export default function Profile() {
 
           <div className="card hl">
             <div className="row">
-              <div className="grow">
+              <div className="deep-text">
                 <h3>Raio-X profundo com Stockfish</h3>
                 <p className="small muted" style={{ margin: 0 }}>Suas partidas mais recentes, lance a lance: precisão por fase, capivaradas e conversão de vantagens. Cada erro grave vira puzzle, e o <a href="#/treinador">Treinador</a> guarda tudo para acompanhar sua evolução. Roda no seu aparelho.</p>
               </div>
@@ -180,7 +197,7 @@ export default function Profile() {
                       <td style={{ minWidth: 120 }}><WdlBar w={o.w} d={o.d} l={o.l} /></td>
                       <td style={{ color: scoreColor(o.score), fontWeight: 500 }}>{o.score}%</td>
                       <td>{o.avgOpp}</td>
-                      <td><a className="small" href="#/estudos">estudar</a></td>
+                      <td><a className="small" href={openingHref(o.color, o.family)}>treinar</a></td>
                     </tr>
                   ))}
                 </tbody>
@@ -206,18 +223,18 @@ export default function Profile() {
             <div className="card">
               <h3>Relógio</h3>
               <div className="grid g2" style={{ gap: 10 }}>
-                <div className="kpi"><b>{report.timeTrouble.pctLossesOnTime}%</b><span>das derrotas por tempo</span></div>
-                <div className="kpi"><b>{report.timeTrouble.lowClockLosses}</b><span>derrotas com &lt;10% do tempo</span></div>
+                <div className="kpi"><b>{report.wdl.l ? `${report.timeTrouble.pctLossesOnTime}%` : 'sem dados'}</b><span>das derrotas por tempo</span></div>
+                {report.timeTrouble.gamesWithClock > 0 && <><div className="kpi"><b>{report.timeTrouble.lowClockLosses}</b><span>derrotas com &lt;10% do tempo</span></div>
                 <div className="kpi"><b>{report.timeTrouble.avgFirst10}s</b><span>por lance (10 primeiros)</span></div>
-                <div className="kpi"><b>{report.timeTrouble.avgLater}s</b><span>por lance (depois)</span></div>
+                <div className="kpi"><b>{report.timeTrouble.avgLater}s</b><span>por lance (depois)</span></div></>}
               </div>
-              <p className="small muted mt">{report.timeTrouble.avgFirst10 > report.timeTrouble.avgLater ? 'Você gasta muito tempo na abertura — teoria que você já devia saber de cor. Treine o repertório.' : 'Bom: você joga a abertura rápido e guarda tempo para o meio-jogo.'}</p>
+              <p className="small muted mt">{!report.timeTrouble.gamesWithClock ? 'Sem dados de relógio: estas partidas vieram sem o tempo dos lances.' : report.timeTrouble.avgFirst10 > report.timeTrouble.avgLater ? 'Você gasta muito tempo na abertura — teoria que você já devia saber de cor. Treine o repertório.' : 'Bom: você joga a abertura rápido e guarda tempo para o meio-jogo.'}</p>
             </div>
             <div className="card">
               <h3>Cabeça (tilt)</h3>
               <div className="grid g2" style={{ gap: 10 }}>
-                <div className="kpi"><b style={{ color: scoreColor(report.afterLoss.score) }}>{report.afterLoss.score}%</b><span>depois de uma derrota ({report.afterLoss.n})</span></div>
-                <div className="kpi"><b style={{ color: scoreColor(report.afterWin.score) }}>{report.afterWin.score}%</b><span>depois de uma vitória ({report.afterWin.n})</span></div>
+                <div className="kpi"><b style={{ color: report.afterLoss.n ? scoreColor(report.afterLoss.score) : undefined }}>{report.afterLoss.n ? `${report.afterLoss.score}%` : 'sem dados'}</b><span>depois de uma derrota ({report.afterLoss.n})</span></div>
+                <div className="kpi"><b style={{ color: report.afterWin.n ? scoreColor(report.afterWin.score) : undefined }}>{report.afterWin.n ? `${report.afterWin.score}%` : 'sem dados'}</b><span>depois de uma vitória ({report.afterWin.n})</span></div>
               </div>
               <h3 className="mt">Contra quem</h3>
               <Bars rows={report.vsStrength.filter((s) => s.n).map((s) => ({ label: s.label, value: s.score, sub: `(${s.n})` }))} color={scoreColor} />
@@ -239,7 +256,7 @@ export default function Profile() {
             </div>
           </div>
 
-          <div className="card">
+          <div className="card" id="partidas">
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <h3>Partidas recentes</h3>
               <div className="tabs">

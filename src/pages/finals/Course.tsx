@@ -8,16 +8,19 @@ import { Icon } from '../../components/Icon'
 import Round from './Round'
 import Pairs from './Pairs'
 import { Gate } from '../../components/LimitNote'
+import Decide from './Decide'
 import { FLOWS, FUN, IDEAS, STEPS, type Step } from '../../data/finais-temas'
-import { EXAM_N, EXAM_NEED, REVIEW_N, REVIEW_NEED, STAGE, STEP_N, TRAIN_N, blank, clearMiss, closeExam, dueFinals, levelGuess, levelIndex, loadDrills, nextFinal, pick, pickMixed, playList, record, required, shapesOf, stageOf, stepFor, stepOf, themeOf, type Drills, type Item, type Next } from '../../lib/finais'
+import { EXAM_N, EXAM_NEED, REVIEW_N, REVIEW_NEED, STAGE, STEP_N, TRAIN_N, blank, clearMiss, closeExam, dueFinals, levelGuess, levelIndex, loadDrills, addRun, masters, ratingRef, ratingRefs, runsOf, stepStage, EXAM_MASTER, RUNS, RUNS_NEED, nextFinal, pick, pickMixed, playList, record, required, shapesOf, stageOf, stepFor, stepOf, themeOf, type Drills, type Item, type Next } from '../../lib/finais'
 import { turnOf } from '../../lib/chessutil'
 import { left, spend } from '../../lib/usage'
-import { gainXp, getState, setState, useStore } from '../../lib/store'
+import { gainXp, getState, isDemo, setState, useStore } from '../../lib/store'
+import { TC_PT } from '../../lib/profile'
 
 const MIX_N = 8
 const href = (id: string, m = '') => `#/finais/tema/${id}${m && '/' + m}`
 
 const LEVELS: [number, string][] = [[900, 'Até 1000'], [1100, '1000 a 1200'], [1300, '1200 a 1400'], [1500, '1400 a 1600'], [1700, '1600 a 1800'], [1900, '1800 a 2000'], [2100, '2000 a 2200'], [2300, 'Acima de 2200']]
+const refName = (r: { site: string; tc: string }) => `${r.site === 'chesscom' ? 'Chess.com' : 'Lichess'} ${TC_PT[r.tc] ?? r.tc}`
 const range = (st: Step) => (st.max > 3000 ? `Rating ${st.min} ou mais` : st.min ? `Rating ${st.min} a ${st.max}` : `Rating até ${st.max}`)
 
 function Now({ nx, passed }: { nx: Next; passed: number }) {
@@ -67,19 +70,29 @@ export function Course() {
   const due = dueFinals(f)
   const passed = Object.values(f).filter((x) => x.passed).length
   const shut = STEPS.filter((x) => c.steps[x.id]?.passed).length
-  const setLevel = (v: string) => setState((x) => { x.finalsCourse.level = +v || undefined; x.finalsCourse.ahead = undefined })
+  const refs = ratingRefs(s)
+  const ref = ratingRef(s)
+  const skill = !!s.skills.finais?.level
+  const usesRef = !c.level && !skill && !!ref
+  const setLevel = (v: string) => setState((x) => {
+    x.finalsCourse.ahead = undefined
+    x.finalsCourse.level = v.startsWith('ref:') ? undefined : +v || undefined
+    if (v.startsWith('ref:')) x.finalsCourse.ref = v.slice(4)
+  })
   return (
     <div className="col" style={{ gap: 22 }}>
       <div className="card col">
         <Now nx={nx} passed={passed} />
         <div className="row small" style={{ borderTop: '1px solid var(--line)', paddingTop: 12 }}>
-          <label>Seu nível <select className="input" value={c.level ? String(LEVELS[levelIndex(c.level)][0]) : ''} onChange={(e) => setLevel(e.target.value)}>
-            <option value="">{rating && !c.level ? `Pelo seu perfil (${Math.round(rating)})` : 'Automático'}</option>
+          <label>Seu nível <select className="input" value={c.level ? String(LEVELS[levelIndex(c.level)][0]) : usesRef ? 'ref:' + ref!.key : ''} onChange={(e) => setLevel(e.target.value)}>
+            {!refs.length || skill ? <option value="">{skill && !c.level ? `Prova de competências (${Math.round(rating)})` : 'Automático'}</option> : null}
+            {!skill && refs.map((r) => <option key={r.key} value={'ref:' + r.key}>{refName(r)}: {r.rating}</option>)}
             {LEVELS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
           </select></label>
           <span className="muted">{shut} de {STEPS.length} etapas fechadas{due.length > 1 && ` · ${due.length} revisões para hoje`}</span>
         </div>
         {!rating && <p className="tiny muted" style={{ margin: 0 }}>Ainda não sei o seu rating, então a sequência começa do início. Informe o seu nível para ajustar.</p>}
+        {usesRef && <p className="tiny muted" style={{ margin: 0 }}>Referência: {refName(ref!)}{s.profile.report && isDemo() ? ', do perfil de demonstração' : ''}{refs.length > 1 ? ', o ritmo em que você mais joga ou o que você escolheu. Cada site tem a sua escala, então os ratings não são somados.' : '.'}</p>}
         <p className="small" style={{ margin: 0 }}><b>Quanto finais pesam no seu treino:</b> {STEPS[at].dose}</p>
       </div>
       <details className="card">
@@ -118,7 +131,7 @@ export function Course() {
             <div className="row mt"><a className="btn sm" href={`#/finais/etapa/${st.id}`}>{done?.passed ? 'Ver resumo e refazer a prova' : 'Prova da etapa'}</a>{!!done?.tries && !done.passed && <span className="small muted">melhor: {done.best} de {STEP_N}</span>}</div>
           </>
         )
-        const head = <>{n + 1}. {st.name} {done?.passed ? <span className="tag ok"><Icon n="check" size={14} />fechada</span> : n === at && rating > 0 ? <span className="tag">seu nível</span> : null}</>
+        const head = <>{n + 1}. {st.name} {done?.passed ? <span className="tag ok"><Icon n="check" size={14} />{stepStage(c, st.id, f) === 'dominada' ? 'dominada' : 'concluída'}</span> : n === at && rating > 0 ? <span className="tag">seu nível</span> : null}</>
         return later || done?.passed
           ? <details key={st.id} className="step"><summary><h2>{head}</h2></summary>{body}</details>
           : <section key={st.id}><h2 style={{ marginBottom: 2 }}>{head}</h2>{body}</section>
@@ -131,7 +144,7 @@ export function Course() {
       <section>
         <h2 style={{ marginBottom: 2 }}>Ideias para finais complexos</h2>
         <p className="small muted" style={{ marginTop: 0 }}>Para a partir de 1800. Leve uma pergunta de cada vez para as suas partidas.</p>
-        <div className="grid g2">{IDEAS.map((x) => <div key={x.name} className="card"><h3 style={{ margin: '0 0 4px' }}>{x.name}</h3><p className="small" style={{ margin: 0 }}>{x.text}</p><p className="small muted" style={{ margin: '8px 0 0' }}>{x.ask}</p></div>)}</div>
+        <div className="grid g2">{IDEAS.map((x) => <div key={x.name} className="card col"><h3 style={{ margin: 0 }}>{x.name}</h3><p className="small" style={{ margin: 0 }}>{x.text}</p><p className="small muted" style={{ margin: 0 }}>{x.ask}</p><Decide d={x.try} /></div>)}</div>
       </section>
       <section>
         <h2 style={{ marginBottom: 2 }}>Por prazer</h2>
@@ -173,6 +186,7 @@ export function ThemePage({ id, mode }: { id: string; mode?: string }) {
   )
 }
 
+const Mark = ({ on }: { on: boolean }) => <><Icon n={on ? 'check' : 'alvo'} size={14} /><span className="sr-only">{on ? 'Feito. ' : 'Falta. '}</span></>
 function Idea({ id }: { id: string }) {
   const t = themeOf(id)!
   const f = useStore((s) => s.finals[id]) ?? blank()
@@ -184,7 +198,8 @@ function Idea({ id }: { id: string }) {
       <a className={'btn' + (main ? ' pri' : '')} href={href(id, m)} aria-label={`${name}: ${t.name}`}>Abrir</a>
     </div>
   )
-  const pairs = t.kind !== 'Mates'
+  const pairs = true
+  const run = runsOf(f)
   const wait = due && due.getTime() > Date.now()
   return (
     <div className="study">
@@ -199,11 +214,23 @@ function Idea({ id }: { id: string }) {
         </div>
         <div className="card flat col" style={{ gap: 14 }}>
           {row('treino', '1. Treino', `${TRAIN_N} posições parecidas, com resultados diferentes`, f.total ? `${f.ok} de ${f.total} certas até aqui` : '', g === 'novo')}
-          {pairs && row('detalhe', '2. O que mudou?', 'Posições quase iguais, resultados diferentes', '')}
-          {row('jogar', `${pairs ? 3 : 2}. Jogar até o fim`, 'Contra a melhor defesa', f.played ? 'feito sem deslizes' : '', g !== 'novo' && !f.played && !f.passed)}
+          {pairs && row('detalhe', '2. O que mudou?', 'Posições quase iguais: o resultado muda ou não?', '')}
+          {row('jogar', `${pairs ? 3 : 2}. Jogar até o fim`, 'Contra a melhor defesa', run.n ? `${run.ok} de ${run.n} sem ajuda` : '', g !== 'novo' && !f.played && !f.passed)}
           {row('prova', `${pairs ? 4 : 3}. Prova`, `${EXAM_N} posições fora do treino, ${EXAM_NEED} para passar`, f.best ? `melhor: ${f.best} de ${EXAM_N}` : '', g === 'treinando' && !!f.played)}
           {f.passed && row('revisao', `${pairs ? 5 : 4}. Revisão`, `${REVIEW_N} posições, ${REVIEW_NEED} para manter`, wait ? `marcada para ${due.toLocaleDateString('pt-BR')}` : 'para hoje', !wait)}
         </div>
+        <div className="card flat">
+          <h3>Concluir e dominar</h3>
+          <ul className="plain small">
+            <li><Mark on={!!f.passed} />Concluir: {EXAM_NEED} de {EXAM_N} na prova.</li>
+            <li><Mark on={f.best >= EXAM_MASTER} />Dominar: {EXAM_MASTER} de {EXAM_N} na prova{f.best > 0 && ` (melhor: ${f.best})`}.</li>
+            <li><Mark on={run.n >= RUNS && run.ok >= RUNS_NEED} />E jogar {RUNS} posições diferentes até o fim, {RUNS_NEED} delas sem ajuda ({run.ok} de {run.n} até aqui).</li>
+            <li><Mark on={masters(f) && !!f.srs?.kept && !f.reopen} />Lembrar depois: {REVIEW_NEED} de {REVIEW_N} na revisão.</li>
+          </ul>
+          {f.reopen && <p className="small" style={{ marginBottom: 0 }}>Na última revisão este tema falhou. Só ele voltou a ser estudado; o resto continua valendo.</p>}
+          <p className="tiny muted" style={{ marginBottom: 0 }}>Estes números são uma escolha nossa e podem ser ajustados com o uso.</p>
+        </div>
+        {id === 'philidor' && <p className="small" style={{ margin: 0 }}>Não confunda com a Defesa Philidor, que é uma abertura (1.e4 e5 2.Cf3 d6). Aqui é a posição de defesa no final de torres.</p>}
         {t.optional && <p className="small" style={{ margin: 0 }}>Este mate é raro e leva horas para dominar. Deixe para quando tiver curiosidade.</p>}
         <p className="tiny muted" style={{ margin: 0 }}>Etapa “{stepOf(id).name}”. O resultado dos exercícios vem de tabelas de finais, não de opinião. <a href="#/treinador/finais">Ver os finais das suas partidas</a></p>
       </div>
@@ -239,8 +266,8 @@ function Work({ id, d, mode }: { id: string; d: Drills; mode: 'treino' | 'prova'
   const nx = nextFinal(getState().finals, getState().finalsCourse, levelGuess(getState()))
   const on = nx.kind === 'pausa' ? { href: '#/finais', label: 'Etapa fechada: ver o que fazer agora' } : nx.kind === 'sondar' || nx.kind === 'fechar' ? { href: `#/finais/etapa/${nx.step.id}`, label: `Prova da etapa: ${nx.step.name}` } : { href: href(nx.theme.id, nx.kind === 'revisao' ? 'revisao' : ''), label: `${nx.kind === 'revisao' ? 'Revisar' : 'Próximo tema'}: ${nx.theme.name}` }
   const text = mode === 'treino' ? `${res.ok} de ${items.length}. ${res.ok >= items.length - 1 ? 'Já dá para jogar uma posição inteira.' : 'Releia as regras do tema e faça outra rodada: as posições mudam.'}`
-    : pass ? `${res.ok} de ${items.length}. ${mode === 'prova' ? 'Passou.' : 'Você ainda lembra.'}${due ? ` Próxima revisão em ${new Date(due).toLocaleDateString('pt-BR')}.` : ''}`
-      : `${res.ok} de ${items.length}. São ${need} para passar. ${mode === 'prova' ? 'Treine mais uma rodada antes de tentar de novo.' : 'O tema volta para a fila de hoje.'}`
+    : pass ? `${res.ok} de ${items.length}. ${mode === 'prova' ? (res.ok >= EXAM_MASTER ? 'Prova concluída com folga.' : `Prova concluída. Para dominar o tema são ${EXAM_MASTER}.`) : 'Você ainda lembra.'}${due ? ` Próxima revisão em ${new Date(due).toLocaleDateString('pt-BR')}.` : ''}`
+      : `${res.ok} de ${items.length}. São ${need} para passar. ${mode === 'prova' ? 'Treine mais uma rodada antes de tentar de novo.' : 'Só este tema volta a ser estudado.'}`
   return (
     <div className="col">
       <Coach text={text} tone={pass ? 'certo' : 'atencao'} />
@@ -257,13 +284,13 @@ function Work({ id, d, mode }: { id: string; d: Drills; mode: 'treino' | 'prova'
 
 function Play({ id, d }: { id: string; d: Drills }) {
   const t = themeOf(id)!
-  const [list] = useState(() => playList(d, t))
+  const [list] = useState(() => playList(d, t, getState().finals[id]))
   const [i, setI] = useState(0)
   const [done, setDone] = useState<Record<number, boolean>>({})
   return (
     <div className="col">
       <div className="row" role="group" aria-label="Posições">{list.map((_, n) => <button key={n} className={'btn sm' + (n === i ? ' gold' : '')} aria-pressed={n === i} onClick={() => setI(n)}>{done[n] && <Icon n="check" size={14} />}Posição {n + 1}</button>)}</div>
-      <TablePlay key={i} fen={list[i].fen} known={list[i].v} mate={t.kind === 'Mates'} onDone={(clean) => {
+      <TablePlay key={i} fen={list[i].fen} known={list[i].v} mate={t.kind === 'Mates'} onFirst={(ok) => setState((s) => { s.finals[id] = addRun(s.finals[id], list[i].fen, ok) })} onDone={(clean) => {
         setDone((x) => ({ ...x, [i]: true }))
         if (clean) setState((s) => { s.finals[id] = { ...(s.finals[id] ?? blank()), played: Date.now() } })
         gainXp(clean ? 20 : 5, 'endgame')

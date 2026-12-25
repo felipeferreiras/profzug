@@ -6,7 +6,7 @@ import Solve from './Solve'
 import { MOTIFS } from '../../data/motivos'
 import { THEMES } from '../../data/openings'
 import { useBank } from '../../lib/bank'
-import { isVague, FAST_FROM, KEEP_N, LAST, MIN_SET, REDO_DAYS, TARGETS, TEST_N, answer, archive, buildSet, byTheme, cur, dayOf, diff, drawTest, extend, freeze, gain, isTrapTurn, itemsOf, keepSet, mixOf, nextCycle, nextId, phase, quant, sizeFor, start, stats, stubborn, targetOf, tooFast, type Campaign, type Item, type Test, type TestKind, type Trap } from '../../lib/ciclos'
+import { isVague, FAST_FROM, KEEP_N, LAST, MIN_SET, REDO_DAYS, TARGETS, TEST_N, answer, archive, buildSet, byTheme, cur, dayOf, diff, drawTest, extend, freeze, gain, isTrapTurn, itemsOf, keepSet, mixOf, nextCycle, nextId, phase, quant, limitFor, live, guard, sameDemand, stockOf, verdicts, start, stats, stubborn, targetOf, tooFast, type Campaign, type Item, type Test, type TestKind, type Trap } from '../../lib/ciclos'
 import { levelGuess } from '../../lib/finais'
 import { useLimits } from '../../lib/usage'
 import { getState, setState, useStore, gainXp } from '../../lib/store'
@@ -22,18 +22,25 @@ const CHECK = 12
 function useItems(): Map<string, Item> | null | 'erro' {
   const bank = useBank()
   const [traps, setTraps] = useState<Trap[] | null>(null)
+  const [alt, setAlt] = useState<Record<string, string[]>>({})
   const [err, setErr] = useState(false)
   useEffect(() => {
     let live = true
-    import('../../data/armadilhas.json').then((m) => live && setTraps(m.default as unknown as Trap[]), () => live && setErr(true))
+    Promise.all([import('../../data/armadilhas.json'), import('../../data/banco-extra.json')]).then(([m, x]) => { if (live) { setAlt(x.default.alt as unknown as Record<string, string[]>); setTraps(m.default as unknown as Trap[]) } }, () => live && setErr(true))
     return () => { live = false }
   }, [])
-  return useMemo(() => (err ? 'erro' : bank && traps ? new Map(itemsOf(bank, traps).map((x) => [x.id, x])) : null), [bank, traps, err])
+  return useMemo(() => (err ? 'erro' : bank && traps ? new Map(itemsOf(bank, traps, alt).map((x) => [x.id, x])) : null), [bank, traps, alt, err])
 }
 
 export default function Cycles({ args }: { args: string[] }) {
   const items = useItems()
   const c = useStore((s) => s.ciclos.cur)
+  // o conjunto é conferido com o banco ao abrir: nada sai em silêncio
+  useEffect(() => {
+    if (!c || !items || items === 'erro') return
+    const g = guard(c, items)
+    if (g !== c) setState((s) => { if (s.ciclos.cur?.id === g.id) s.ciclos.cur = g })
+  }, [c, items])
   if (args[0] === 'ideias') return <Ideas />
   if (items === 'erro') return <div className="notice err">As posições não carregaram. Confira a conexão e recarregue a página.</div>
   if (!items) return <p className="muted">Carregando posições…</p>
@@ -55,7 +62,7 @@ const HOW = [
   'Você resolve um conjunto de posições em cerca de quatro semanas. O que resolver vira o seu conjunto, e ele não muda mais.',
   'Descansa pelo menos um dia inteiro.',
   'Repete o mesmo conjunto, na mesma ordem, em metade do prazo. Todas as posições, também as que acertou.',
-  'Segue assim: 28 dias, 14, 7, 4, 2, 1. Termina quando couber em um dia ou no sétimo ciclo.',
+  'Segue assim: 28 dias, 14, 7, 4, 2, 1 e 1. O sexto e o sétimo ciclos têm a mesma meta de um dia. Termina quando o conjunto couber em um dia ou no sétimo ciclo.',
   'Do primeiro ao quinto ciclo, calcule a linha até o fim. No sexto e no sétimo, vale reconhecer a ideia.',
 ]
 function How() {
@@ -78,14 +85,15 @@ function Begin({ items }: { items: Map<string, Item> }) {
   const e = s.entry
   if (!e) return (
     <div className="col" style={{ maxWidth: 760, gap: 18 }}>
-      <Coach text={`Primeiro, uma prova curta: ${TEST_N} posições novas, sem dica e sem dizer o tema. Ela mede o seu nível e o seu ritmo para montar o conjunto.`} />
+      <Coach text={`Primeiro, uma prova curta: ${TEST_N} posições novas, sem dica e sem dizer o tema. Ela mede o seu nível e o seu ritmo para montar o conjunto. Não gasta os puzzles do dia.`} />
       <div className="row"><a className="btn pri" href={B + '/entrada'}>Fazer a prova de entrada</a><a className="btn" href={B + '/ideias'}>Rever as ideias táticas</a></div>
       <How />
       <Old />
     </div>
   )
   const secs = e.secs + CHECK
-  const fit = sizeFor(week, secs, e.level, lim.set)
+  const cap = limitFor(week, secs, e.level, lim.set, stockOf([...items.values()], e.level))
+  const fit = cap.size
   const size = Math.max(MIN_SET, Math.round((fit * scale) / 5) * 5)
   const m = mixOf(e.level)
   const base = e.ok / e.n < 0.35 || e.level < 700
@@ -111,7 +119,7 @@ function Begin({ items }: { items: Map<string, Item> }) {
         </div>
         <p className="small muted" style={{ margin: 0 }}>{mode === 'fiel' ? 'Fiel: entre um ciclo e outro, um dia inteiro sem xadrez, nem finais nem partidas.' : 'Flexível: um dia sem táticas entre os ciclos, e o resto do treino continua. Passar do prazo não apaga nada.'}</p>
         <p style={{ margin: 0 }}><b>{size} posições</b>, cerca de {Math.max(1, Math.ceil(size / (4 * days)))} por dia de treino. {pct(m.easy * 100)} fáceis para você, {pct(m.mid * 100)} do seu nível{m.hard ? ` e ${pct(m.hard * 100)} difíceis` : ''}. Começa pelas fáceis: elas são o que mais aparece nas partidas.</p>
-        {fit === lim.set && <p className="tiny muted" style={{ margin: 0 }}>O seu plano vai até {lim.set} posições por conjunto. <a href="#/planos">Comparar planos</a></p>}
+        <p className="tiny muted" style={{ margin: 0 }}>{cap.by === 'plano' ? <>O limite aqui é o plano: até {lim.set} posições por conjunto. <a href="#/planos">Comparar planos</a>. </> : cap.by === 'nivel' ? `O tempo daria para mais, mas até ${fit} é o que recomendamos no seu nível. ` : cap.by === 'estoque' ? `O limite aqui é o banco: há ${fit} posições no seu nível. ` : 'O limite aqui é o tempo que você informou. '}As posições do conjunto não gastam os puzzles do dia, em nenhum ciclo.</p>
         <div className="row"><button className="btn pri" onClick={go}>Começar o ciclo 1</button><a className="btn ghost" href={B + '/entrada'}>Refazer a prova</a></div>
       </div>
       <How />
@@ -122,7 +130,7 @@ function Begin({ items }: { items: Map<string, Item> }) {
 function Old() {
   const past = useStore((s) => s.ciclos.past)
   if (!past.length) return null
-  return <div className="card"><h3>Conjuntos anteriores</h3>{past.map((p) => <p key={p.id} className="small" style={{ margin: '6px 0' }}>{br(p.day)}: {p.size} posições, {p.first.length} {p.first.length === 1 ? 'ciclo' : 'ciclos'}. Primeiro lance certo de {p.first[0]}% a {p.first[p.first.length - 1]}%, tempo por posição de {mins(p.secs[0])} a {mins(p.secs[p.secs.length - 1])}.</p>)}</div>
+  return <div className="card"><h3>Conjuntos anteriores</h3>{past.map((p) => <p key={p.id} className="small" style={{ margin: '6px 0' }}>{br(p.day)}: {p.size} posições, {p.first.length} {p.first.length === 1 ? 'ciclo' : 'ciclos'}. Primeiro lance certo de {p.first[0]}% a {p.first[p.first.length - 1]}%, tempo por posição{p.secs.length > 5 ? ', com a linha inteira,' : ''} de {mins(p.secs[0])} a {mins(sameDemand(p.secs).slice(-1)[0])}.</p>)}</div>
 }
 
 /* ---------- painel ---------- */
@@ -139,8 +147,12 @@ function Panel({ c, items }: { c: Campaign; items: Map<string, Item> }) {
   const lastKeep = c.tests.filter((t) => t.kind === 'lembrar').pop()
   const fin = c.tests.find((t) => t.kind === 'final')
   const left = p.k === 'ativo' ? p.target - p.used + 1 : 0
+  const gone = Object.values(c.out ?? {})
+  const v = verdicts(c, getState().ciclos.entry)
   return (
     <div className="col" style={{ gap: 18 }}>
+      {c.order.length > lim.set && <div className="notice">Este conjunto tem {c.order.length} posições e o plano atual monta conjuntos de até {lim.set}. Ele continua inteiro até o fim, sem cortes. O limite vale para o próximo conjunto. <a href="#/planos">Comparar planos</a></div>}
+      {gone.length > 0 && <div className="notice">{gone.length === 1 ? 'Uma posição foi anulada' : `${gone.length} posições foram anuladas`} porque {gone.includes('saiu') ? 'saiu do banco' : 'a solução foi corrigida'}. Ela sai da conta de todos os ciclos, para a comparação continuar justa. A ordem das outras não mudou.</div>}
       <div className="card col">
         {p.k === 'ativo' && (
           <>
@@ -174,7 +186,7 @@ function Panel({ c, items }: { c: Campaign; items: Map<string, Item> }) {
           <>
             <span className="meta">Descanso cumprido</span>
             <h2 style={{ margin: 0 }}>Ciclo {p.n}: {dias(targetOf(p.n))}</h2>
-            <p style={{ margin: 0 }}>As mesmas {c.order.length} posições, na mesma ordem. {p.n >= FAST_FROM ? 'Agora vale reconhecer: só o primeiro lance conta.' : 'Continue calculando até o fim, não só lembrando o primeiro lance.'} {st.length > 0 && targetOf(p.n) === 1 && `No último ciclo você levou ${mins(st[st.length - 1].active)}. Se não couber em um dia, siga no dia seguinte.`}</p>
+            <p style={{ margin: 0 }}>As mesmas {live(c).length} posições, na mesma ordem. {p.n >= FAST_FROM ? 'Agora vale reconhecer: só o primeiro lance conta.' : 'Continue calculando até o fim, não só lembrando o primeiro lance.'} {st.length > 0 && targetOf(p.n) === 1 && `No último ciclo você levou ${mins(st[st.length - 1].active)}. Se não couber em um dia, siga no dia seguinte.`}</p>
             <div className="row"><button className="btn pri" onClick={() => { set((x) => nextCycle(x)); window.location.hash = B + '/treino' }}>Começar o ciclo {p.n}</button></div>
           </>
         )}
@@ -183,6 +195,11 @@ function Panel({ c, items }: { c: Campaign; items: Map<string, Item> }) {
             <span className="meta">Método concluído em {br(c.ended!)}</span>
             <h2 style={{ margin: 0 }}>{p.test === 'final' ? 'Funciona em posições novas?' : p.test === 'lembrar' ? 'Você ainda lembra?' : p.redo ? 'Hora de refazer o conjunto' : 'Agora jogue'}</h2>
             <p style={{ margin: 0 }}>{p.test === 'final' ? `Terminar os ciclos não prova que você melhorou. Uma prova com ${TEST_N} posições novas mostra o que mudou desde a entrada.` : p.test === 'lembrar' ? `${KEEP_N} posições sorteadas do seu conjunto, só o primeiro lance de cada linha.` : p.redo ? `Passaram ${dias(REDO_DAYS)}. Refazer o conjunto inteiro, de preferência em um dia, mantém o que você ganhou. Vale também antes de um torneio.` : `Use nas partidas o que treinou e dedique as próximas semanas a outra área. ${p.next ? `Próximo passo aqui em ${br(p.next)}.` : ''}`}</p>
+            <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
+              <li>Protocolo: concluído, com {live(c).length} posições em {c.cycles.length} ciclos.</li>
+              <li>Posições novas: {{ pendente: 'falta a prova final. Acertar o conjunto de memória não prova isto.', melhorou: 'nível mais alto que na entrada.', nao: 'nível mais baixo que na entrada.', incerto: 'sem diferença clara em relação à entrada.' }[v.general]}</li>
+              <li>Memória: {{ pendente: 'teste depois de uma semana e de um mês.', sim: 'o conjunto continua com você.', nao: 'parte do conjunto se apagou.' }[v.memory]}</li>
+            </ul>
             <div className="row">
               {p.test && <a className="btn pri" href={`${B}/${p.test}`}>{p.test === 'final' ? 'Fazer a prova final' : 'Fazer o teste de memória'}</a>}
               {p.redo && <button className={'btn' + (p.test ? '' : ' pri')} onClick={() => { set((x) => nextCycle(x)); window.location.hash = B + '/treino' }}>Refazer o conjunto</button>}
@@ -196,9 +213,9 @@ function Panel({ c, items }: { c: Campaign; items: Map<string, Item> }) {
         <div className="card" style={{ overflowX: 'auto' }}>
           <h3>Ciclo a ciclo</h3>
           <table className="tbl"><thead><tr><th>Ciclo</th><th>Dias</th><th>Tempo total</th><th>Por posição</th><th>1º lance</th><th>Linha inteira</th></tr></thead><tbody>
-            {st.map((x) => <tr key={x.n}><td>{x.n}{!x.end && ' (em curso)'}</td><td>{x.days}{x.n <= LAST && ` (meta ${TARGETS[x.n - 1]})`}</td><td>{mins(x.active)}</td><td>{x.done ? mins(x.median) : ''}</td><td>{x.done ? pct(x.first) : ''}</td><td>{!x.done ? '' : x.n >= FAST_FROM ? 'não cobrada' : pct(x.full)}</td></tr>)}
+            {st.map((x) => <tr key={x.n}><td>{x.n}{!x.end && ' (em curso)'}</td><td>{x.days}{x.n <= LAST && ` (meta ${TARGETS[x.n - 1]})`}</td><td>{mins(x.active)}</td><td>{x.done ? mins(x.median) : ''}{x.done > 0 && x.n >= FAST_FROM && ' (só o 1º lance)'}</td><td>{x.done ? pct(x.first) : ''}</td><td>{!x.done ? '' : x.n >= FAST_FROM ? 'não cobrada' : pct(x.full)}</td></tr>)}
           </tbody></table>
-          <p className="tiny muted" style={{ marginBottom: 0 }}>“Dias” conta só os dias em que você treinou. “Por posição” é o tempo até responder, no meio da lista.</p>
+          <p className="tiny muted" style={{ marginBottom: 0 }}>“Dias” conta só os dias em que você treinou. “Por posição” é o tempo até responder, no meio da lista. Do sexto ciclo em diante só o primeiro lance é cobrado, então esses tempos não se comparam com os anteriores.</p>
         </div>
       )}
       {(fin || lastKeep) && (
@@ -239,19 +256,16 @@ function Session({ items }: { items: Map<string, Item> }) {
   const c = useStore((s) => s.ciclos.cur)!
   const n = c.cycles.length
   // o ciclo pode fechar na última resposta: a posição atual fica na tela até o aluno seguir
-  const [id, setId] = useState(() => { const p = phase(c).k; return p === 'ativo' ? nextId(c) : undefined })
+  const [id, setId] = useState<string | undefined>(() => { const p = phase(c).k; return p === 'ativo' ? nextId(c) : undefined })
   const [at] = useState(n)
   const [run, setRun] = useState({ n: 0, ok: 0, secs: 0 })
   const goal = useRef((() => { const p = phase(c); return p.k === 'ativo' ? Math.max(0, p.today - p.doneToday) : 0 })())
   const pend = useRef(0)
   const it = id ? items.get(id) : undefined
-  // posição que saiu do banco numa atualização: conta como não aplicável e o ciclo segue
+  // anulada enquanto estava na vez: segue para a próxima que vale
   useEffect(() => {
-    if (id && !it) {
-      setState((s) => { const x = s.ciclos.cur; if (x) x.order = x.order.filter((y) => y !== id) })
-      setId(getState().ciclos.cur && nextId(getState().ciclos.cur!))
-    }
-  }, [id, it])
+    if (id && !it) setId(getState().ciclos.cur && nextId(getState().ciclos.cur!))
+  }, [id, it, c.out])
   if (!it) return <Out run={run} />
   const next = () => {
     const x = getState().ciclos.cur
@@ -267,13 +281,15 @@ function Session({ items }: { items: Map<string, Item> }) {
       <Solve key={id} it={it} fast={at >= FAST_FROM} ask={(w) => setState((s) => { if (s.ciclos.cur) s.ciclos.cur.why[id!] = w })}
         onScore={(sc) => {
           pend.current = sc[3]
+          // reenvio ou outra aba: vale a primeira resposta, sem XP repetido
+          const again = !!getState().ciclos.cur?.cycles[at - 1]?.log[id!]
           setState((s) => {
             if (!s.ciclos.cur) return
             s.ciclos.cur = answer(s.ciclos.cur, id!, sc, sc[3])
             s.puzzle.seen[id!] ??= Date.now()
           })
           setRun((r) => ({ n: r.n + 1, ok: r.ok + sc[0], secs: r.secs + sc[3] }))
-          if (sc[0]) gainXp(at === 1 ? 5 : 2, 'puzzles')
+          if (sc[0] && !again) gainXp(at === 1 ? 5 : 2, 'puzzles')
         }}
         onNext={(all) => {
           // o tempo de conferir entra no total do dia, não no da posição

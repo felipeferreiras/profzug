@@ -3,7 +3,7 @@
  */
 import type { Check } from './checks'
 import type { Finals, FinalsCourse } from './finais'
-import type { Ciclos } from './ciclos'
+import { addDays, dayOf, restDays, type Ciclos } from './ciclos'
 import type { Meter } from './usage'
 import type { PlanId } from '../config/plans'
 import type { Tour } from './skills'
@@ -140,7 +140,16 @@ export interface State {
 
 const KEY = 'fortaleza-v1'
 const OLD_KEY = 'zug-fortaleza-v1'
-export const today = () => new Date().toISOString().slice(0, 10)
+/** O dia vira à meia-noite do aparelho do aluno, não à meia-noite de Londres. */
+export const today = () => dayOf()
+/** A demonstração tem progresso, cotas e ofensiva próprios, guardados à parte. Vale só para a aba em que foi aberta. */
+const DEMO_KEY = 'fortaleza-demo-v1'
+const DEMO_FLAG = 'fx-demo'
+const tab = (): Storage | undefined => { try { return typeof sessionStorage === 'undefined' ? undefined : sessionStorage } catch { return undefined } }
+let demo = tab()?.getItem(DEMO_FLAG) === '1'
+export const isDemo = () => demo
+export const useDemo = () => useStore(isDemo)
+const activeKey = () => (demo ? DEMO_KEY : KEY)
 
 const DEFAULT: State = {
   version: 1,
@@ -178,12 +187,23 @@ const DEFAULT: State = {
 
 function load(): State {
   try {
-    const raw = localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY)
+    const raw = localStorage.getItem(activeKey()) ?? (demo ? null : localStorage.getItem(OLD_KEY))
     if (!raw) return structuredClone(DEFAULT)
-    return sanitizeState(JSON.parse(raw))
+    const s = sanitizeState(JSON.parse(raw))
+    return demo ? s : dropDemo(s)
   } catch {
     return structuredClone(DEFAULT)
   }
+}
+
+/** Versões antigas gravavam a demonstração junto do progresso pessoal: aqui ela sai. */
+export function dropDemo(s: State): State {
+  const own = s.own.filter((o) => !o.id.includes(':demo'))
+  const rep = s.profile.report as { users?: { chesscom?: string } } | undefined
+  const bad = rep?.users?.chesscom === 'demo'
+  if (!bad && own.length === s.own.length) return s
+  const clean = (m: Record<string, SrsItem>) => Object.fromEntries(Object.entries(m).filter(([k]) => !k.includes(':demo')))
+  return { ...s, own, srs: clean(s.srs), profile: bad ? { chesscom: s.profile.chesscom, lichess: s.profile.lichess } : s.profile }
 }
 
 let state: State = load()
@@ -205,7 +225,7 @@ function save() {
   clearTimeout(saveTimer)
   saveTimer = 0
   try {
-    localStorage.setItem(KEY, JSON.stringify(state))
+    localStorage.setItem(activeKey(), JSON.stringify(state))
   } catch {
     /* cota cheia: ignora */
   }
@@ -215,6 +235,31 @@ if (typeof document !== 'undefined') {
   const flush = () => { if (saveTimer) save() }
   window.addEventListener('pagehide', flush)
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush() })
+  // outra aba gravou: usa o que ela fez, em vez de apagar com uma cópia velha
+  window.addEventListener('storage', (e) => {
+    if (e.key !== activeKey() || !e.newValue || saveTimer) return
+    state = load()
+    subs.forEach((f) => f())
+  })
+}
+/** Troca entre a demonstração e o perfil do aluno. Cada lado volta como estava. */
+export function setDemo(on: boolean) {
+  if (on === demo) return
+  save()
+  const keep = state
+  demo = on
+  if (on) tab()?.setItem(DEMO_FLAG, '1')
+  else tab()?.removeItem(DEMO_FLAG)
+  state = load()
+  if (on) {
+    // as preferências de tela acompanham o aluno; login e proxy não entram na demonstração
+    const { lichessToken: _t, proxy: _p, ...prefs } = keep.settings
+    void _t
+    void _p
+    state = { ...state, settings: prefs, origin: keep.origin }
+  }
+  ensureMissions()
+  subs.forEach((f) => f())
 }
 export function useStore<T>(sel: (s: State) => T): T {
   return useSyncExternalStore(
@@ -229,8 +274,9 @@ export function useStore<T>(sel: (s: State) => T): T {
 export function resetAll() {
   clearTimeout(saveTimer) // senão uma gravação pendente traria os dados de volta
   saveTimer = 0
-  for (const k of [KEY, OLD_KEY]) localStorage.removeItem(k)
-  for (const k of ['fx-analise', 'li-pkce']) sessionStorage.removeItem(k)
+  demo = false
+  for (const k of [KEY, OLD_KEY, DEMO_KEY]) localStorage.removeItem(k)
+  for (const k of ['fx-analise', 'li-pkce', DEMO_FLAG]) sessionStorage.removeItem(k)
   state = structuredClone(DEFAULT)
   subs.forEach((f) => f())
   void clearRecords()
@@ -266,6 +312,14 @@ export function levelOf(xp: number) {
   return { index: i, ...cur, next, progress: next ? (xp - cur.xp) / (next.xp - cur.xp) : 1 }
 }
 
+/** A ofensiva continua se o último treino foi ontem ou se os dias no meio foram de descanso integral dos ciclos. */
+export const liveStreak = (s: Pick<State, 'streak' | 'ciclos'>, day = today()) => (s.streak.last === day || streakHolds(s.streak.last, day, s.ciclos) ? s.streak.days : 0)
+export function streakHolds(last: string, day: string, c: Ciclos): boolean {
+  if (!last || last >= day) return false
+  const rest = new Set(c.cur ? restDays(c.cur) : [])
+  for (let d = addDays(last, 1); d < day; d = addDays(d, 1)) if (!rest.has(d)) return false
+  return true
+}
 export function gainXp(amount: number, kind?: Mission['kind']) {
   setState((s) => {
     s.xp += amount
@@ -273,8 +327,7 @@ export function gainXp(amount: number, kind?: Mission['kind']) {
     s.activity[d] = (s.activity[d] ?? 0) + amount
     // ofensiva (streak)
     if (s.streak.last !== d) {
-      const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10)
-      s.streak.days = s.streak.last === y ? s.streak.days + 1 : 1
+      s.streak.days = streakHolds(s.streak.last, d, s.ciclos) ? s.streak.days + 1 : 1
       s.streak.last = d
     }
     if (kind && s.missions.day === d) {

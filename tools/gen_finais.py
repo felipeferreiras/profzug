@@ -2,7 +2,7 @@
 """Gera src/data/finais.json: exercicios de finais com ate 6 pecas, com resultado exato (tabelas Syzygy do Lichess).
 
 Cada posicao e sorteada dentro das regras do tema e classificada pela tabela; nenhuma vem de livro.
-Uso: gen_finais.py PASTA_DAS_TABELAS [tema ... | exemplos | pares [tema ...]]   (requer: pip install chess)
+Uso: gen_finais.py PASTA_DAS_TABELAS [tema ... | exemplos | pares [tema ...] | iguais [tema ...]]   (requer: pip install chess)
 Temas com 6 pecas: baixe os .rtbw de SEIS para outra pasta e passe em TB6=PASTA. A linha principal deles vem da
 tabela publica do Lichess, uma consulta por vez: rode com JOBS=1.
 """
@@ -341,6 +341,52 @@ def pairs(tid, n=8):
         w, o = rnd.choice(c); turns += w == 'vez'
         out.append({k: {'f': x.fen(), 'r': side(x), 'l': line(x, 4 if side(x) != 'e' else 1)} for k, x in (('a', a), ('b', o))} | {'w': w})
     return tid, out
+def tidy(a, o, w):
+    return {k: {'f': x.fen(), 'r': side(x), 'l': line(x, 4 if side(x) != 'e' else 1)} for k, x in (('a', a), ('b', o))} | {'w': w}
+def moved(a, ok):
+    for q, x in a.piece_map().items():
+        for z in chess.SquareSet(chess.BB_KING_ATTACKS[q]):
+            if a.piece_at(z) or x.piece_type == P and r(z) in (0, 7): continue
+            o = a.copy(stack=False); o.remove_piece_at(q); o.set_piece_at(z, x)
+            if o.is_valid() and ok(o): yield x.symbol() + chess.square_name(q) + chess.square_name(z), o
+def pairs_mate(tid, n=8):
+    """Mates: as pretas jogam numa posicao afogada e, com uma peca uma casa ao lado, levam mate ou perdem."""
+    table()
+    rnd = random.Random('pares-' + tid); out = []; tries = 0; free = [k for k in chess.SQUARES if f(k) in (0, 7) or r(k) in (0, 7)]
+    while len(out) < n and tries < 4000000:
+        tries += 1
+        b = chess.Board(None); mat = rnd.choice(THEMES[tid]['mat'])
+        l = [(K, BL)] + [(K, W)] + [(SYM[c], W) for c in mat]
+        s = [rnd.choice(free)] + rnd.sample(chess.SQUARES, len(l) - 1)
+        if len(set(s)) < len(s) or any(t == P and r(z) in (0, 7) for (t, _), z in zip(l, s)): continue
+        for (t, c), z in zip(l, s): b.set_piece_at(z, chess.Piece(t, c))
+        b.turn = BL
+        if not b.is_valid() or not b.is_stalemate(): continue
+        c = [x for x in moved(b, lambda o: True) if side(x[1]) == 'b']
+        m = [x for x in c if x[1].is_checkmate()]
+        if not c or (len(out) % 2 == 0 and not m): continue
+        if any(o['a']['f'].split('/')[0] == b.fen().split('/')[0] for o in out): continue
+        w, o = rnd.choice(m if len(out) % 2 == 0 else c)
+        out.append(tidy(b, o, w))
+    return tid, out
+def same(tid, n=4):
+    """Pares em que o detalhe muda e o resultado nao: tiram a pista de que as respostas sempre diferem."""
+    table()
+    t = THEMES[tid]; rnd = random.Random('iguais-' + tid)
+    src = [d for i, d in enumerate(json.load(open(os.path.join(ROOT, 'finais.json')))[tid]) if i % 3 != 2]
+    prova = {d['f'] for i, d in enumerate(json.load(open(os.path.join(ROOT, 'finais.json')))[tid]) if i % 3 == 2}
+    rnd.shuffle(src); out = []; count = {}
+    for d in src * 2:
+        if len(out) == n: break
+        a = chess.Board(d['f']); s0 = side(a)
+        if a.is_check() or any(o['a']['f'] == d['f'] for o in out) or count.get(s0, 0) > n // 2: continue
+        c = [x for x in moved(a, lambda o: not o.is_check() and (t['mate'] or tid == 'afogamento' or t['ok'](o)) and side(o) == s0) if x[1].fen() not in prova]
+        if not c: continue
+        w, o = rnd.choice(c); count[s0] = count.get(s0, 0) + 1
+        out.append(tidy(a, o, w))
+    return tid, out
+def pairs_or_mate(tid):
+    return pairs_mate(tid) if THEMES[tid]['mate'] or tid == 'afogamento' else pairs(tid)
 def examples():
     """Resultado de cada posicao escrita a mao em finais-temas.ts, para o teste comparar com o texto."""
     import re
@@ -355,12 +401,13 @@ def examples():
 if __name__ == '__main__':
     if sys.argv[2:] == ['exemplos']:
         examples(); sys.exit()
-    if sys.argv[2:3] == ['pares']:
-        path = os.path.join(ROOT, 'finais-pares.json')
-        ids = sys.argv[3:] or [k for k in THEMES if not THEMES[k]['mate'] and k != 'afogamento']
+    if sys.argv[2:3] in (['pares'], ['iguais']):
+        eq = sys.argv[2] == 'iguais'
+        path = os.path.join(ROOT, 'finais-iguais.json' if eq else 'finais-pares.json')
+        ids = sys.argv[3:] or list(THEMES)
         data = json.load(open(path)) if os.path.exists(path) else {}
         with Pool(int(os.environ.get('JOBS', 4))) as p:
-            for tid, out in p.imap_unordered(pairs, ids):
+            for tid, out in p.imap_unordered(same if eq else pairs_or_mate, ids):
                 data = json.load(open(path)) if os.path.exists(path) else {}
                 data[tid] = out; print(tid, len(out), [o['w'] for o in out], flush=True)
                 json.dump({k: data[k] for k in THEMES if k in data}, open(path, 'w'), separators=(',', ':'))

@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+relatorio-conteudo.json
+test-results
+playwright-report

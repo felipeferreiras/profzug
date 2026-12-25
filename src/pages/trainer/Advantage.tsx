@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import Coach from '../../components/Coach'
+import NextSteps from '../../components/NextSteps'
 import PlayOut from '../../components/PlayOut'
 import { Icon } from '../../components/Icon'
 import Spots, { fenAt } from './Spots'
@@ -10,9 +11,10 @@ import { setState, gainXp } from '../../lib/store'
 import type { GameRecord } from '../../lib/record'
 
 const day = (t: number) => new Date(t).toLocaleDateString('pt-BR')
-export default function Advantage({ recs }: { recs: GameRecord[] }) {
+export default function Advantage({ recs, start }: { recs: GameRecord[]; start?: string }) {
   const r = useMemo(() => advantageReport(recs), [recs])
-  const [tab, setTab] = useState<'ganhas' | 'piores'>('ganhas')
+  const [tab, setTab] = useState<'ganhas' | 'piores'>(start === 'piores' ? 'piores' : 'ganhas')
+  if (start === 'piores' && !r.saves.length) return <><Coach text={`Ainda não há posições piores para treinar: nenhuma das ${recs.length} partidas analisadas teve uma desvantagem clara e duradoura. Analise mais partidas ou treine defesa com posições do banco.`} /><NextSteps steps={[{ href: '#/taticas/tema/defesa', label: 'Defender posições difíceis' }, { href: '#/treinador/vantagens', label: 'Ver as vantagens' }]} /></>
   if (!r.wins.length && !r.saves.length) return <p className="muted">Nenhuma partida com vantagem ou desvantagem clara e duradoura ainda.</p>
   const ci = wilson(r.converted, r.wins.length)
   const list = (tab === 'ganhas' ? r.wasted : r.saves).slice().sort((a, b) => b.game.date - a.game.date)

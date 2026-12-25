@@ -5,15 +5,18 @@ import { spend } from './usage'
 import { THEMES } from '../data/openings'
 import type { PuzzleSpec } from '../components/PuzzlePlayer'
 
-export interface BankPuzzle { id: string; fen: string; moves: string[]; rating: number; themes: string[]; title?: string; hint?: string; note?: string }
+export interface BankPuzzle { id: string; fen: string; moves: string[]; rating: number; themes: string[]; title?: string; hint?: string; note?: string; alt?: string[] }
 let cache: BankPuzzle[] | null = null
 let loading: Promise<BankPuzzle[]> | null = null
 export function loadBank(): Promise<BankPuzzle[]> {
-  return (loading ??= Promise.all([import('../data/banco.json'), import('../data/puzzles.json')]).then(([b, own]) => {
+  return (loading ??= Promise.all([import('../data/banco.json'), import('../data/puzzles.json'), import('../data/banco-extra.json')]).then(([b, own, extra]) => {
+    // reprovadas na conferência do motor não chegam ao aluno
+    const fora = new Set(extra.default.fora as string[])
+    const alt = extra.default.alt as unknown as Record<string, string[]>
     const { temas, p } = b.default as unknown as { temas: string[]; p: [string, string, string, number, number[]][] }
     cache = [
       ...(own.default as unknown as BankPuzzle[]),
-      ...p.map(([id, fen, moves, rating, t]) => ({ id: 'lb:' + id, fen, moves: moves.split(' '), rating, themes: t.map((i) => temas[i]) })),
+      ...p.filter((x) => !fora.has(x[0])).map(([id, fen, moves, rating, t]) => ({ id: 'lb:' + id, fen, moves: moves.split(' '), rating, themes: t.map((i) => temas[i]), ...(alt[id] ? { alt: alt[id] } : {}) })),
     ]
     return cache
   }).catch((e) => {
@@ -39,7 +42,7 @@ export const themeNames = (t: string[]) => t.map((x) => THEMES[x] ?? x).join(', 
 const VAGUE = new Set(['abertura', 'meioJogo', 'final', 'igualar'])
 export function bankSpec(p: BankPuzzle, hideTheme = false): PuzzleSpec {
   const t = p.themes.filter((x) => !VAGUE.has(x))
-  return { id: p.id, fen: p.fen, solution: p.moves, title: p.title, hint: p.hint ?? (t.length && !hideTheme ? `Tema: ${themeNames(t.slice(0, 2)).toLowerCase()}.` : 'Liste os xeques, as capturas e as ameaças, nessa ordem.'), note: p.note ?? (t.length ? `Tema: ${themeNames(t)}.` : undefined) }
+  return { id: p.id, fen: p.fen, solution: p.moves, alt: p.alt, title: p.title, hint: p.hint ?? (t.length && !hideTheme ? `Tema: ${themeNames(t.slice(0, 2)).toLowerCase()}.` : 'Liste os xeques, as capturas e as ameaças, nessa ordem.'), note: p.note ?? (t.length ? `Tema: ${themeNames(t)}.` : undefined) }
 }
 
 /** Inéditos primeiro, perto do rating do aluno. */

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { useRoute, setToastHandler } from './lib/router'
-import { useStore, levelOf, ensureMissions } from './lib/store'
+import { go, useRoute, setToastHandler } from './lib/router'
+import { useStore, useDemo, setDemo, levelOf, liveStreak, ensureMissions } from './lib/store'
+import { refreshReport, stopAnalysis } from './lib/scan'
 import { Logo } from './components/Logo'
 import { BRAND } from './config/brand'
 import { captureChannel } from './lib/channel'
@@ -19,6 +20,7 @@ import Plans from './pages/Plans'
 import Settings from './pages/Settings'
 import Trainer from './pages/Trainer'
 import Lab from './pages/Lab'
+import OpeningFocus from './pages/OpeningFocus'
 
 const NAV = [
   { sec: 'Comece aqui' },
@@ -58,10 +60,12 @@ function Lost() {
   )
 }
 
+const liveStreak0 = (s: Parameters<typeof liveStreak>[0]) => liveStreak(s)
 export default function App() {
   const route = useRoute()
   const xp = useStore((s) => s.xp)
-  const streak = useStore((s) => s.streak)
+  const streak = useStore(liveStreak0)
+  const demo = useDemo()
   const lvl = levelOf(xp)
   const [toast, setToast] = useState<string | null>(null)
   const [more, setMore] = useState(false)
@@ -99,12 +103,18 @@ export default function App() {
   useEffect(() => {
     captureChannel()
     ensureMissions()
+    void refreshReport()
+    // página aberta de um dia para o outro: missões novas ao voltar
+    const wake = () => { if (!document.hidden) ensureMissions() }
+    document.addEventListener('visibilitychange', wake)
     setToastHandler((m) => {
       setToast(m)
       window.setTimeout(() => setToast(null), 2600)
     })
     void handleLichessCallback()
+    return () => document.removeEventListener('visibilitychange', wake)
   }, [])
+  const leaveDemo = () => { stopAnalysis(); setDemo(false); void refreshReport(); go('/perfil') }
 
   // endereço antigo dos estudos incorporados
   if (route[0] === 'embed') {
@@ -114,7 +124,7 @@ export default function App() {
 
   const page = (() => {
     switch (route[0]) {
-      case 'perfil': return <Profile />
+      case 'perfil': return route[1] === 'abertura' && route[3] ? <OpeningFocus key={route.join('/')} color={route[2] === 'b' ? 'b' : 'w'} family={decodeURIComponent(route[3])} /> : <Profile section={route[1]} />
       case 'treinador': return <Trainer args={route.slice(1)} />
       case 'analise': return <Analysis args={route.slice(1)} />
       case 'laboratorio': return <Lab args={route.slice(1)} />
@@ -147,7 +157,7 @@ export default function App() {
             <span className="meta">{xp} XP</span>
           </div>
           <div className="bar"><i style={{ width: `${lvl.progress * 100}%` }} /></div>
-          <div className="lvl-streak"><Icon n="ofensiva" size={14} />{streak.days} {streak.days === 1 ? 'dia' : 'dias'} de ofensiva</div>
+          <div className="lvl-streak"><Icon n="ofensiva" size={14} />{streak} {streak === 1 ? 'dia' : 'dias'} de ofensiva</div>
         </div>
         {NAV.map((n, i) =>
           'sec' in n ? (
@@ -163,7 +173,10 @@ export default function App() {
           Motor: Stockfish 18 (GPLv3) no seu navegador · Peças: cburnett (GPLv2+) · <a href="#/config">créditos</a>
         </div>
       </aside>
-      <main className="main">{page}</main>
+      <main className="main">
+        {demo && <div className="demo-bar" role="status"><span><b>Demonstração · dados fictícios.</b> O que você fizer aqui não entra no seu progresso.</span><button className="btn sm" onClick={leaveDemo}>Sair da demonstração</button></div>}
+        {page}
+      </main>
       {more && (
         <div className="sheet-back" onClick={() => setMore(false)}>
           <nav

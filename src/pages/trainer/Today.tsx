@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Icon } from '../../components/Icon'
 import { buildPlan, TIMES, type Task } from '../../lib/plan'
+import { dayOf, phase, restDays } from '../../lib/ciclos'
 import { useStore, setState, today } from '../../lib/store'
 import type { GameRecord } from '../../lib/record'
 
@@ -20,14 +21,19 @@ export function usePlan(recs: GameRecord[]) {
 
 export function PlanList({ recs }: { recs: GameRecord[] }) {
   const { tasks, done, open, minutes } = usePlan(recs)
+  const cic = useStore((s) => s.ciclos.cur)
+  const rest = cic && restDays(cic).includes(today())
+  const adapt = cic?.mode === 'livre' && phase(cic, dayOf()).k === 'descanso'
+  const total = tasks.reduce((a, t) => a + t.min, 0)
   return (
     <>
       <div className="row mb" style={{ justifyContent: 'space-between' }}>
-        <h3 style={{ margin: 0 }}>Treino de hoje</h3>
+        <h3 style={{ margin: 0 }}>Treino de hoje{!rest && <span className="small muted" style={{ fontWeight: 400 }}> · {total} min no total</span>}</h3>
         <div className="tabs" role="group" aria-label="Tempo disponível">
           {TIMES.map((t) => <button key={t} className={minutes === t ? 'on' : ''} aria-pressed={minutes === t} onClick={() => setState((s) => (s.plan = { ...s.plan, minutes: t }))}>{t} min</button>)}
         </div>
       </div>
+      {adapt && <p className="small muted">Descanso das táticas entre dois ciclos. No modo flexível o resto do treino continua: é uma adaptação nossa, porque no método original este dia é sem xadrez.</p>}
       <ol className="plan">
         {tasks.map((t) => {
           const did = done.includes(t.id)
@@ -36,7 +42,7 @@ export function PlanList({ recs }: { recs: GameRecord[] }) {
               <a href={t.href} onClick={() => open(t)} className={did ? 'did' : ''}>
                 <Icon n={did ? 'check' : t.icon} />
                 <span className="grow"><b>{t.title}</b><span className="small muted">{t.why}</span></span>
-                <span className="small muted">{did ? 'aberto hoje' : `${t.min} min`}</span>
+                <span className="small muted">{did ? 'aberto hoje' : t.id === 'desc' ? '' : `${t.min} min`}</span>
               </a>
             </li>
           )

@@ -88,7 +88,7 @@ export default function Trainer({ args }: { args: string[] }) {
       case 'comparar': return <Compare recs={recs} />
       case 'espelho': return <Mirror recs={recs} />
       case 'diario': return <Diary recs={recs} />
-      case 'vantagens': return <Advantage recs={recs} />
+      case 'vantagens': return <Advantage key={args[1]} recs={recs} start={args[1]} />
       case 'finais': return <MyEndings recs={recs} />
       case 'habitos': return <Habits recs={recs} />
       case 'relatorio': return <Weekly recs={recs} />
@@ -99,7 +99,7 @@ export default function Trainer({ args }: { args: string[] }) {
     <div>
       {head}
       <div className="card row mb" style={{ justifyContent: 'space-between' }}>
-        <span><b>{recs.length}</b> {recs.length === 1 ? 'partida analisada' : 'partidas analisadas'}{report?.users.chesscom === 'demo' && <span className="muted"> · perfil de demonstração</span>}</span>
+        <span><b>{recs.length}</b> {recs.length === 1 ? 'partida analisada' : 'partidas analisadas'}</span>
         <div className="row"><AnalyseMore /><a className="small" href="#/perfil">Baixar partidas novas</a></div>
       </div>
       <nav className="tabs mb trainer-groups" aria-label="Áreas do Treinador">

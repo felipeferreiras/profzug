@@ -1,5 +1,6 @@
 /** Gráficos SVG leves (sem dependências). */
-export function Radar({ data, size = 300 }: { data: Record<string, number>; size?: number }) {
+/** Habilidade sem valor aparece no eixo como "sem dados", nunca como zero nem como valor neutro. */
+export function Radar({ data, size = 300 }: { data: Record<string, number | undefined>; size?: number }) {
   const keys = Object.keys(data)
   const c = size / 2
   const R = size / 2 - 46
@@ -7,9 +8,11 @@ export function Radar({ data, size = 300 }: { data: Record<string, number>; size
     const a = (Math.PI * 2 * i) / keys.length - Math.PI / 2
     return [c + Math.cos(a) * R * (v / 100), c + Math.sin(a) * R * (v / 100)]
   }
-  const poly = keys.map((k, i) => pt(i, data[k]).join(',')).join(' ')
+  const has = keys.map((k, i) => [i, data[k]] as const).filter((x): x is readonly [number, number] => x[1] !== undefined)
+  const poly = has.map(([i, v]) => pt(i, v).join(',')).join(' ')
+  const label = keys.map((k) => `${k}: ${data[k] ?? 'sem dados'}`).join('. ')
   return (
-    <svg className="radar" viewBox={`0 0 ${size} ${size}`} width="100%" style={{ maxWidth: size }}>
+    <svg className="radar" viewBox={`-36 0 ${size + 72} ${size}`} width="100%" style={{ maxWidth: size + 72 }} role="img" aria-label={label}>
       {[25, 50, 75, 100].map((r) => (
         <polygon key={r} points={keys.map((_, i) => pt(i, r).join(',')).join(' ')} fill="none" stroke="rgba(236,232,223,.1)" />
       ))}
@@ -17,15 +20,17 @@ export function Radar({ data, size = 300 }: { data: Record<string, number>; size
         const [x, y] = pt(i, 100)
         return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="rgba(236,232,223,.1)" />
       })}
-      <polygon points={poly} fill="rgba(189,153,91,.18)" stroke="#d4b37a" strokeWidth={1.5} />
+      {/* a área só fecha com todas as medidas; faltando alguma, cada nota fica no próprio eixo */}
+      {has.length === keys.length ? <polygon points={poly} fill="rgba(189,153,91,.18)" stroke="#d4b37a" strokeWidth={1.5} /> : has.map(([i, v]) => { const [x, y] = pt(i, v); return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="#d4b37a" strokeWidth={3} /> })}
       {keys.map((k, i) => {
         const [x, y] = pt(i, 100)
-        const [px, py] = pt(i, data[k])
+        const v = data[k]
+        const [px, py] = pt(i, v ?? 0)
         return (
           <g key={k}>
-            <circle cx={px} cy={py} r={4} fill="#d4b37a" />
+            {v !== undefined && <circle cx={px} cy={py} r={4} fill="#d4b37a" />}
             <text x={x} y={y} dy={y < c ? -8 : 16} textAnchor={Math.abs(x - c) < 5 ? 'middle' : x < c ? 'end' : 'start'}>
-              {k} {data[k]}
+              {v === undefined ? <>{k}<tspan x={x} dy={14} fill="#868d88">sem dados</tspan></> : `${k} ${v}`}
             </text>
           </g>
         )

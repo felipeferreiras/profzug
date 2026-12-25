@@ -107,16 +107,16 @@ test('prova, revisão e próximo tema', () => {
   assert.equal(stageOf(f), 'treinando')
   assert.equal(f.passed, undefined)
   f = closeExam(f, 6, false, now)
-  assert.equal(stageOf(f), 'dominado')
+  assert.equal(stageOf(f), 'passou')
   assert.deepEqual(dueFinals({ lucena: f }, now), [])
   const later = f.srs!.due + DAY
   assert.deepEqual(dueFinals({ lucena: f }, later), ['lucena'])
   const r = nextFinal({ lucena: f }, { steps: {} }, 0, later)
   assert.equal(r.kind === 'revisao' && r.theme.id, 'lucena')
-  const kept = closeExam(f, 3, true, later)
-  assert.equal(stageOf(kept), 'firme')
+  const kept = closeExam(f, 4, true, later)
+  assert.equal(kept.srs!.kept, 1)
   assert.ok(kept.srs!.due - later > f.srs!.interval * DAY)
-  assert.ok(closeExam(f, 2, true, later).srs!.due < later + DAY)
+  assert.ok(closeExam(f, 3, true, later).srs!.due < later + DAY)
   assert.equal(closeExam(blank(), 4, true, now).srs, undefined)
   assert.equal(stepFor(2700).id, 'conceitos')
   assert.equal(levelGuess({ puzzle: { rating: 1200, attempts: 0 } }), 0)
@@ -191,7 +191,7 @@ test('prova da etapa: só posições reservadas, todos os temas, sem repetir', (
   }
 })
 test('pares: um detalhe muda, o resultado muda, e nada da prova aparece', () => {
-  const ids = THEMES.filter((t) => t.kind !== 'Mates').map((t) => t.id)
+  const ids = THEMES.map((t) => t.id)
   assert.deepEqual(Object.keys(pairs).sort(), [...ids].sort())
   for (const [id, l] of Object.entries(pairs)) {
     assert.ok(l.length >= 6, `${id} ${l.length}`)

@@ -5,13 +5,13 @@ import Coach, { type Tone } from '../components/Coach'
 import data from '../data/endgames.json'
 import NextSteps from '../components/NextSteps'
 import { Course, Mixed, ThemePage } from './finals/Course'
-import { FlowPage, FunPage, StepPage } from './finals/Step'
+import { ExecPage, FlowPage, FunPage, StepPage } from './finals/Step'
 import { FLOWS, FUN, STEPS } from '../data/finais-temas'
-import { themeOf } from '../lib/finais'
+import { EXEC, themeOf, type ExecId } from '../lib/finais'
 import { engine, winPct } from '../lib/engine'
 import { safeChess, playUci, piecesFromFen, type Color } from '../lib/chessutil'
 import { sfx, sfxForSan } from '../lib/sound'
-import { useStore, setState, gainXp, getState as useStoreSnapshot } from '../lib/store'
+import { useStore, setState, gainXp, getState } from '../lib/store'
 
 interface EG { id: string; cat: string; title: string; fen: string; goal: 'mate' | 'promote' | 'draw' | 'stop'; maxMoves: number; side: Color; level: number; book: string; ideas: string[]; note: string }
 const LIST = data as EG[]
@@ -22,6 +22,7 @@ export default function Endgames({ args }: { args: string[] }) {
   const cur = LIST.find((e) => e.id === args[0])
   if (args[0] === 'tema' && themeOf(args[1] ?? '')) return <ThemePage key={args[1] + '/' + args[2]} id={args[1]} mode={args[2]} />
   if (args[0] === 'misturado') return <Mixed />
+  if (args[0] === 'etapa' && args[1] === 'mates' && EXEC.includes(args[2] as ExecId)) return <ExecPage key={args[2]} id={args[2] as ExecId} />
   if (args[0] === 'etapa' && STEPS.some((s) => s.id === args[1])) return <StepPage key={args[1]} id={args[1]} />
   if (args[0] === 'fluxo' && FLOWS.some((s) => s.id === args[1])) return <FlowPage key={args[1]} id={args[1]} />
   if (args[0] === 'prazer' && FUN.some((s) => s.id === args[1])) return <FunPage key={args[1]} id={args[1]} />
@@ -47,7 +48,7 @@ export default function Endgames({ args }: { args: string[] }) {
                 <a key={e.id} className={'card click' + (done[e.id]?.done ? ' hl' : '')} href={'#/finais/' + e.id}>
                   <div className="row" style={{ justifyContent: 'space-between' }}>
                     <span className="meta">nível {e.level} de 3</span>
-                    {done[e.id]?.done && <span className="tag ok"><Icon n="check" size={14} />dominado</span>}
+                    {done[e.id]?.done && <span className="tag ok"><Icon n="check" size={14} />feito</span>}
                   </div>
                   <h3 className="mt" style={{ marginTop: 10 }}>{e.title}</h3>
                   <p className="small muted" style={{ margin: 0 }}>{GOAL_TXT[e.goal]} · jogando de {e.side === 'w' ? 'brancas' : 'pretas'}</p>
@@ -118,7 +119,7 @@ function Trainer({ eg }: { eg: EG }) {
     setStateL('won')
     setMsg({ t, e: 'certo' })
     sfx('win')
-    const first = !useStoreSnapshot().endgames[eg.id]?.done
+    const first = !getState().endgames[eg.id]?.done
     setState((s) => (s.endgames[eg.id] = { done: true, tries: (s.endgames[eg.id]?.tries ?? 0) + 1 }))
     gainXp(first ? 50 : 15, 'endgame')
     return true
@@ -200,7 +201,7 @@ function Trainer({ eg }: { eg: EG }) {
           {state === 'thinking' && <div className="result-banner info">Stockfish pensando…</div>}
           {state === 'won' && <div className="result-banner ok"><Icon n="check" />Final dominado em {userMoves.current} lances</div>}
           {state === 'won' && (() => {
-            const all = useStoreSnapshot().endgames
+            const all = getState().endgames
             const i = LIST.findIndex((x) => x.id === eg.id)
             const next = [...LIST.slice(i + 1), ...LIST.slice(0, i)].find((x) => !all[x.id]?.done)
             return <NextSteps steps={[next && { href: '#/finais/' + next.id, label: 'Próximo final: ' + next.title, icon: 'finais' }, { href: '#/taticas/revisao', label: 'Revisões de hoje', icon: 'revisao' }, { href: '#/finais', label: 'Todos os finais' }]} />

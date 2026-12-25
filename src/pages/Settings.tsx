@@ -1,6 +1,6 @@
 import { BRAND } from '../config/brand'
 import { useState, type ChangeEvent } from 'react'
-import { useStore, setState, resetAll, exportBackup, importBackup } from '../lib/store'
+import { useStore, useDemo, setState, resetAll, exportBackup, importBackup } from '../lib/store'
 import { loginLichess, logoutLichess } from '../lib/lichessAuth'
 import { validProxy } from '../lib/proxy'
 import { toast } from '../lib/router'
@@ -9,6 +9,7 @@ import ChannelLinks from '../components/ChannelLinks'
 
 export default function Settings() {
   const s = useStore((x) => x)
+  const demo = useDemo()
   const [proxy, setProxy] = useState(s.settings.proxy ?? '')
   const saveProxy = () => {
     const p = proxy.trim()
@@ -60,21 +61,17 @@ export default function Settings() {
               </>
             )}
             <h3 className="mt">Chess.com</h3>
-            <p className="small muted" style={{ margin: 0 }}>A API pública do Chess.com não exige login. Se o navegador bloquear (CORS) ou houver limite de taxa, use um proxy com cache (ver <code>server/proxy-worker.js</code>). Só as consultas ao Chess.com passam por ele, nunca as do Lichess. No site publicado, o endereço também precisa estar liberado em <code>vercel.json</code>.</p>
-            <div className="row" style={{ flexWrap: 'nowrap' }}>
-              <input className="input" placeholder="https://seu-proxy.workers.dev" value={proxy} onChange={(e) => setProxy(e.target.value)} />
-              <button className="btn sm" onClick={saveProxy}>Salvar</button>
-            </div>
+            <p className="small muted" style={{ margin: 0 }}>Não precisa de login: basta informar o seu usuário no <a href="#/perfil">Raio-X</a>.</p>
           </div>
-          <ChannelLinks />
           <div className="card col">
             <h3>Seus dados</h3>
+            {demo ? <p className="small" style={{ margin: 0 }}>Você está na demonstração. Saia dela para exportar, importar ou apagar o seu progresso.</p> : <>
             <p className="small muted" style={{ margin: 0 }}>Tudo fica salvo só neste navegador, inclusive as partidas analisadas pelo Treinador. Faça backup para levar para outro aparelho. O arquivo não inclui o login do Lichess.</p>
             <div className="row">
               <button className="btn sm" onClick={async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([await exportBackup()], { type: 'application/json' })); a.download = `${BRAND.slug}-backup.json`; a.click() }}>Exportar backup</button>
               <label className="btn sm">Importar backup<input type="file" hidden accept=".json" onChange={restoreFile} /></label>
               <button className="btn sm ghost" onClick={() => { if (confirm('Apagar todo o progresso e desconectar o Lichess?')) { logoutLichess(); resetAll(); toast('Tudo apagado deste navegador') } }}>Apagar tudo</button>
-            </div>
+            </div></>}
           </div>
           <div className="card">
             <h3>Créditos e licenças</h3>
@@ -92,6 +89,20 @@ export default function Settings() {
           </div>
         </div>
       </div>
+      <details className="card mt">
+        <summary>Avançado: para quem administra a plataforma ou um canal</summary>
+        <div className="col mt" style={{ gap: 18 }}>
+          <div className="col">
+            <h3 style={{ margin: 0 }}>Proxy do Chess.com</h3>
+            <p className="small muted" style={{ margin: 0 }}>Só é útil se o navegador bloquear as consultas (CORS) ou se houver limite de taxa. Use um proxy com cache (ver <code>server/proxy-worker.js</code>). Só as consultas ao Chess.com passam por ele, nunca as do Lichess. No site publicado, o endereço também precisa estar liberado em <code>vercel.json</code>.</p>
+            <div className="row" style={{ flexWrap: 'nowrap' }}>
+              <input className="input" aria-label="Endereço do proxy" placeholder="https://seu-proxy.workers.dev" value={proxy} onChange={(e) => setProxy(e.target.value)} />
+              <button className="btn sm" onClick={saveProxy}>Salvar</button>
+            </div>
+          </div>
+          <ChannelLinks />
+        </div>
+      </details>
     </div>
   )
 }

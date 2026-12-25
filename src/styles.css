@@ -355,3 +355,20 @@ a.mission:hover .grow > div:first-child { color: var(--ouro2); }
 details.step > summary { cursor: pointer; }
 details.step > summary h2 { display: inline; }
 details.step[open] > summary { margin-bottom: 4px; }
+
+/* demonstração, focos da semana e origem das notas */
+.demo-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; padding: 8px 12px; border: 1px solid var(--warn); border-radius: 10px; background: var(--raised); font-size: 14px; }
+.week-day { flex: none; width: 44px; font-size: 13px; color: var(--muted); }
+.week-off { display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 44px; color: var(--muted); font-size: 14px; }
+.ev-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ev-list li { display: flex; flex-direction: column; }
+.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.later { border-top: 1px solid var(--line); padding-top: 10px; color: var(--muted); }
+.later dl { margin-top: 8px; }
+.deep-text { flex: 1 1 320px; }
+.opts { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.opts legend { padding: 0; margin-bottom: 6px; }
+.opts .btn { white-space: normal; text-align: left; height: auto; min-height: 40px; }
+.opts .btn[aria-pressed="true"] { border-color: var(--ouro); opacity: 1; }
+.opts.why { flex-direction: column; align-items: stretch; }
+.plain .ico { margin-right: 6px; vertical-align: -2px; }

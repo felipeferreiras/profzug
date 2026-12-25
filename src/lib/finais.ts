@@ -1,7 +1,7 @@
 /** Curso de finais: exercícios conferidos por tabela, correção, prova e revisão espaçada. */
 import table from '../data/finais-tabela.json'
 import { STEPS, THEMES, type Step, type Theme } from '../data/finais-temas'
-import { piecesFromFen, turnOf } from './chessutil'
+import { piecesFromFen, safeChess, turnOf } from './chessutil'
 import { srsReview, type SrsItem } from './srs'
 import type { Verdict } from './tablebase'
 import type { Shape } from './pgn'
@@ -22,6 +22,10 @@ export interface Final {
   /** jogou uma posição até o fim sem deixar o resultado escapar */
   played?: number
   srs?: SrsItem
+  /** posições diferentes jogadas até o fim, na primeira tentativa: [posição, sem ajuda] */
+  runs?: [string, 0 | 1][]
+  /** errou a revisão: só este tema volta a ser estudado */
+  reopen?: number
 }
 export type Finals = Record<string, Final>
 /** Andamento por etapa: a prova que fecha cada uma e a escolha do aluno. */
@@ -30,6 +34,10 @@ export interface FinalsCourse {
   level?: number
   /** etapa acima do nível que o aluno decidiu estudar */
   ahead?: string
+  /** rating que serve de referência: site e ritmo, como "lichess:rapid" */
+  ref?: string
+  /** mates básicos executados do começo ao fim, sem ajuda */
+  exec?: Record<string, { tries: number; ok?: number; /** o que deu errado na última tentativa */ why?: string }>
   steps: Record<string, { tries: number; best: number; passed?: number; /** temas errados na última prova, ainda não refeitos */ miss: string[] }>
 }
 /** Duas posições quase iguais com resultados diferentes. r do ponto de vista das brancas: b ganham · e empate · p pretas ganham. */
@@ -39,16 +47,27 @@ export const RESULT: Record<Drill['r'], Verdict> = { v: 'vitória', e: 'empate',
 export const TRAIN_N = 6
 export const EXAM_N = 8
 export const EXAM_NEED = 6
-export const REVIEW_N = 4
-export const REVIEW_NEED = 3
+export const REVIEW_N = 5
+export const REVIEW_NEED = 4
 /** Prova da etapa: temas misturados, sem dizer qual. */
 export const STEP_N = 10
 export const STEP_NEED = 8
+/* Concluir não é dominar. Estes números são do projeto e podem mudar; não vêm do livro. */
+export const EXAM_MASTER = 7
+export const STEP_MASTER = 9
+export const RUNS = 5
+export const RUNS_NEED = 4
+/** Mates que a pessoa precisa executar sem erro para dominar a primeira etapa. */
+export const EXEC = ['dama', 'torre', 'duas-torres', 'afogamento'] as const
+export type ExecId = (typeof EXEC)[number]
 
 let cache: Promise<Drills> | null = null
 export const loadDrills = () => (cache ??= import('../data/finais.json').then((m) => m.default as unknown as Drills, (e) => { cache = null; throw e }))
 
 let pairCache: Promise<Record<string, Pair[]>> | null = null
+let sameCache: Promise<Record<string, Pair[]>> | null = null
+/** Pares em que o detalhe muda e o resultado não. */
+export const loadSame = () => (sameCache ??= import('../data/finais-iguais.json').then((m) => m.default as unknown as Record<string, Pair[]>, (e) => { sameCache = null; throw e }))
 export const loadPairs = () => (pairCache ??= import('../data/finais-pares.json').then((m) => m.default as unknown as Record<string, Pair[]>, (e) => { pairCache = null; throw e }))
 
 export const themeOf = (id: string): Theme | undefined => THEMES.find((t) => t.id === id)
@@ -83,12 +102,62 @@ export function gradeMove(d: Drill, uci: string): 'certo' | 'lento' | 'errado' {
   return d.n && !d.b?.[uci] ? 'lento' : 'errado'
 }
 
-export type Stage = 'novo' | 'treinando' | 'dominado' | 'firme'
-export const STAGE: Record<Stage, string> = { novo: 'Não começou', treinando: 'Em treino', dominado: 'Passou na prova', firme: 'Lembrou depois' }
+export type Stage = 'novo' | 'treinando' | 'passou' | 'rever' | 'dominado' | 'firme'
+export const STAGE: Record<Stage, string> = { novo: 'Não começou', treinando: 'Em treino', passou: 'Prova concluída', rever: 'Precisa rever', dominado: 'Dominado', firme: 'Dominado e lembrado' }
+/** As últimas posições diferentes jogadas até o fim: quantas saíram sem ajuda. */
+export const runsOf = (f?: Final) => { const l = (f?.runs ?? []).slice(-RUNS); return { n: l.length, ok: l.filter((x) => x[1]).length } }
+/** Só a primeira tentativa em cada posição recente conta; repetir a mesma não prova nada novo. */
+export function addRun(f: Final | undefined, fen: string, ok: boolean): Final {
+  const x = f ? structuredClone(f) : blank()
+  const key = fen.split(' ').slice(0, 2).join(' ')
+  const runs = x.runs ?? []
+  if (runs.slice(-RUNS).some((r) => r[0] === key)) return x
+  x.runs = [...runs.filter((r) => r[0] !== key), [key, ok ? 1 : 0] as [string, 0 | 1]].slice(-30)
+  return x
+}
+/** Domina quem foi bem na prova e executou posições diferentes sem ajuda. */
+export const masters = (f?: Final) => { const r = runsOf(f); return !!f?.passed && f.best >= EXAM_MASTER && r.n >= RUNS && r.ok >= RUNS_NEED }
+export type StepStage = 'aberta' | 'concluida' | 'dominada'
+export const execLeft = (c: FinalsCourse) => EXEC.filter((id) => !c.exec?.[id]?.ok)
+export function stepStage(c: FinalsCourse, id: string, f: Finals = {}): StepStage {
+  const st = c.steps[id]
+  if (!st?.passed) return 'aberta'
+  if (st.best < STEP_MASTER) return 'concluida'
+  const all = id === 'mates' ? !execLeft(c).length : required(STEPS.find((s) => s.id === id)!).every((t) => masters(f[t.id]))
+  return all ? 'dominada' : 'concluida'
+}
+/** Registra uma execução de mate. Errar uma não apaga as outras já feitas. */
+export function closeExec(c: FinalsCourse, id: ExecId, ok: boolean, why = '', now = Date.now()): FinalsCourse {
+  const old = c.exec?.[id] ?? { tries: 0 }
+  return { ...c, exec: { ...c.exec, [id]: ok ? { tries: old.tries + 1, ok: old.ok ?? now } : { ...old, tries: old.tries + 1, why } } }
+}
+/** Posição nova para executar um mate: peças sorteadas, sem captura nem afogamento de saída. */
+export function execPosition(drills: Drills, id: ExecId, avoid: string[] = [], rnd = Math.random): string {
+  if (id === 'afogamento') {
+    const l = (drills.afogamento ?? []).filter((d, i) => !reserved(i) && !avoid.includes(d.f))
+    return l[Math.floor(rnd() * l.length)].f
+  }
+  const men = ['k', 'K', ...(id === 'dama' ? ['Q'] : id === 'torre' ? ['R'] : ['R', 'R'])]
+  for (;;) {
+    const at = men.map(() => Math.floor(rnd() * 64))
+    const xy = at.map((s) => [s % 8, s >> 3])
+    // o rei adversário começa longe da borda, para o mate precisar de técnica
+    if (new Set(at).size < at.length || xy[0].some((v) => v < 2 || v > 5)) continue
+    const far = (i: number) => Math.max(Math.abs(xy[0][0] - xy[i][0]), Math.abs(xy[0][1] - xy[i][1]))
+    if (xy.some((_, i) => i > 0 && far(i) < 2)) continue
+    const g = Array.from({ length: 8 }, () => Array<string>(8).fill('1'))
+    xy.forEach(([x, y], i) => { g[y][x] = men[i] })
+    const fen = g.map((r) => r.join('').replace(/1+/g, (m) => String(m.length))).join('/') + ' w - - 0 1'
+    // quem defende não pode estar em xeque com a vez das brancas
+    if (avoid.includes(fen) || safeChess(fen.replace(' w ', ' b ')).isCheck()) continue
+    return fen
+  }
+}
 export function stageOf(f?: Final): Stage {
   if (!f || (!f.total && !f.played)) return 'novo'
   if (!f.passed) return 'treinando'
-  return f.srs?.kept ? 'firme' : 'dominado'
+  if (f.reopen) return 'rever'
+  return !masters(f) ? 'passou' : f.srs?.kept ? 'firme' : 'dominado'
 }
 export const dueFinals = (f: Finals, now = Date.now()) => Object.entries(f).filter(([id, x]) => x.passed && x.srs && x.srs.due <= now && themeOf(id)).sort((a, b) => a[1].srs!.due - b[1].srs!.due).map(([id]) => id)
 
@@ -105,24 +174,39 @@ export function record(f: Final | undefined, items: { i: number; ok: boolean }[]
 export function closeExam(f: Final | undefined, ok: number, review: boolean, now = Date.now()): Final {
   const x = f ? structuredClone(f) : blank()
   if (review) {
-    if (x.passed) x.srs = srsReview(x.srs, ok >= REVIEW_NEED ? 2 : 0, now)
+    if (x.passed) {
+      x.srs = srsReview(x.srs, ok >= REVIEW_NEED ? 2 : 0, now)
+      x.reopen = ok >= REVIEW_NEED ? undefined : now
+    }
     return x
   }
   x.best = Math.max(x.best, ok)
   if (ok >= EXAM_NEED) {
     x.srs = srsReview(x.srs, 2, now)
     x.passed ??= now
+    x.reopen = undefined
   }
   return x
 }
 
+export interface Ref { key: string; site: string; tc: string; rating: number; games: number }
+/** Ratings do Raio-X que podem servir de referência. Cada um é de um site e de um ritmo: nunca são somados nem misturados. */
+export function ratingRefs(s: { profile?: { report?: unknown } }): Ref[] {
+  const rep = s.profile?.report as { ratings?: { site?: string; rating: number; tc?: string }[]; games?: { site: string; timeClass: string }[] } | undefined
+  const slow = ['bullet', 'daily', 'blitz', 'classical', 'rapid']
+  return (rep?.ratings ?? []).filter((x) => x.tc !== 'puzzle' && x.rating > 0).map((x) => ({
+    key: `${x.site ?? ''}:${x.tc ?? ''}`, site: x.site ?? '', tc: x.tc ?? '', rating: x.rating, games: (rep?.games ?? []).filter((g) => g.site === x.site && g.timeClass === x.tc).length,
+  })).sort((a, b) => b.games - a.games || slow.indexOf(b.tc) - slow.indexOf(a.tc))
+}
+/** O escolhido pelo aluno; senão, o do ritmo em que ele mais joga. */
+export const ratingRef = (s: { finalsCourse?: { ref?: string }; profile?: { report?: unknown } }): Ref | undefined => { const l = ratingRefs(s); return l.find((x) => x.key === s.finalsCourse?.ref) ?? l[0] }
 /** Rating aproximado: o que o aluno informou, senão prova de competências, senão perfil, senão puzzles. */
-export function levelGuess(s: { finalsCourse?: { level?: number }; skills?: Record<string, { level: number }>; profile?: { report?: unknown }; puzzle: { rating: number; attempts: number } }): number {
+export function levelGuess(s: { finalsCourse?: { level?: number; ref?: string }; skills?: Record<string, { level: number }>; profile?: { report?: unknown }; puzzle: { rating: number; attempts: number } }): number {
   if (s.finalsCourse?.level) return s.finalsCourse.level
   const k = s.skills?.finais?.level
   if (k) return [900, 1150, 1450, 1700, 1950][k - 1] ?? 900
-  const r = (s.profile?.report as { ratings?: { rating: number; tc?: string }[] } | undefined)?.ratings?.filter((x) => x.tc !== 'puzzle').map((x) => x.rating) ?? []
-  if (r.length) return Math.max(...r)
+  const r = ratingRef(s)
+  if (r) return r.rating
   return s.puzzle.attempts >= 10 ? s.puzzle.rating : 0
 }
 export const stepFor = (rating: number): Step => STEPS.find((s) => rating < s.max) ?? STEPS[STEPS.length - 1]
@@ -218,11 +302,16 @@ export function transfer(real: Record<string, Real>, f: Finals): { theme: Theme;
 }
 
 /** Posições para jogar até o fim: as escolhidas do tema e as mais difíceis do treino que não estão perdidas. */
-export function playList(drills: Drills, t: Theme): { fen: string; v: Verdict }[] {
+export function playList(drills: Drills, t: Theme, f?: Final): { fen: string; v: Verdict }[] {
   const own = (t.play ?? []).map((fen) => ({ fen, v: RESULT[(table as Record<string, Drill['r']>)[fen]] }))
   const more = (drills[t.id] ?? []).filter((d, i) => !reserved(i) && d.r !== 'd' && (d.ok.length > 0)).map((d) => ({ fen: d.f, v: RESULT[d.r] }))
   const goal = t.kind === 'Mates' ? more.slice(-4) : more.filter((_, i) => i % Math.max(1, Math.floor(more.length / 4)) === 0)
-  return [...own, ...goal.reverse()].slice(0, 5)
+  // as já jogadas saem da frente: o que conta é resolver posições diferentes
+  const old = new Set((f?.runs ?? []).map((r) => r[0]))
+  const fresh = (x: { fen: string }) => !old.has(x.fen.split(' ').slice(0, 2).join(' '))
+  const rest = more.filter((x) => !goal.includes(x)).reverse()
+  const all = [...new Map([...own, ...goal.reverse(), ...rest].map((x) => [x.fen, x])).values()]
+  return [...all.filter(fresh), ...all.filter((x) => !fresh(x))].slice(0, RUNS)
 }
 /** O final está resolvido na prática: promoção garantida ou rei sozinho contra dama ou torre. */
 export function decided(start: string, fen: string, me: 'w' | 'b'): boolean {

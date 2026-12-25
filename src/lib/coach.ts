@@ -132,8 +132,8 @@ export function repertoire(games: RepGame[], color: Color, plies = 24): { root: 
 }
 export interface Break { path: string[]; san: string; fen: string; n: number; score: number; loss: number | null; family: string; kind: 'lance' | 'resultado' | 'aposta'; url: string }
 
-/** Em cada variante, o PRIMEIRO lance do aluno em que o problema começa. */
-export function breaks(rep: ReturnType<typeof repertoire>): Break[] {
+/** Em cada variante, o PRIMEIRO lance do aluno em que o problema começa. `inside`: partidas de uma abertura só, em que o lance único não tem com o que comparar. */
+export function breaks(rep: ReturnType<typeof repertoire>, inside = false): Break[] {
   const out: Break[] = []
   const seen = new Set<string>()
   const walk = (key: string, path: string[]) => {
@@ -158,7 +158,7 @@ export function breaks(rep: ReturnType<typeof repertoire>): Break[] {
         }
         // o lance é aceitável, mas a partir daqui os resultados despencam em relação à posição anterior
         const rest = node.n - e.n
-        const restScore = rest ? pctOf(node.pts - e.pts, rest) : 50
+        const restScore = rest ? pctOf(node.pts - e.pts, rest) : inside ? score : 50
         if (e.n >= 5 && score <= 35 && restScore - score >= 15) {
           out.push({ ...item, kind: 'resultado' })
           continue

@@ -8,7 +8,7 @@ import type { Report } from '../../lib/profile'
 import { keyOf } from '../../lib/record'
 
 /** Une as partidas baixadas (resultado) às analisadas (qualidade de cada lance). */
-function games(report: Report, recs: GameRecord[]): RepGame[] {
+export function games(report: Report, recs: GameRecord[]): RepGame[] {
   const out = new Map<string, RepGame>()
   for (const g of report.games) out.set(keyOf(g), { color: g.color, result: g.result, moves: g.moves, url: g.url, family: g.family })
   for (const r of recs) out.set(r.key, { color: r.color, result: r.result, moves: r.moves, url: r.url, family: r.family, losses: new Map(r.my.map((m) => [m.ply, m.loss])) })

@@ -27,6 +27,6 @@ test('em teste, sem simulação, vale o nível mais alto; valor estranho é igno
   assert.deepEqual(sanitizeState({ usage: { puzzles: 3 } }).usage.puzzles, undefined)
 })
 test('raio-x: o limite vale para a soma dos sites e fica com as mais recentes', () => {
-  const g = [5, 1, 9, 3].map((date) => ({ date }) as NGame)
+  const g = [5, 1, 9, 3].map((date) => ({ date, site: 'lichess', id: 'j' + date }) as NGame)
   assert.deepEqual(recentOnly(g, 2).map((x) => x.date), [5, 9])
 })

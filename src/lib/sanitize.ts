@@ -10,6 +10,7 @@ import type { Final, FinalsCourse } from './finais'
 import type { Campaign, Ciclos, Cycle, Past, Score, Test } from './ciclos'
 import type { GameRecord, MyMove, ErrorRec, Threat } from './record'
 import type { Report, NGame, OpeningRow } from './profile'
+import type { Evidence } from './evidencia'
 
 type Fix<T> = (v: unknown) => T
 type Shape<T> = { [K in keyof T]-?: Fix<T[K]> }
@@ -75,6 +76,8 @@ const game = obj<NGame>({
   eco: str(), opening: str(), family: str(), moves: strs, clocks: nums, initial: num(), increment: num(),
   accuracy: optNum, oppAccuracy: optNum, blunders: optNum,
 })
+const evidence = obj<Evidence>({ v: optNum, n: num(0, 0), unit: str(60), games: num(0, 0), src: oneOf('resultados', 'motor', 'relogio'), conf: oneOf('baixa', 'media', 'boa'), miss: optStr(), href: (v) => (typeof v === 'string' && v.startsWith('#/') ? v.slice(0, 300) : undefined) })
+const optMap: Fix<Record<string, number> | undefined> = (v) => (isObj(v) ? numMap(v) : undefined)
 const report = obj<Report>({
   generatedAt: num(),
   users: obj<Report['users']>({ chesscom: optStr(), lichess: optStr() }),
@@ -98,13 +101,15 @@ const report = obj<Report>({
   accuracy: optNum,
   ratingSeries: (v) => list(obj<Report['ratingSeries'][0]>({ tc: str(), pts: list(obj<{ t: number; r: number }>({ t: num(), r: num() })) }))(v).filter((s) => s.pts.length),
   skills: numMap,
+  evidence: (v) => (isObj(v) ? map(evidence)(v) : undefined),
+  partial: (v) => (Array.isArray(v) && v.length ? strs(v) : undefined),
   strengths: strs,
   weaknesses: strs,
   // a rota vira link: só páginas do próprio app
   plan: list(obj<Report['plan'][0]>({ title: str(), why: str(1000), route: (v) => (typeof v === 'string' && v.startsWith('#/') ? v.slice(0, 300) : '#/inicio'), minutes: num() })),
   games: list(game),
   deep: opt(obj<NonNullable<Report['deep']>>({
-    games: num(), moves: num(), phaseAcc: numMap, blundersPerGame: num(), errorsByPhase: numMap, missedTactics: num(),
+    games: num(), moves: num(), phaseAcc: numMap, phaseMoves: optMap, phaseGames: optMap, blundersPerGame: num(), errorsByPhase: numMap, missedTactics: num(),
     conversion: obj<{ winningPositions: number; converted: number }>({ winningPositions: num(), converted: num() }),
   })),
 })
@@ -152,6 +157,8 @@ const campaign: Fix<Campaign | undefined> = (v) => {
   const c = obj<Campaign>({
     id: num(0, 0), mode: oneOf('livre', 'fiel'), minutes: num(90, 10), days: int(5, 1, 7), level: num(1200, 0, 3500), order: strs, frozen: bool(false),
     cycles: list(obj<Cycle>({ start: day, end: optDay, log: map(score, isScore), days: numMap })), why: map(str(40), (x) => typeof x === 'string'), tests: list(testShape), ended: optDay,
+    sig: (v) => (isObj(v) ? map(str(16), (x) => typeof x === 'string')(v) : undefined),
+    out: (v) => (isObj(v) ? map(oneOf('saiu', 'mudou'), (x) => typeof x === 'string')(v) : undefined),
   })(v)
   return c.order.length && c.cycles.length ? c : undefined
 }
@@ -182,9 +189,12 @@ const STATE = obj<State>({
     (v) => isObj(v) && typeof v.id === 'string' && isFen(v.fen) && isUci(v.best),
   ),
   endgames: map(obj<State['endgames'][string]>({ done: bool(false), tries: num(0, 0) })),
-  finals: map(obj<Final>({ ok: num(0, 0), total: num(0, 0), seen: nums, best: int(0, 0, 8), passed: optNum, played: optNum, srs: opt(srsItem) })),
+  finals: map(obj<Final>({ ok: num(0, 0), total: num(0, 0), seen: nums, best: int(0, 0, 8), passed: optNum, played: optNum, srs: opt(srsItem), reopen: optNum,
+    runs: (v) => (Array.isArray(v) ? (v.filter((x) => Array.isArray(x) && typeof x[0] === 'string').map((x) => [String(x[0]).slice(0, 90), x[1] ? 1 : 0]).slice(-30) as [string, 0 | 1][]) : undefined),
+  })),
   finalsCourse: obj<FinalsCourse>({
-    level: (v) => (typeof v === 'number' && v > 0 && v < 3500 ? Math.round(v) : undefined), ahead: optStr(40),
+    level: (v) => (typeof v === 'number' && v > 0 && v < 3500 ? Math.round(v) : undefined), ahead: optStr(40), ref: optStr(40),
+    exec: (v) => (isObj(v) ? map(obj<{ tries: number; ok?: number; why?: string }>({ tries: num(0, 0), ok: optNum, why: optStr(200) }))(v) : undefined),
     steps: map(obj<FinalsCourse['steps'][string]>({ tries: num(0, 0), best: int(0, 0, 10), passed: optNum, miss: strs })),
   }),
   finalsReal: map(obj<State['finalsReal'][string]>({ n: int(0, 0, 40), slips: int(0, 0, 40), themes: strs, date: num() })),

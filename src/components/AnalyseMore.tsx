@@ -34,6 +34,7 @@ export default function AnalyseMore() {
   const sizes = [10, 40].filter((n) => n < left)
   return (
     <div className="row">
+      {quota < 10 && quota < all_ && <span className="small">Restam {quota} {quota === 1 ? 'análise' : 'análises'} neste mês.</span>}
       {sizes.map((n, i) => <button key={n} className={'btn' + (i ? '' : ' pri')} onClick={() => run(n)}>Analisar {n} partidas</button>)}
       {left <= 40 && <button className={'btn' + (sizes.length ? '' : ' pri')} onClick={() => run(left)}>Analisar {left === 1 ? '1 partida' : left < all_ ? `${left} partidas` : `as ${left} restantes`}</button>}
       <span className="tiny muted">alguns segundos por partida{quota < 1000 && limitsOf(state).deep < 1000 && ` · ${quota} no plano até o fim do mês`}</span>

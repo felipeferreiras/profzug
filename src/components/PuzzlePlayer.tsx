@@ -23,6 +23,8 @@ export interface PuzzleSpec {
   hint?: string
   note?: string
   acceptByEngine?: boolean
+  /** outros primeiros lances que resolvem igualmente */
+  alt?: string[]
 }
 type Status = 'play' | 'wrong' | 'solved' | 'shown' | 'checking'
 
@@ -89,6 +91,8 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
     const expected = spec.solution[idx]
     const isMate = ch.isCheckmate()
     let correct = uci === expected || (expected && expected.slice(0, 4) === uci.slice(0, 4) && !expected[4] && !promotion) || isMate
+    const other = !correct && idx === 0 && !!spec.alt?.includes(uci)
+    if (other) correct = true
     setHint([])
     setStep(0)
     if (!correct && spec.acceptByEngine && idx === 0) {
@@ -114,10 +118,10 @@ export default function PuzzlePlayer({ spec, onResult, onNext, compact }: { spec
       return
     }
     const nextIdx = idx + 1
-    if (nextIdx >= spec.solution.length || isMate || spec.acceptByEngine) {
+    if (nextIdx >= spec.solution.length || isMate || other || spec.acceptByEngine) {
       setStatus('solved')
       sfx('ok')
-      setMsg({ t: spec.note ? `Isso. ${spec.note}` : isMate ? 'Xeque-mate.' : 'Resolvido. Bom olho.', e: 'certo' })
+      setMsg({ t: other ? `${sanPt(m.san)} também resolve. A linha do banco é ${formatLine(spec.fen, uciLineToSan(spec.fen, spec.solution))}.` : spec.note ? `Isso. ${spec.note}` : isMate ? 'Xeque-mate.' : 'Resolvido. Bom olho.', e: 'certo' })
       finish(true)
       return
     }

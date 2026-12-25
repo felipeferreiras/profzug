@@ -83,6 +83,11 @@ export default function Solve({ it, fast, ask, onScore, onNext, last }: { it: It
       return finish(uci, ok ? 'certo' : 'erro', uci === it.trap.t ? `Você caiu na armadilha. ${trapText()}` : ok ? `Certo: não havia golpe a favor. ${trapText()}` : `${sanPt(m.san)} piora a posição. ${trapText()}`)
     }
     const want = it.line[idx]
+    // outra solução conferida pelo motor vale o mesmo
+    if (idx === 0 && it.alt?.includes(uci)) {
+      pts.current = need
+      return finish(uci, 'certo', `Certo: ${sanPt(m.san)} também resolve. A linha do banco é ${line}.${about}`)
+    }
     if (uci !== want && !mate) {
       wrong.current = fen + '|' + uci
       const some = pts.current > 0

@@ -2,17 +2,20 @@
 import { useSyncExternalStore } from 'react'
 import { fetchChessCom, fetchLichess, buildReport, diagnose, type NGame, type Report, type TimeClass } from './profile'
 import { left, limitsOf, spend } from './usage'
+import { PHASE_MOVES } from './evidencia'
 import { demoGames } from '../data/demo'
-import { getState, setState, gainXp, type OwnPuzzle } from './store'
+import { getState, setState, setDemo, isDemo, gainXp, type OwnPuzzle } from './store'
 import { recordGame, keyOf, bestSan, ERR, type GameRecord } from './record'
 import { loadRecords, saveRecord } from './memory'
 import { sanPt } from './chessutil'
 import { moveAccuracy } from './review'
 
 export async function scanProfile(who: 'demo' | { chesscom: string; lichess: string }, push: (m: string) => void, tc?: TimeClass) {
+  const demo = who === 'demo'
+  setDemo(demo)
   const lim = limitsOf(getState())
   if (!lim.tempo) tc = undefined
-  const demo = who === 'demo'
+  const failed: string[] = []
   const cc = demo ? '' : who.chesscom.trim()
   const li = demo ? '' : who.lichess.trim()
   let games: NGame[] = []
@@ -32,6 +35,7 @@ export async function scanProfile(who: 'demo' | { chesscom: string; lichess: str
         }
         push(`Chess.com: ${r.games.length} partidas`)
       } catch (e) {
+        failed.push('Chess.com')
         push(`Chess.com: falhou (${(e as Error).message}). Dica: se o navegador bloqueou (CORS), configure um proxy em Configurações.`)
       }
     }
@@ -43,22 +47,32 @@ export async function scanProfile(who: 'demo' | { chesscom: string; lichess: str
         for (const k of ['bullet', 'blitz', 'rapid', 'classical', 'puzzle']) if (perfs[k]?.games) ratings.push({ site: 'lichess', tc: k, rating: perfs[k].rating })
         push(`Lichess: ${r.games.length} partidas`)
       } catch (e) {
+        failed.push('Lichess')
         push(`Lichess: falhou (${(e as Error).message}).`)
       }
     }
+    // um site falhou: as partidas dele da última leitura continuam valendo
+    const old = getState().profile.report as Report | undefined
+    if (old && games.length) for (const [name, site, user] of [['Chess.com', 'chesscom', cc], ['Lichess', 'lichess', li]] as const)
+      if (failed.includes(name) && old.users[site]?.toLowerCase() === user.toLowerCase()) {
+        games.push(...old.games.filter((g) => g.site === site && (!tc || g.timeClass === tc)))
+        ratings.push(...old.ratings.filter((x) => x.site === site))
+      }
     if (!games.length) throw new Error(tc ? 'Nenhuma partida encontrada nesse ritmo.' : 'Não consegui baixar nenhuma partida.')
     // o limite vale para a soma dos sites: ficam as mais recentes
     games = recentOnly(games, lim.xray)
   }
   push('Calculando métricas…')
   const rep = buildReport(games, demo ? { chesscom: 'demo' } : { chesscom: cc || undefined, lichess: li || undefined }, ratings)
+  if (failed.length) rep.partial = failed
   addDeep(rep, recordsOf(rep, await loadRecords()))
   setState((s) => {
     s.profile = { chesscom: demo ? s.profile.chesscom : cc, lichess: demo ? s.profile.lichess : li, report: rep, scannedAt: Date.now() }
   })
 }
 
-export const recentOnly = (games: NGame[], n: number) => [...games].sort((a, b) => a.date - b.date).slice(-n)
+/** Mais recentes, cada partida uma vez só. */
+export const recentOnly = (games: NGame[], n: number) => [...new Map(games.map((g) => [g.site + g.id, g])).values()].sort((a, b) => a.date - b.date).slice(-n)
 
 /** Registros do perfil aberto: não mistura outro usuário nem a demonstração. */
 export function recordsOf(rep: Report | undefined, all: GameRecord[]): GameRecord[] {
@@ -78,19 +92,37 @@ function addDeep(rep: Report, recs: GameRecord[]) {
   const my = recs.flatMap((r) => r.my)
   const phaseAcc: Record<string, number> = {}
   const errorsByPhase: Record<string, number> = {}
+  const phaseMoves: Record<string, number> = {}
+  const phaseGames: Record<string, number> = {}
   for (const p of ['abertura', 'meio-jogo', 'final']) {
     const l = my.filter((m) => m.phase === p)
     if (l.length) phaseAcc[p] = Math.round(l.reduce((x, m) => x + moveAccuracy(m.loss), 0) / l.length)
     errorsByPhase[p] = l.filter((m) => m.loss >= ERR).length
+    phaseMoves[p] = l.length
+    phaseGames[p] = recs.filter((r) => r.my.filter((m) => m.phase === p).length >= PHASE_MOVES).length
   }
   const won = recs.filter((r) => r.my.some((m) => m.wp >= 85))
   rep.deep = {
-    games: recs.length, moves: my.length, phaseAcc, errorsByPhase,
+    games: recs.length, moves: my.length, phaseAcc, errorsByPhase, phaseMoves, phaseGames,
     blundersPerGame: Math.round((my.filter((m) => m.loss >= 20).length / recs.length) * 10) / 10,
     missedTactics: my.filter((m) => m.err && m.loss >= 12).length,
     conversion: { winningPositions: won.length, converted: won.filter((r) => r.result === 'win').length },
   }
   diagnose(rep)
+}
+
+/** Relatórios de versões antigas têm notas sem amostra: refaz com as partidas guardadas. */
+export async function refreshReport() {
+  const cur = getState().profile.report as Report | undefined
+  if (!cur || cur.evidence) return
+  const all = await loadRecords()
+  setState((s) => {
+    const rep = s.profile.report as Report | undefined
+    if (!rep || rep.evidence) return
+    const recs = recordsOf(rep, all)
+    if (recs.length) addDeep(rep, recs)
+    else { rep.deep = undefined; diagnose(rep) }
+  })
 }
 
 export const ownId = (r: GameRecord, ply: number) => `${r.key}-${ply}`
@@ -126,6 +158,7 @@ function keep(rep: Report, r: GameRecord, all: GameRecord[]) {
 export async function analyseNew(n: number): Promise<{ done: number; saved: boolean; error?: string }> {
   const rep = getState().profile.report as Report | undefined
   if (job || !rep) return { done: 0, saved: true }
+  const inDemo = isDemo()
   const list = pending(rep, recordsOf(rep, await loadRecords())).slice(0, Math.min(n, left('deep')))
   stop = false
   let done = 0
@@ -136,7 +169,10 @@ export async function analyseNew(n: number): Promise<{ done: number; saved: bool
       if (stop) break
       setJob({ done, total: list.length, part: 0 })
       const r = await recordGame(g, { onProgress: (part) => setJob({ done, total: list.length, part }) })
-      if (r) {
+      // trocou entre demonstração e perfil no meio: não grava no lado errado
+      if (isDemo() !== inDemo) break
+      // outra aba pode ter feito a mesma partida: não cobra duas vezes
+      if (r && !(await loadRecords()).some((x) => x.key === r.key)) {
         spend('deep')
         saved = (await saveRecord(r)) && saved
         // a cada partida: se a aba fechar no meio, nada do que já foi feito se perde

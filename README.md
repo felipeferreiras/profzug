@@ -9,6 +9,9 @@ Plataforma web de **análise e treino de xadrez** independente de canal ou profe
 ```bash
 npm install
 npm run dev        # desenvolvimento em http://localhost:5173
+npm test           # regras, cotas, ciclos e finais
+npm run conteudo   # confere todas as posições publicadas (o build para se houver resposta inválida)
+npm run e2e        # fluxos no navegador, depois do build (NAVEGADOR=/caminho/do/chromium usa um já instalado)
 npm run build      # gera dist/ (site estático, publica em qualquer hospedagem)
 npm run preview    # serve o build em http://localhost:4173
 ```

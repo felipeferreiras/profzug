@@ -1,5 +1,7 @@
 import { Icon, PieceBadge, type IconName } from '../components/Icon'
-import { useStore, levelOf, dueItems, today } from '../lib/store'
+import { useStore, levelOf, dueItems, liveStreak, today, useDemo } from '../lib/store'
+import { addDays, restDays } from '../lib/ciclos'
+import { weekFocus } from '../lib/plan'
 import { lastChannel } from '../lib/channel'
 import { BRAND } from '../config/brand'
 import Board from '../components/Board'
@@ -21,6 +23,7 @@ const TIPS = [
   'Cavalo na borda é triste.',
 ]
 
+const weekday = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')
 export default function Home() {
   const s = useStore((x) => x)
   const lvl = levelOf(s.xp)
@@ -36,10 +39,14 @@ export default function Home() {
   const video = (fromChannel && ch?.featuredVideo) || featured.video
   void BRAND
   const days = Array.from({ length: 28 }, (_, i) => {
-    const d = new Date(Date.now() - (27 - i) * 864e5).toISOString().slice(0, 10)
-    return s.activity[d] ?? 0
+    return s.activity[addDays(today(), i - 27)] ?? 0
   })
-  const report = s.profile.report as { skills?: Record<string, number>; plan?: { title: string; why: string; route: string; minutes: number }[] } | undefined
+  const report = s.profile.report as Report | undefined
+  const streak = liveStreak(s)
+  const demo = useDemo()
+  const cic = s.ciclos.cur
+  const rest = !!cic && restDays(cic).includes(today())
+  const week = weekFocus(report?.plan ?? [], today(), cic)
   const all = useRecords()
   const recs = useMemo(() => recordsOf(s.profile.report as Report | undefined, all ?? []), [s.profile.report, all])
   return (
@@ -63,17 +70,18 @@ export default function Home() {
 
       <div className="grid g4">
         <div className="card flat kpi"><b className="kpi-lvl"><PieceBadge code={lvl.icon} size={26} />{lvl.name}</b><span>{s.xp} XP{lvl.next ? ` · faltam ${lvl.next.xp - s.xp} para ${lvl.next.name}` : ''}</span></div>
-        <div className="card flat kpi"><b>{s.streak.days}</b><span>{s.streak.days === 1 ? 'dia' : 'dias'} de ofensiva {s.streak.last === today() ? '· treinou hoje' : '· falta treinar hoje'}</span></div>
+        <div className="card flat kpi"><b>{streak}</b><span>{streak === 1 ? 'dia' : 'dias'} de ofensiva {rest ? '· descanso, a ofensiva continua' : s.streak.last === today() ? '· treinou hoje' : '· falta treinar hoje'}</span></div>
         <div className="card flat kpi"><b>{s.puzzle.rating}</b><span>rating de puzzles · {s.puzzle.solved}/{s.puzzle.attempts} resolvidos</span></div>
         <a className="card flat kpi kpi-link" href={dueTac > 0 || dueRep === 0 ? '#/taticas/revisao' : '#/aberturas'}><b>{due}</b><span>{due === 0 ? 'revisões para hoje' : `para revisar hoje · ${dueTac} ${dueTac === 1 ? 'posição' : 'posições'}, ${dueRep} de repertório`}</span></a>
       </div>
 
-      {recs.length > 0 && <div className="card"><PlanList recs={recs} /></div>}
+      {(recs.length > 0 || cic || report) && <div className="card"><PlanList recs={recs} /></div>}
 
       <div className="grid g2">
         <div className="card">
           <h3>Missões de hoje</h3>
-          {s.missions.list.map((m) => (
+          <p className="small muted" style={{ margin: 0 }}>{rest ? 'Em pausa: hoje é o descanso integral entre dois ciclos. A sua ofensiva não se perde.' : 'Opcionais. O que você faz no treino do dia já conta aqui, uma vez só.'}</p>
+          {!rest && s.missions.list.map((m) => (
             <a className="mission" key={m.id} href={MISSION_HREF[m.kind]}>
               <div className={'chk' + (m.progress >= m.target ? ' done' : '')}>{m.progress >= m.target ? <Icon n="check" size={14} /> : ''}</div>
               <div className="grow">
@@ -107,16 +115,14 @@ export default function Home() {
 
       {report?.plan?.length ? (
         <div className="card hl">
-          <h3>Seu plano da semana</h3>
-          <div className="grid g3">
-            {report.plan.map((p) => (
-              <a key={p.title} className="card flat click" href={p.route}>
-                <b>{p.title}</b>
-                <p className="small muted" style={{ margin: '6px 0 0' }}>{p.why.replace(/(\d)\.(\d)/g, '$1,$2')}</p>
-                {p.minutes > 0 && <span className="meta mt">{p.minutes} min por dia</span>}
-              </a>
+          <h3>Focos da semana{demo ? ' (demonstração)' : ''}</h3>
+          <p className="small muted" style={{ marginTop: 0 }}>Um por dia. O foco entra nos {s.plan.minutes} minutos do treino do dia, não soma tempo.</p>
+          <ol className="plan">
+            {week.map((w, i) => (
+              <li key={w.day}>{w.focus ? <a href={w.focus.route}><span className="week-day">{i ? weekday(w.day) : 'Hoje'}</span><span className="grow"><b>{w.focus.title}</b><span className="small muted">{w.focus.why.replace(/(\d)\.(\d)/g, '$1,$2')}</span></span></a>
+                : <div className="week-off"><span className="week-day">{i ? weekday(w.day) : 'Hoje'}</span>Descanso dos ciclos, sem xadrez</div>}</li>
             ))}
-          </div>
+          </ol>
         </div>
       ) : (
         <div className="card">

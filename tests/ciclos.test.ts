@@ -104,8 +104,11 @@ test('meta do dia, atraso sem castigo e provas depois do fim', () => {
   assert.equal(run(r, addDays(e, 42), 60).ended, addDays(e, 43))
 })
 test('conjunto: sem repetir, sem posição de prova, armadilhas e defesa na medida', () => {
+  // sorteio com semente: o teste mede a regra, não a sorte do dia
+  let seed = 7
+  const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647
   for (const [level, size] of [[900, 60], [1200, 150], [1600, 250], [2000, 400], [2300, 800]] as const) {
-    const l = buildSet(all, level, size)
+    const l = buildSet(all, level, size, {}, [], rnd)
     assert.equal(l.length, size, String(level))
     assert.equal(new Set(l).size, size)
     assert.ok(l.every((x) => !reserved(x)))

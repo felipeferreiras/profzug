@@ -12,6 +12,7 @@ import { left, spend } from '../../lib/usage'
 
 const toRep = (g: NGame): RepGame => ({ color: g.color, result: g.result, moves: g.moves, url: g.url, family: g.family })
 /** Preparação contra um adversário, com as partidas públicas dele. Nada é guardado. */
+const paid = new Set<string>()
 export default function Opponent({ report }: { report: Report }) {
   const [user, setUser] = useState('')
   const [site, setSite] = useState<'lichess' | 'chesscom'>('lichess')
@@ -23,7 +24,7 @@ export default function Opponent({ report }: { report: Report }) {
     e.preventDefault()
     const name = user.trim()
     if (!name) return
-    if (!left('opponents')) return setFull(true)
+    if (!left('opponents') && !paid.has(`${site}:${name.toLowerCase()}`)) return setFull(true)
     setErr('')
     setData(null)
     setBusy('Baixando partidas públicas…')
@@ -31,7 +32,9 @@ export default function Opponent({ report }: { report: Report }) {
       const r = await (site === 'lichess' ? fetchLichess : fetchChessCom)(name, 100, setBusy)
       if (!r.games.length) throw new Error('Nenhuma partida pública encontrada.')
       setData({ name, games: r.games })
-      spend('opponents')
+      // o mesmo adversário, de novo na mesma visita, não gasta outra preparação
+      const key = `${site}:${name.toLowerCase()}`
+      if (!paid.has(key)) { paid.add(key); spend('opponents') }
     } catch (x) {
       setErr((x as Error).message)
     }
