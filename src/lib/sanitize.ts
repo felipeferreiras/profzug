@@ -145,8 +145,8 @@ const visit = opt(obj<{ id: string; at: string }>({ id: str(), at: str() }))
 
 const meter = opt(obj<{ p: string; n: number }>({ p: str(10), n: num(0, 0) }))
 
-const score: Fix<Score> = (v) => (v as unknown[]).map((x) => num(0, 0)(x)) as Score
-const isScore = (v: unknown) => Array.isArray(v) && v.length === 4
+const score: Fix<Score> = (v) => (v as unknown[]).slice(0, 4).map((x) => num(0, 0)(x)).concat((v as unknown[])[4] === 1 ? [1] : []) as Score
+const isScore = (v: unknown) => Array.isArray(v) && (v.length === 4 || v.length === 5)
 const DAY = /^\d{4}-\d\d-\d\d$/
 const day: Fix<string> = (v) => (typeof v === 'string' && DAY.test(v) ? v : '2026-01-01')
 const optDay: Fix<string | undefined> = (v) => (typeof v === 'string' && DAY.test(v) ? v : undefined)
@@ -154,6 +154,7 @@ const testShape = obj<Test>({
   kind: oneOf('entrada', 'final', 'lembrar', 'novo'), day, ok: num(0, 0), n: num(0, 0), level: num(0, 0, 3500), secs: num(0, 0), weak: strs,
   traps: (v) => (Array.isArray(v) ? [num(0, 0)(v[0]), num(0, 0)(v[1])] : [0, 0]),
   whole: (v) => (Array.isArray(v) ? [num(0, 0)(v[0]), num(0, 0)(v[1])] : undefined),
+  tried: optNum,
 })
 const campaign: Fix<Campaign | undefined> = (v) => {
   const c = obj<Campaign>({
@@ -204,6 +205,7 @@ const STATE = obj<State>({
   }),
   finalsReal: map(obj<State['finalsReal'][string]>({ n: int(0, 0, 40), slips: int(0, 0, 40), themes: strs, date: num() })),
   ciclos: obj<Ciclos>({ entry: opt(testShape), cur: opt(campaign), past: list(obj<Past>({ id: num(0, 0), size: num(0, 0), day: str(10), first: nums, secs: nums })) }),
+  paid: numMap,
   usage: obj<State['usage']>({ deep: meter, puzzles: meter, finals: meter, opponents: meter }),
   lessons: map(obj<State['lessons'][string]>({ done: bool(false), score: num() })),
   studies: list(

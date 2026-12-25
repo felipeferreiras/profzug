@@ -89,7 +89,7 @@ export default function StudyBoard({ pgn, editable, onChange, compact, afterPrac
     <div className={compact ? 'col' : 'study'}>
       <div className="board-col">
         <div className={'board-wrap' + (engineOn ? '' : ' nobar')}>
-          {engineOn && <EvalBar line={live?.lines[0]} orientation={orientation} />}
+          {engineOn && <EvalBar fen={t.node.fen} line={live?.lines[0]} orientation={orientation} />}
           <Board
             fen={t.node.fen}
             orientation={orientation}

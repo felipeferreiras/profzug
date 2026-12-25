@@ -7,7 +7,7 @@ import AnalyseMore from '../components/AnalyseMore'
 import { TERM_PT, TC_PT, type Report, type TimeClass } from '../lib/profile'
 import { useLimits } from '../lib/usage'
 import { scanProfile } from '../lib/scan'
-import { useStore, gainXp, useDemo } from '../lib/store'
+import { useStore, gainOnce, getState, useDemo } from '../lib/store'
 import { CONF, SKILL_NAMES, SRC, type Evidence } from '../lib/evidencia'
 import { openingHref } from '../lib/profile'
 import { openGame } from './openGame'
@@ -27,6 +27,13 @@ function Evidences({ ev, period }: { ev: Record<string, Evidence>; period: strin
     </details>
   )
 }
+
+const PHASES = [['abertura', 'abertura', 'sem aberturas avaliadas'], ['meio-jogo', 'meio', 'sem meio-jogo avaliado'], ['final', 'final', 'sem finais avaliados']] as const
+/** O que falta ou é pouco em cada fase. */
+const phaseNotes = (d: NonNullable<Report['deep']>) => PHASES.flatMap(([k, one, none]) => {
+  const n = d.phaseMoves?.[k] ?? 0
+  return d.phaseAcc[k] === undefined ? [none] : d.phaseMoves && n < 100 ? [`${one}: só ${n} ${n === 1 ? 'lance' : 'lances'} em ${d.games} ${d.games === 1 ? 'partida' : 'partidas'}, amostra pequena`] : []
+})
 
 export default function Profile({ section }: { section?: string }) {
   const prof = useStore((s) => s.profile)
@@ -55,8 +62,11 @@ export default function Profile({ section }: { section?: string }) {
     setBusy(true)
     try {
       await scanProfile(demo ? 'demo' : { chesscom: cc, lichess: li }, (m) => setLog((l) => [...l, m]), tc || undefined)
-      gainXp(40)
-      toast('Raio-X pronto · +40 XP')
+      // só partidas novas rendem XP: refazer com as mesmas não paga de novo
+      const games = (getState().profile.report as Report | undefined)?.games ?? []
+      const who = demo ? 'demo' : `${cc.trim()}|${li.trim()}`.toLowerCase()
+      const paid = gainOnce('rx:' + who, demo ? 1 : Math.max(0, ...games.map((g) => g.date)), 40)
+      toast(paid ? 'Raio-X pronto · +40 XP' : 'Raio-X pronto. Sem partidas novas, sem XP novo.')
     } catch (e) {
       setErr((e as Error).message)
     } finally {
@@ -157,8 +167,8 @@ export default function Profile({ section }: { section?: string }) {
             {report.deep && (
               <div className="grid g4 mt">
                 <div className="kpi"><b>{report.deep.blundersPerGame}</b><span>capivaradas por partida</span></div>
-                <div className="kpi"><b>{report.deep.phaseAcc.abertura ?? '—'}% · {report.deep.phaseAcc['meio-jogo'] ?? '—'}% · {report.deep.phaseAcc.final ?? '—'}%</b><span>precisão abertura · meio · final</span></div>
-                <div className="kpi"><b>{report.deep.conversion.converted}/{report.deep.conversion.winningPositions}</b><span>posições ganhas convertidas</span></div>
+                <div className="kpi"><b>{PHASES.filter(([k]) => report.deep!.phaseAcc[k] !== undefined).map(([k]) => `${report.deep!.phaseAcc[k]}%`).join(' · ') || 'sem dados'}</b><span>precisão {PHASES.filter(([k]) => report.deep!.phaseAcc[k] !== undefined).map((p) => p[1]).join(' · ')}{phaseNotes(report.deep).map((x) => <small key={x} style={{ display: 'block' }}>{x}</small>)}</span></div>
+                <div className="kpi">{report.deep.conversion.winningPositions ? <><b>{report.deep.conversion.converted}/{report.deep.conversion.winningPositions}</b><span>posições ganhas convertidas</span></> : <><b>sem dados</b><span>sem oportunidades de conversão nestas partidas</span></>}</div>
                 <div className="kpi"><b>{report.deep.missedTactics}</b><span>erros viraram puzzles · <a href="#/taticas/erros">treinar</a></span></div>
               </div>
             )}

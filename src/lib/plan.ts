@@ -18,6 +18,8 @@ export function weekFocus(plan: Focus[], day: string, c?: Campaign, n = 7): { da
     return { day: d, rest: off, focus: off || !plan.length ? null : plan[Math.floor(Date.parse(d) / 864e5) % plan.length] }
   })
 }
+/** O foco do dia entrou mesmo no treino? O cartão da semana só promete o que a agenda tem. */
+export const hasFocus = (tasks: Task[], f: Focus) => tasks.some((t) => t.href === f.route)
 export interface Task { id: string; min: number; title: string; why: string; href: string; icon: IconName }
 export const TIMES = [15, 20, 40] as const
 
@@ -26,7 +28,7 @@ export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'pu
   // ciclos em curso: são a tática do dia; no modo fiel, o dia de descanso é sem xadrez
   const cic = s.ciclos?.cur
   const ph = cic && phase(cic, dayOf(now))
-  if (cic && restDays(cic).includes(dayOf(now))) return [{ id: 'desc', min: 5, title: 'Dia de descanso', why: 'Entre um ciclo e outro, um dia inteiro sem xadrez. Volte amanhã.', href: '#/taticas/ciclos', icon: 'check' }]
+  if (cic && restDays(cic).includes(dayOf(now))) return [{ id: 'desc', min: 5, title: 'Dia de descanso', why: 'Entre um ciclo e outro, um dia inteiro sem xadrez. Nada obrigatório hoje, e a ofensiva continua. Retome amanhã.', href: '#/taticas/ciclos', icon: 'check' }]
   const cycle: Task | null = !cic || !ph || ph.k === 'descanso' ? null
     : ph.k === 'ativo' ? (ph.doneToday >= ph.today ? null : { id: 'cic', min: 10, title: `Ciclo ${ph.n}: ${ph.today - ph.doneToday} posições`, why: `${ph.done} de ${ph.total} feitas. Mesmo conjunto, mesma ordem.`, href: '#/taticas/ciclos/treino', icon: 'taticas' })
       : ph.k === 'fim' && !ph.test && !ph.redo ? null : { id: 'cic', min: 10, title: ph.k === 'pronto' ? `Começar o ciclo ${ph.n}` : 'Próximo passo dos ciclos', why: 'O descanso acabou.', href: '#/taticas/ciclos', icon: 'taticas' }

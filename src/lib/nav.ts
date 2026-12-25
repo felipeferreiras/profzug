@@ -39,3 +39,5 @@ export function whereAmI(route: string[]): { section?: SectionId; sub?: Sub } {
   for (const s of SECTIONS) for (const sub of s.subs) for (const p of sub.on) if ((path === p || path.startsWith(p + '/')) && p.length > (best?.n ?? 0)) best = { section: s.id, sub, n: p.length }
   return best ? { section: best.section, sub: best.sub } : { section: ALIAS[route[0]] }
 }
+
+export const openingHref = (color: 'w' | 'b', family: string) => `#/perfil/abertura/${color}/${encodeURIComponent(family)}`

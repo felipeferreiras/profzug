@@ -67,7 +67,7 @@ export default function Solve({ it, fast, exam, ask, onScore, onNext, last, plac
     setMsg({ t, e: kind === 'certo' ? 'certo' : 'atencao' })
     sfx(kind === 'certo' ? 'ok' : 'fail')
     const first = pts.current > 0 ? 1 : 0
-    onScore([first, pts.current, need, secs()], move, exam && need > 1 ? sent.current === 1 && kind === 'certo' : undefined, gave.current ? 'solucao' : kind === 'certo' ? 'primeira' : 'erro')
+    onScore(gave.current ? [first, pts.current, need, secs(), 1] : [first, pts.current, need, secs()], move, exam && need > 1 ? sent.current === 1 && kind === 'certo' : undefined, gave.current ? 'solucao' : kind === 'certo' ? 'primeira' : 'erro')
     if (kind === 'certo' || gave.current) closeLast(it.fen)
   }
   const show = (from: string, u: string) => { setFen(from); setMark(null); setArrows([{ orig: u.slice(0, 2), dest: u.slice(2, 4), brush: 'G' }]) }

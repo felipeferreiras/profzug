@@ -9,6 +9,9 @@ import Board from '../components/Board'
 import Segurar from '../components/Segurar'
 import ChannelLinks from '../components/ChannelLinks'
 
+/** quando esta versão foi montada; vem do vite.config.ts */
+declare const __VERSAO__: string
+
 export default function Settings() {
   const s = useStore((x) => x)
   const demo = useDemo()
@@ -130,6 +133,7 @@ export default function Settings() {
           <ChannelLinks />
         </div>
       </details>
+      <p className="tiny muted mt">Versão de {__VERSAO__}</p>
     </div>
   )
 }

@@ -5,13 +5,12 @@ import Coach, { type Tone } from '../../components/Coach'
 import NextSteps from '../../components/NextSteps'
 import { engine } from '../../lib/engine'
 import { answer, familiesOf, understand, QUESTIONS, type Topic } from '../../lib/ask'
-import { buildPlan } from '../../lib/plan'
+import { usePlan } from './Today'
 import { spots, type Spot } from '../../lib/coach'
 import { bestSan, ERR, type GameRecord } from '../../lib/record'
 import { costOf } from '../../lib/masters'
 import { winPct } from '../../lib/engine'
 import { formatLine, playUci, safeChess, sanPt, turnOf, uciLineToSan } from '../../lib/chessutil'
-import { getState } from '../../lib/store'
 import { sfx } from '../../lib/sound'
 import { logLab, shuffle } from '../lab/util'
 import Spots, { fenAt } from './Spots'
@@ -22,7 +21,9 @@ export default function Ask({ recs }: { recs: GameRecord[] }) {
   const [think, setThink] = useState(false)
   const fams = useMemo(() => familiesOf(recs), [recs])
   const a = useMemo(() => (q ? answer(q.topic, recs, q.family) : null), [q, recs])
-  const plan = useMemo(() => (q?.topic === 'hoje' ? buildPlan(getState(), recs, getState().plan.minutes) : null), [q, recs])
+  // a mesma agenda de Hoje e do Treinador
+  const { tasks, minutes, open } = usePlan(recs)
+  const plan = q?.topic === 'hoje' ? tasks : null
   if (think) return <Think recs={recs} onExit={() => setThink(false)} />
   return (
     <div className="col" style={{ gap: 18 }}>
@@ -38,7 +39,7 @@ export default function Ask({ recs }: { recs: GameRecord[] }) {
       {q === null && <div className="notice">Não entendi essa. Respondo sobre fraquezas, derrotas, uma abertura, vantagens, relógio, evolução e o treino de hoje.</div>}
       {q?.topic === 'abertura' && fams.length > 1 && <label className="small">Abertura <select className="input" value={q.family ?? fams[0][0]} onChange={(e) => setQ({ topic: 'abertura', family: e.target.value })}>{fams.slice(0, 30).map(([f, n]) => <option key={f} value={f}>{f} ({n})</option>)}</select></label>}
       {plan ? (
-        <div className="card col"><h3 style={{ margin: 0 }}>Hoje, em {getState().plan.minutes} minutos</h3>{plan.map((t) => <a key={t.id} href={t.href}><b>{t.title}</b><br /><span className="small muted">{t.why}</span></a>)}</div>
+        <div className="card col"><h3 style={{ margin: 0 }}>{plan[0]?.id === 'desc' ? 'Hoje' : `Hoje, em ${minutes} minutos`}</h3>{plan.map((t) => <a key={t.id} href={t.href} onClick={() => open(t)}><b>{t.title}</b><br /><span className="small muted">{t.why}</span></a>)}</div>
       ) : a && (
         <>
           <Coach tone="pensar" text={a.text.map((t, i) => <p key={i} style={{ margin: i ? '6px 0 0' : 0 }}>{t}</p>)} />

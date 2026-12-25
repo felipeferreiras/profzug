@@ -7,16 +7,16 @@ import Solve from './Solve'
 import { MOTIFS } from '../../data/motivos'
 import { THEMES } from '../../data/openings'
 import { useBank } from '../../lib/bank'
-import { forecast, gap, isVague, parts, reasons, FAST_FROM, KEEP_N, LAST, MIN_SET, REDO_DAYS, TARGETS, TEST_N, answer, archive, buildSet, byTheme, cur, dayOf, diff, drawTest, extend, freeze, gain, isTrapTurn, itemsOf, keepSet, mixOf, nextCycle, nextId, phase, quant, limitFor, live, guard, sameDemand, stockOf, verdicts, start, stats, stubborn, targetOf, tooFast, type Campaign, type Item, type Test, type TestKind, type Trap } from '../../lib/ciclos'
+import { forecast, gap, gaveUp, paceOf, isVague, parts, reasons, FAST_FROM, KEEP_N, LAST, MIN_SET, REDO_DAYS, TARGETS, TEST_N, answer, archive, buildSet, byTheme, cur, dayOf, diff, drawTest, extend, freeze, gain, isTrapTurn, itemsOf, keepSet, mixOf, nextCycle, nextId, phase, quant, limitFor, live, guard, sameDemand, stockOf, verdicts, start, stats, stubborn, targetOf, tooFast, type Campaign, type Item, type Test, type TestKind, type Trap } from '../../lib/ciclos'
 import { levelGuess } from '../../lib/finais'
 import { useLimits } from '../../lib/usage'
-import { getState, setState, useStore, gainXp } from '../../lib/store'
+import { getState, setState, useStore, useToday, gainXp } from '../../lib/store'
 
 const B = '#/taticas/ciclos'
 const br = (d: string) => d.split('-').reverse().join('/')
 const dias = (n: number) => `${n} ${n === 1 ? 'dia' : 'dias'}`
 const pct = (n: number) => `${Math.round(n)}%`
-const mins = (s: number) => (s < 60 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h`)
+const mins = (s: number) => (s < 1 ? 'menos de 1 s' : s < 60 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h`)
 /** Conferir a resposta também gasta tempo. */
 const CHECK = 12
 
@@ -61,7 +61,7 @@ function After({ kind, open, items }: { kind: TestKind; open: boolean; items: Ma
 /* ---------- começo ---------- */
 const HOW = [
   'Você resolve um conjunto de posições em cerca de quatro semanas. O que resolver vira o seu conjunto, e ele não muda mais.',
-  'Descansa pelo menos um dia inteiro.',
+  'Descansa um dia inteiro no ritmo fiel ao livro. No flexível, o ciclo seguinte abre já no dia seguinte.',
   'Repete o mesmo conjunto, na mesma ordem, em metade do prazo. Todas as posições, também as que acertou.',
   'Segue assim: 28 dias, 14, 7, 4, 2, 1 e 1. O sexto e o sétimo ciclos têm a mesma meta de um dia. Termina quando o conjunto couber em um dia ou no sétimo ciclo.',
   'Do primeiro ao quinto ciclo, calcule a linha até o fim. No sexto e no sétimo, vale reconhecer a ideia.',
@@ -92,7 +92,8 @@ function Begin({ items }: { items: Map<string, Item> }) {
       <Old />
     </div>
   )
-  const secs = e.secs + CHECK
+  const pace = paceOf(e)
+  const secs = pace.secs + CHECK
   const cap = limitFor(week, secs, e.level, lim.set, stockOf([...items.values()], e.level))
   const fit = cap.size
   const size = Math.max(MIN_SET, Math.round((fit * scale) / 5) * 5)
@@ -107,7 +108,8 @@ function Begin({ items }: { items: Map<string, Item> }) {
   }
   return (
     <div className="col" style={{ maxWidth: 760, gap: 18 }}>
-      <Coach text={`Prova de entrada em ${br(e.day)}: ${e.ok} de ${e.n}. Nível de táticas perto de ${Math.round(e.level / 10) * 10}, e você leva até ${mins(e.secs)} na maioria das posições.${e.traps[1] ? ` Das ${e.traps[1]} armadilhas, evitou ${e.traps[0]}.` : ''}`} />
+      <Coach text={`Prova de entrada em ${br(e.day)}: ${e.ok} de ${e.n}. Nível de táticas perto de ${Math.round(e.level / 10) * 10}${pace.sure ? `, e você leva até ${mins(e.secs)} na maioria das posições` : ''}.${e.traps[1] ? ` Das ${e.traps[1]} armadilhas, evitou ${e.traps[0]}.` : ''}`} />
+      {!pace.sure && <div className="notice">Você respondeu {e.tried ?? 'poucas'} de {e.n} posições, e isso não basta para medir o seu ritmo. O conjunto abaixo conta {mins(pace.secs)} por posição, com folga. Para um tamanho mais justo, refaça a prova tentando todas.</div>}
       {base && <div className="notice">Faltaram ideias básicas. O método rende mais para quem já conhece os temas: passe antes pelas <a href={B + '/ideias'}>ideias táticas</a> e refaça a prova. Você também pode começar já, com posições fáceis.</div>}
       {e.weak.length > 0 && <p className="small" style={{ margin: 0 }}>Mais erros em: {e.weak.map((t, i) => <span key={t}>{i > 0 && ', '}<a href={`#/taticas/tema/${t}`}>{THEMES[t] ?? t}</a></span>)}.</p>}
       <div className="card col">
@@ -118,7 +120,7 @@ function Begin({ items }: { items: Map<string, Item> }) {
           <label className="small">Tamanho<select className="input" value={scale} onChange={(x) => setScale(+x.target.value)}><option value={0.6}>Menor, com folga</option><option value={1}>O que cabe em 4 semanas</option></select></label>
           <label className="small">Ritmo<select className="input" value={mode} onChange={(x) => setMode(x.target.value as Campaign['mode'])}><option value="livre">Flexível</option><option value="fiel">Fiel ao livro</option></select></label>
         </div>
-        <p className="small muted" style={{ margin: 0 }}>{mode === 'fiel' ? 'Fiel: entre um ciclo e outro, um dia inteiro sem xadrez, nem finais nem partidas.' : 'Flexível: um dia sem táticas entre os ciclos, e o resto do treino continua. Passar do prazo não apaga nada.'}</p>
+        <p className="small muted" style={{ margin: 0 }}>{mode === 'fiel' ? 'Fiel: entre um ciclo e outro, um dia inteiro sem xadrez, nem finais nem partidas.' : 'Flexível: o ciclo seguinte abre já no dia seguinte, e o resto do treino continua. Passar do prazo não apaga nada.'}</p>
         <p style={{ margin: 0 }}><b>{size} posições</b>, cerca de {Math.max(1, Math.ceil(size / (4 * days)))} por dia de treino. {pct(m.easy * 100)} fáceis para você, {pct(m.mid * 100)} do seu nível{m.hard ? ` e ${pct(m.hard * 100)} difíceis` : ''}. Começa pelas fáceis: elas são o que mais aparece nas partidas.</p>
         <p className="tiny muted" style={{ margin: 0 }}>{cap.by === 'plano' ? <>O limite aqui é o plano: até {lim.set} posições por conjunto. <a href="#/planos">Comparar planos</a>. </> : cap.by === 'nivel' ? `O tempo daria para mais, mas até ${fit} é o que recomendamos no seu nível. ` : cap.by === 'estoque' ? `O limite aqui é o banco: há ${fit} posições no seu nível. ` : 'O limite aqui é o tempo que você informou. '}As posições do conjunto não gastam os puzzles do dia, em nenhum ciclo.</p>
         <div className="row"><button className="btn pri" onClick={go}>Começar o ciclo 1</button><a className="btn ghost" href={B + '/entrada'}>Refazer a prova</a></div>
@@ -131,12 +133,13 @@ function Begin({ items }: { items: Map<string, Item> }) {
 function Old() {
   const past = useStore((s) => s.ciclos.past)
   if (!past.length) return null
-  return <div className="card"><h3>Conjuntos anteriores</h3>{past.map((p) => <p key={p.id} className="small" style={{ margin: '6px 0' }}>{br(p.day)}: {p.size} posições, {p.first.length} {p.first.length === 1 ? 'ciclo' : 'ciclos'}. Primeiro lance certo de {p.first[0]}% a {p.first[p.first.length - 1]}%, tempo por posição{p.secs.length > 5 ? ', com a linha inteira,' : ''} de {mins(p.secs[0])} a {mins(sameDemand(p.secs).slice(-1)[0])}.</p>)}</div>
+  return <div className="card"><h3>Conjuntos anteriores</h3>{past.map((p) => <p key={p.id} className="small" style={{ margin: '6px 0' }}>{br(p.day)}: {p.size} posições, {p.first.length} {p.first.length === 1 ? 'ciclo' : 'ciclos'}. Primeiro lance certo de {p.first[0]}% a {p.first[p.first.length - 1]}%, tempo por posição{p.secs.length > 5 ? ', com a linha inteira,' : ''} {sameDemand(p.secs).every((x) => x > 0) ? `de ${mins(p.secs[0])} a ${mins(sameDemand(p.secs).slice(-1)[0])}` : 'sem respostas suficientes para medir'}.</p>)}</div>
 }
 
 /* ---------- painel ---------- */
 function Panel({ c, items }: { c: Campaign; items: Map<string, Item> }) {
-  const p = phase(c)
+  const day = useToday()
+  const p = phase(c, day)
   const lim = useLimits()
   const [sure, setSure] = useState(false)
   const set = (f: (c: Campaign) => Campaign) => setState((s) => { if (s.ciclos.cur) s.ciclos.cur = f(s.ciclos.cur) })
@@ -161,20 +164,20 @@ function Panel({ c, items }: { c: Campaign; items: Map<string, Item> }) {
           <>
             <span className="meta">Ciclo {p.n}{p.n > LAST ? ' (manutenção)' : ` de no máximo ${LAST}`}</span>
             <h2 style={{ margin: 0 }}>{p.done} de {p.total} posições</h2>
-            <div className="bar" role="progressbar" aria-valuenow={p.done} aria-valuemin={0} aria-valuemax={p.total} aria-label="Posições resolvidas"><i style={{ width: `${(100 * p.done) / p.total}%` }} /></div>
+            <div className="bar" role="progressbar" aria-valuenow={p.done} aria-valuemin={0} aria-valuemax={p.total} aria-label="Posições trabalhadas"><i style={{ width: `${(100 * p.done) / p.total}%` }} /></div>
             <p style={{ margin: 0 }}>{left > 0 ? <>Dia {p.used} de {p.target}. {p.doneToday >= p.today ? `Meta de hoje cumprida: ${p.doneToday}.` : <>Hoje: <b>{p.today - p.doneToday} posições</b>{p.doneToday ? `, além das ${p.doneToday} já feitas` : ''}.</>}</> : `O prazo era de ${dias(p.target)}. Siga de onde parou: nada se perde, e o próximo ciclo ajusta o ritmo.`}</p>
             {fc && <p className="small muted" style={{ margin: 0 }}>No seu ritmo atual, faltam cerca de {dias(fc.days)} e {mins(fc.secs)} de treino.{fc.late ? ' Passa do prazo deste ciclo. Não há punição: o que conta é chegar ao fim com precisão.' : ''}</p>}
             {tooFast(c) && <div className="notice">Você está mais rápido, mas acerta menos que no ciclo anterior. Diminua o passo até a precisão voltar.</div>}
             <div className="row"><a className="btn pri" href={B + '/treino'}>{p.done ? 'Continuar' : 'Começar'}</a>
               {!c.frozen && p.done >= MIN_SET && <button className="btn" onClick={() => set((x) => freeze(x))}>Fechar o conjunto com {p.done}</button>}
             </div>
-            {!c.frozen && <p className="tiny muted" style={{ margin: 0 }}>{p.done < MIN_SET ? `A partir de ${MIN_SET} resolvidas você pode fechar o conjunto antes.` : 'Se as quatro semanas acabarem antes, feche com o que resolveu: esse é o seu conjunto.'}</p>}
+            {!c.frozen && <p className="tiny muted" style={{ margin: 0 }}>{p.done < MIN_SET ? `A partir de ${MIN_SET} trabalhadas você pode fechar o conjunto antes.` : 'Se as quatro semanas acabarem antes, feche com o que já passou por você: esse é o seu conjunto.'}</p>}
           </>
         )}
         {p.k === 'formar' && (
           <>
             <span className="meta">Ciclo 1 completo</span>
-            <h2 style={{ margin: 0 }}>{p.done} posições resolvidas em {dias(diff(cur(c).start, dayOf()) + 1)}</h2>
+            <h2 style={{ margin: 0 }}>{p.done} posições trabalhadas em {dias(diff(cur(c).start, dayOf()) + 1)}</h2>
             <p style={{ margin: 0 }}>{diff(cur(c).start, dayOf()) < 21 && p.done < lim.set ? 'Você foi mais rápido que as quatro semanas. Pode acrescentar posições ou fechar o conjunto assim.' : 'Feche o conjunto. Ele fica igual até o fim.'}</p>
             <div className="row"><button className="btn pri" onClick={() => set((x) => freeze(x))}>Fechar o conjunto</button>{p.done < lim.set && <button className="btn" onClick={more}>Acrescentar {Math.min(40, lim.set - p.done)}</button>}</div>
           </>
@@ -182,8 +185,8 @@ function Panel({ c, items }: { c: Campaign; items: Map<string, Item> }) {
         {p.k === 'descanso' && (
           <>
             <span className="meta">Ciclo {p.n - 1} concluído</span>
-            <h2 style={{ margin: 0 }}>Descanso até {br(p.until)}</h2>
-            <p style={{ margin: 0 }}>{c.mode === 'fiel' ? 'Hoje é dia sem xadrez, de nenhum tipo.' : 'Deixe as táticas quietas. Finais, estudos e partidas continuam liberados.'} O ciclo {p.n} terá {dias(targetOf(p.n))}. Se precisar, descanse até uma semana.</p>
+            <h2 style={{ margin: 0 }}>{c.mode === 'fiel' && day > cur(c).end! ? 'Hoje é dia de descanso' : c.mode === 'fiel' ? 'Amanhã é dia de descanso' : `O ciclo ${p.n} abre amanhã`}</h2>
+            <p style={{ margin: 0 }}>{c.mode === 'fiel' ? `${day > cur(c).end! ? 'Um dia inteiro sem xadrez, de nenhum tipo.' : 'Um dia inteiro sem xadrez, de nenhum tipo. O treino de hoje ainda vale.'} Retome em ${br(p.until)}.` : 'As táticas do ciclo acabaram por hoje. Finais, estudos e partidas continuam liberados.'} O ciclo {p.n} terá {dias(targetOf(p.n))}. Se precisar, descanse até uma semana.</p>
           </>
         )}
         {p.k === 'pronto' && (
@@ -216,10 +219,11 @@ function Panel({ c, items }: { c: Campaign; items: Map<string, Item> }) {
       {(st.length > 1 || st[0].done > 0) && (
         <div className="card" style={{ overflowX: 'auto' }}>
           <h3>Ciclo a ciclo</h3>
-          <table className="tbl"><thead><tr><th>Ciclo</th><th>Dias</th><th>Tempo total</th><th>Metade em até</th><th>3 em cada 4 em até</th><th>1º lance</th><th>Linha inteira</th></tr></thead><tbody>
-            {st.map((x) => <tr key={x.n}><td>{x.n}{!x.end && ' (em curso)'}</td><td>{x.days}{x.n <= LAST && ` (meta ${TARGETS[x.n - 1]})`}</td><td>{mins(x.active)}</td><td>{x.done ? mins(x.median) : ''}{x.done > 0 && x.n >= FAST_FROM && ' (só o 1º lance)'}</td><td>{x.done ? mins(x.slow) : ''}</td><td>{x.done ? pct(x.first) : ''}</td><td>{!x.done ? '' : x.n >= FAST_FROM ? 'não cobrada' : pct(x.full)}</td></tr>)}
+          <p className="small" style={{ marginTop: 0 }}>{(() => { const x = st.filter((y) => y.done).pop()!; const g = x.done - x.tried; return <>Ciclo {x.n}: <b>{x.done} {x.done === 1 ? 'trabalhada' : 'trabalhadas'}, {x.solved} {x.solved === 1 ? 'resolvida' : 'resolvidas'} sem ajuda</b>{x.tried > x.solved ? `, ${x.tried - x.solved} com erro` : ''}{g ? `, ${g} em que você pediu a solução` : ''}.{x.tried > 0 && x.tried < 10 && ` Os tempos vêm de só ${x.tried} ${x.tried === 1 ? 'resposta' : 'respostas'}: amostra pequena.`}</> })()}</p>
+          <table className="tbl" style={{ minWidth: 720 }}><thead><tr><th>Ciclo</th><th>Dias</th><th>Tempo total</th><th>Metade em até</th><th>3 em cada 4 em até</th><th>1º lance</th><th>Lances corretos</th><th>Resolvidas por inteiro</th></tr></thead><tbody>
+            {st.map((x) => <tr key={x.n}><td>{x.n}{!x.end && ' (em curso)'}</td><td>{x.days}{x.n <= LAST && ` (meta ${TARGETS[x.n - 1]})`}</td><td>{mins(x.active)}</td><td>{x.tried ? mins(x.median) : x.done ? 'sem resposta' : ''}{x.tried > 0 && x.n >= FAST_FROM && ' (só o 1º lance)'}</td><td>{x.tried ? mins(x.slow) : ''}</td><td>{x.done ? pct(x.first) : ''}</td><td>{!x.done ? '' : x.n >= FAST_FROM ? 'só o 1º lance' : `${pct(x.full)} · ${x.pts} de ${x.max}`}</td><td>{!x.done ? '' : x.n >= FAST_FROM ? 'não cobrada' : `${pct((100 * x.solved) / x.done)} · ${x.solved} de ${x.done}`}</td></tr>)}
           </tbody></table>
-          <p className="tiny muted" style={{ marginBottom: 0 }}>“Dias” conta só os dias em que você treinou. Os tempos vão até você responder: metade das posições e três em cada quatro saem nesse tempo. Do sexto ciclo em diante só o primeiro lance é cobrado, então esses tempos não se comparam com os anteriores.</p>
+          <p className="tiny muted" style={{ marginBottom: 0 }}>“Dias” conta só os dias em que você treinou. “Lances corretos” soma todos os lances cobrados; “resolvidas por inteiro” conta só as posições certas do começo ao fim. Quem pede a solução não entra nos tempos. Eles vão até você responder: metade das posições e três em cada quatro saem nesse tempo. Do sexto ciclo em diante só o primeiro lance é cobrado, então esses tempos não se comparam com os anteriores.</p>
         </div>
       )}
       {st[0].done > 0 && <Parts c={c} items={items} />}
@@ -274,7 +278,7 @@ function Parts({ c, items }: { c: Campaign; items: Map<string, Item> }) {
 }
 function Compare({ a, b }: { a: Test; b: Test }) {
   const d = Math.round((b.level - a.level) / 10) * 10
-  return <p className="small" style={{ margin: '6px 0' }}>Posições novas: nível perto de {Math.round(a.level / 10) * 10} na entrada e {Math.round(b.level / 10) * 10} na final. Tempo na maioria das posições: {mins(a.secs)} e {mins(b.secs)}. Armadilhas evitadas: {a.traps[0]} de {a.traps[1]} e {b.traps[0]} de {b.traps[1]}. {Math.abs(d) < 150 ? 'Com tão poucas posições, uma diferença desse tamanho pode ser acaso.' : 'A diferença é grande para uma prova curta. Confirme nas suas partidas.'}</p>
+  return <p className="small" style={{ margin: '6px 0' }}>Posições novas: nível perto de {Math.round(a.level / 10) * 10} na entrada e {Math.round(b.level / 10) * 10} na final. {paceOf(a).sure && paceOf(b).sure ? `Tempo na maioria das posições: ${mins(a.secs)} e ${mins(b.secs)}.` : 'Faltam respostas para comparar os tempos.'} Armadilhas evitadas: {a.traps[0]} de {a.traps[1]} e {b.traps[0]} de {b.traps[1]}. {Math.abs(d) < 150 ? 'Com tão poucas posições, uma diferença desse tamanho pode ser acaso.' : 'A diferença é grande para uma prova curta. Confirme nas suas partidas.'}</p>
 }
 
 /* ---------- sessão ---------- */
@@ -340,7 +344,7 @@ function Exam({ kind, items }: { kind: TestKind; items: Map<string, Item> }) {
   const [i, setI] = useState(0)
   const level = useRef(kind === 'final' || kind === 'novo' ? getState().ciclos.entry?.level ?? 1200 : Math.min(2200, Math.max(500, getState().puzzle.attempts >= 20 ? getState().puzzle.rating : levelGuess(getState()) || 1100)))
   const used = useRef(new Set<string>())
-  const log = useRef<{ it: Item; ok: boolean; secs: number; whole?: boolean }[]>([])
+  const log = useRef<{ it: Item; ok: boolean; secs: number; gave: boolean; whole?: boolean }[]>([])
   const draw = (n: number) => {
     const it = keep ? keep[n] : drawTest(all, n, level.current, getState().puzzle.seen, used.current)
     used.current.add(it.id)
@@ -351,9 +355,10 @@ function Exam({ kind, items }: { kind: TestKind; items: Map<string, Item> }) {
   const done = () => {
     const l = log.current
     const tr = l.filter((x) => x.it.trap)
+    const did = l.filter((x) => !x.gave).map((x) => x.secs)
     const miss = new Map<string, number>()
     for (const x of l) if (!x.ok) for (const t of x.it.themes) if (!isVague(t)) miss.set(t, (miss.get(t) ?? 0) + 1)
-    const t: Test = { kind, day: dayOf(), ok: l.filter((x) => x.ok).length, n: l.length, level: Math.round(level.current), secs: Math.round(quant(l.map((x) => x.secs), 0.75)), traps: [tr.filter((x) => x.ok).length, tr.length], weak: [...miss].filter((x) => x[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 4).map((x) => x[0]) }
+    const t: Test = { kind, day: dayOf(), ok: l.filter((x) => x.ok).length, n: l.length, level: Math.round(level.current), secs: Math.round(quant(did, 0.75)), tried: did.length, traps: [tr.filter((x) => x.ok).length, tr.length], weak: [...miss].filter((x) => x[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 4).map((x) => x[0]) }
     const wh = l.filter((x) => x.whole !== undefined)
     if (wh.length) t.whole = [wh.filter((x) => x.whole).length, wh.length]
     setState((s) => { if (kind === 'entrada') s.ciclos.entry = t; else s.ciclos.cur?.tests.push(t) })
@@ -379,7 +384,7 @@ function Exam({ kind, items }: { kind: TestKind; items: Map<string, Item> }) {
         onScore={(sc, _m, whole, o) => {
           if (o) logOutcome('taticas', o)
           const ok = keep ? sc[0] === 1 : sc[1] === sc[2]
-          log.current.push({ it, ok, secs: sc[3], whole })
+          log.current.push({ it, ok, secs: sc[3], gave: gaveUp(sc), whole })
           if (!keep && !isTrapTurn(i)) level.current = Math.min(2700, Math.max(400, level.current + (ok ? 0.5 : -0.5) * gain(i) * (ok === it.rating >= level.current ? 1.1 : 0.9)))
           setState((s) => { s.puzzle.seen[it.id] = Date.now() })
         }}

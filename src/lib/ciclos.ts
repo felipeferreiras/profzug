@@ -8,11 +8,15 @@ import type { BankPuzzle } from './bank'
 export interface Trap { f: string; t: string; ok: string[]; l: string[]; b: string[] }
 export interface Item { id: string; fen: string; line: string[]; rating: number; themes: string[]; trap?: Trap; /** outros primeiros lances que resolvem igualmente */ alt?: string[] }
 /** primeiro lance certo (0 ou 1), pontos, pontos possíveis, segundos pensando */
-export type Score = [first: number, pts: number, max: number, secs: number]
+export type Score = [first: number, pts: number, max: number, secs: number, /** pediu a solução em vez de responder */ gave?: 1]
+/** Desistiu sem responder. Registros antigos não guardavam isso: zero ponto em menos de um segundo só pode ser desistência. */
+export const gaveUp = (s: Score) => !!s[4] || (s[1] === 0 && s[3] < 1)
+/** Resolvida até o fim, sem ver a solução. */
+export const solved = (s: Score) => s[1] === s[2] && !gaveUp(s)
 export interface Cycle { start: string; end?: string; log: Record<string, Score>; /** segundos ativos por dia */ days: Record<string, number> }
 /** novo: posições nunca vistas, um mês depois; lembrar: posições do próprio conjunto */
 export type TestKind = 'entrada' | 'final' | 'lembrar' | 'novo'
-export interface Test { kind: TestKind; day: string; ok: number; n: number; level: number; secs: number; traps: [ok: number, n: number]; weak: string[]; /** respostas de mais de um lance e quantas saíram inteiras na primeira confirmação */ whole?: [ok: number, n: number] }
+export interface Test { kind: TestKind; day: string; ok: number; n: number; level: number; secs: number; traps: [ok: number, n: number]; weak: string[]; /** respostas de mais de um lance e quantas saíram inteiras na primeira confirmação */ whole?: [ok: number, n: number]; /** respondidas de fato, sem contar as desistências; `secs` só olha para elas */ tried?: number }
 export interface Campaign { id: number; mode: 'fiel' | 'livre'; minutes: number; days: number; level: number; order: string[]; frozen: boolean; cycles: Cycle[]; why: Record<string, string>; tests: Test[]; ended?: string; /** versão de cada posição quando entrou no conjunto */ sig?: Record<string, string>; /** posições anuladas e o motivo: saem da conta de todos os ciclos, sem mudar a ordem */ out?: Record<string, 'saiu' | 'mudou'> }
 export interface Past { id: number; size: number; day: string; first: number[]; secs: number[] }
 export interface Ciclos { entry?: Test; cur?: Campaign; past: Past[] }
@@ -25,6 +29,14 @@ export const TEST_N = 24
 export const KEEP_N = 20
 export const MIN_SET = 30
 export const REDO_DAYS = 42
+/** Respostas de verdade que o tempo de uma prova precisa ter para valer como ritmo. */
+export const PACE_N = 8
+/** Sem amostra, conta um minuto por posição: melhor sobrar tempo do que montar um conjunto grande demais. */
+export const SAFE_SECS = 60
+export function paceOf(t: Pick<Test, 'secs' | 'tried' | 'n'>): { secs: number; sure: boolean } {
+  const sure = t.secs >= 1 && (t.tried ?? t.n) >= PACE_N
+  return { secs: sure ? t.secs : Math.max(t.secs, SAFE_SECS), sure }
+}
 /** Quem marca o motivo é o aluno: o site não adivinha o que ele pensou. */
 export const WHY = ['Não vi a ideia', 'Não vi a defesa', 'Troquei a ordem', 'Parei cedo', 'Avaliei errado o final da linha', 'Joguei com pressa', 'Lembrei do lance sem calcular'] as const
 /** Metas do projeto para as provas; não vêm do livro e podem mudar. */
@@ -226,13 +238,14 @@ export const quant = (l: number[], q: number) => {
 }
 /** Fase da partida não é ideia tática. */
 export const isVague = (t: string) => t === 'abertura' || t === 'meioJogo' || t.startsWith('final')
-export interface Stat { n: number; done: number; first: number; full: number; median: number; /** três em cada quatro respostas saem em até tantos segundos */ slow: number; active: number; days: number; end?: string }
+export interface Stat { n: number; done: number; /** respondidas, sem as desistências: só elas entram nos tempos */ tried: number; /** resolvidas até o fim */ solved: number; first: number; /** lances certos em cada 100 cobrados */ full: number; pts: number; max: number; median: number; /** três em cada quatro respostas saem em até tantos segundos */ slow: number; active: number; days: number; end?: string }
 export function stats(c: Campaign): Stat[] {
   return c.cycles.map((y, i) => {
     // mesma base em todos os ciclos: a anulada sai de todos
     const l = Object.entries(y.log).filter(([id]) => !c.out?.[id]).map((x) => x[1])
-    const sum = (k: number) => l.reduce((a, s) => a + s[k], 0)
-    return { n: i + 1, done: l.length, first: l.length ? (100 * sum(0)) / l.length : 0, full: l.length ? (100 * sum(1)) / sum(2) : 0, median: quant(l.map((s) => s[3]), 0.5), slow: quant(l.map((s) => s[3]), 0.75), active: Object.entries(y.days).reduce((a, [d, v]) => a + (d[0] === '#' ? 0 : v), 0), days: daysUsed(y), end: y.end }
+    const sum = (k: 0 | 1 | 2) => l.reduce((a, s) => a + s[k], 0)
+    const t = l.filter((s) => !gaveUp(s)).map((s) => s[3])
+    return { n: i + 1, done: l.length, tried: t.length, solved: l.filter(solved).length, pts: sum(1), max: sum(2), first: l.length ? (100 * sum(0)) / l.length : 0, full: l.length ? (100 * sum(1)) / sum(2) : 0, median: quant(t, 0.5), slow: quant(t, 0.75), active: Object.entries(y.days).reduce((a, [d, v]) => a + (d[0] === '#' ? 0 : v), 0), days: daysUsed(y), end: y.end }
   })
 }
 /** Rápido demais: a precisão do primeiro lance caiu mais de 5 pontos em relação ao ciclo anterior. */
@@ -259,16 +272,17 @@ export function byTheme(c: Campaign, items: Map<string, Item>): { theme: string;
 }
 
 export interface Forecast { left: number; secs: number; perDay: number; days: number; late: boolean }
-/** Previsão do ciclo em curso pelo ritmo real. Sem 10 respostas em 2 dias não há previsão. */
+/** Previsão do ciclo em curso pelo ritmo real. Sem 10 respostas de verdade em 2 dias não há previsão. */
 export function forecast(c: Campaign, day = dayOf()): Forecast | null {
   const p = phase(c, day)
   const y = cur(c)
-  if (p.k !== 'ativo' || p.done < 10 || daysUsed(y) < 2) return null
+  const t = Object.entries(y.log).filter(([id, s]) => !c.out?.[id] && !gaveUp(s)).map((x) => x[1][3])
+  if (p.k !== 'ativo' || t.length < 10 || daysUsed(y) < 2) return null
   const left = p.total - p.done
   const active = Object.entries(y.days).reduce((a, [d, v]) => a + (d[0] === '#' ? 0 : v), 0)
   const perDay = p.done / p.used
   const days = Math.ceil(left / perDay)
-  return { left, secs: (active / p.done) * left, perDay, days, late: p.used + days > p.target }
+  return { left, secs: Math.max(active / p.done, t.reduce((a, b) => a + b, 0) / t.length) * left, perDay, days, late: p.used + days > p.target }
 }
 
 export interface Part { id: 'reconhecer' | 'precisao' | 'defesa' | 'novidade' | 'retencao'; name: string; what: string; ok: number; n: number; goal?: number; /** de onde saiu, ou o que falta para haver número */ from: string }
@@ -286,8 +300,8 @@ export function parts(c: Campaign, items: Map<string, Item>): Part[] {
   const keep = test(['lembrar'])
   return [
     { id: 'reconhecer', name: 'Reconhecimento', what: 'Primeiro lance certo quando só ele é cobrado, do 6º ciclo em diante. Não se compara com a linha inteira.', ...(fast ? cnt(valid(fast.y), (s) => !!s[0]) : none), goal: GOALS.first, from: fast ? `ciclo ${fast.i + 1}` : 'aparece no 6º ciclo' },
-    { id: 'precisao', name: 'Precisão da linha', what: 'Linhas resolvidas até o fim, nos ciclos em que ela é cobrada.', ...(full ? cnt(valid(full.y), (s) => s[1] === s[2]) : none), goal: GOALS.full, from: full ? `ciclo ${full.i + 1}` : 'aparece no 1º ciclo' },
-    { id: 'defesa', name: 'Defesa e armadilhas', what: 'Posições em que o golpe tentador não funciona ou em que é preciso se defender.', ...(def.length ? cnt(def, (s) => !!s[0]) : none), from: def.length ? 'último ciclo com respostas' : 'aparece no 1º ciclo' },
+    { id: 'precisao', name: 'Posições resolvidas por inteiro', what: 'Da primeira à última jogada, sem ver a solução, nos ciclos em que a linha é cobrada.', ...(full ? cnt(valid(full.y), solved) : none), goal: GOALS.full, from: full ? `ciclo ${full.i + 1}` : 'aparece no 1º ciclo' },
+    { id: 'defesa', name: 'Defesa e armadilhas', what: 'Posições em que o golpe tentador não funciona ou em que é preciso se defender.', ...(def.length ? cnt(def, (s) => !!s[0]) : none), from: def.length ? 'último ciclo com respostas' : last ? 'nenhuma questão desse tipo até aqui' : 'aparece no 1º ciclo' },
     { id: 'novidade', name: 'Posições novas', what: 'Acertos em posições que nunca estiveram no conjunto. É a medida mais honesta do que você ganhou.', ...(fresh ? { ok: fresh.ok, n: fresh.n } : none), goal: GOALS.fresh, from: fresh ? `prova de ${fresh.day.split('-').reverse().join('/')}` : 'aparece na prova final' },
     { id: 'retencao', name: 'Memória do conjunto', what: 'Acertos em posições do próprio conjunto, dias depois. Saber de cor não prova que a ideia transfere.', ...(keep ? { ok: keep.ok, n: keep.n } : none), goal: GOALS.keep, from: keep ? `teste de ${keep.day.split('-').reverse().join('/')}` : 'aparece uma semana depois do último ciclo' },
   ]

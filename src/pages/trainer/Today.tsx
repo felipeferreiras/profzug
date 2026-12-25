@@ -4,15 +4,16 @@ import { Icon } from '../../components/Icon'
 import { buildPlan, TIMES, type Task } from '../../lib/plan'
 import { finalsShare, levelGuess } from '../../lib/finais'
 import { dayOf, phase, restDays } from '../../lib/ciclos'
-import { useStore, setState, today } from '../../lib/store'
+import { useStore, useToday, setState, today } from '../../lib/store'
 import type { GameRecord } from '../../lib/record'
 
 /** Uma tarefa conta como feita quando é aberta: o app não consegue medir o treino inteiro, e a tela diz isso. */
 export function usePlan(recs: GameRecord[]) {
   const s = useStore((x) => x)
+  const day = useToday()
   const done = s.plan.day === today() ? s.plan.done : []
   // montado uma vez por dia e por tempo escolhido: não muda enquanto o aluno treina
-  const tasks = useMemo(() => buildPlan(s, recs, s.plan.minutes), [recs, s.plan.minutes, s.plan.day]) // eslint-disable-line
+  const tasks = useMemo(() => buildPlan(s, recs, s.plan.minutes), [recs, s.plan.minutes, s.plan.day, day]) // eslint-disable-line
   const open = (t: Task) => setState((x) => {
     const d = today()
     if (x.plan.day !== d) x.plan = { ...x.plan, day: d, done: [] }
@@ -25,7 +26,7 @@ export function PlanList({ recs }: { recs: GameRecord[] }) {
   const { tasks, done, open, minutes } = usePlan(recs)
   const cic = useStore((s) => s.ciclos.cur)
   const rest = cic && restDays(cic).includes(today())
-  const adapt = cic?.mode === 'livre' && phase(cic, dayOf()).k === 'descanso'
+  const ph = cic && phase(cic, dayOf())
   const total = tasks.reduce((a, t) => a + t.min, 0)
   return (
     <>
@@ -35,7 +36,7 @@ export function PlanList({ recs }: { recs: GameRecord[] }) {
           {TIMES.map((t) => <button key={t} className={minutes === t ? 'on' : ''} aria-pressed={minutes === t} onClick={() => setState((s) => (s.plan = { ...s.plan, minutes: t }))}>{t} min</button>)}
         </div>
       </div>
-      {adapt && <p className="small muted">Descanso das táticas entre dois ciclos. No modo flexível o resto do treino continua: é uma adaptação nossa, porque no método original este dia é sem xadrez.</p>}
+      {ph?.k === 'descanso' && !rest && <p className="small muted">{cic!.mode === 'livre' ? `Ciclo ${ph.n - 1} concluído. O ciclo ${ph.n} abre amanhã. No modo flexível o resto do treino continua: é uma adaptação nossa, porque no método original há um dia inteiro sem xadrez.` : `Ciclo ${ph.n - 1} concluído. Amanhã é dia de descanso, sem xadrez. Retome em ${ph.until.split('-').reverse().join('/')}.`}</p>}
       <ol className="plan sumula-dia">
         {tasks.map((t) => {
           const did = done.includes(t.id)

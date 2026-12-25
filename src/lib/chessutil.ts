@@ -45,6 +45,16 @@ export function safeChess(fen?: string): Chess {
   }
 }
 
+/** Posição em que a partida já acabou: não há o que calcular. `wp` é a barra do ponto de vista das brancas. */
+export function endOf(fen: string): { t: string; score: string; wp: number } | null {
+  const ch = safeChess(fen)
+  if (ch.isCheckmate()) return ch.turn() === 'b' ? { t: 'Xeque-mate. As brancas venceram.', score: '1-0', wp: 100 } : { t: 'Xeque-mate. As pretas venceram.', score: '0-1', wp: 0 }
+  if (ch.isStalemate()) return { t: 'Afogamento: empate.', score: '½', wp: 50 }
+  if (ch.isInsufficientMaterial()) return { t: 'Empate: não há material para dar mate.', score: '½', wp: 50 }
+  if (ch.isGameOver()) return { t: 'Empate pela regra dos 50 lances.', score: '½', wp: 50 }
+  return null
+}
+
 /** Aplica um lance UCI e retorna o Move (ou null). */
 export function playUci(ch: Chess, uci: string): Move | null {
   try {

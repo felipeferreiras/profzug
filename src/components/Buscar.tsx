@@ -2,9 +2,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { STEPS } from '../data/finais-temas'
 import endgames from '../data/endgames.json'
-import { THEMES } from '../data/openings'
+import { OPENINGS_PT, THEMES } from '../data/openings'
 import { STUDIES } from '../data/studies'
-import { SECTIONS } from '../lib/nav'
+import { SECTIONS, openingHref } from '../lib/nav'
+import type { Report } from '../lib/profile'
 import { go } from '../lib/router'
 import { useStore } from '../lib/store'
 import { Icon } from './Icon'
@@ -14,9 +15,10 @@ const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 const FIXED: Item[] = [
   ...SECTIONS.flatMap((s) => [{ t: s.t, k: 'Tela', href: s.href }, ...s.subs.filter((x) => x.href !== s.href).map((x) => ({ t: x.t, k: s.t, href: x.href }))]),
   { t: 'Revisão de táticas', k: 'Treino', href: '#/taticas/revisao' },
-  { t: 'Ciclos de táticas', k: 'Treino', href: '#/taticas/ciclos' },
+  { t: 'Ciclos de táticas', k: 'Treino', href: '#/taticas/ciclos', plus: 'woodpecker woldpecker wodpecker pica-pau pica pau método axel smith tikkanen repetição conjunto' },
   { t: 'Corrida de três minutos', k: 'Treino', href: '#/taticas/corrida' },
   { t: 'Peças penduradas', k: 'Treino', href: '#/taticas/penduradas' },
+  { t: 'Curso de finais', k: 'Treino', href: '#/finais', plus: 'silman método endgame etapas' },
   { t: 'Finais misturados', k: 'Treino', href: '#/finais/misturado' },
   { t: 'Planos', k: 'Conta', href: '#/planos' },
   { t: 'Configurações', k: 'Conta', href: '#/config', plus: 'backup som tabuleiro lichess movimento' },
@@ -25,6 +27,12 @@ const FIXED: Item[] = [
   ...Object.entries(THEMES).map(([id, t]) => ({ t, k: 'Tema de tática', href: '#/taticas/tema/' + id })),
   ...STUDIES.map((s) => ({ t: s.title, k: 'Estudo', href: '#/estudos/' + s.id, plus: s.tags.join(' ') })),
 ]
+/** Aberturas: as que a pessoa joga levam às partidas dela; as outras dizem o que falta para abrir. */
+export function openings(r?: Report): Item[] {
+  const mine = (r?.openings ?? []).map((o) => ({ t: o.family, k: `Sua abertura, de ${o.color === 'w' ? 'brancas' : 'pretas'}`, href: openingHref(o.color, o.family) }))
+  const have = new Set(mine.map((x) => x.t))
+  return [...mine, ...[...new Set(Object.values(OPENINGS_PT))].filter((t) => !have.has(t)).map((t) => ({ t, k: r ? 'Abertura: sem partidas suas no Raio-X' : 'Abertura: faça o Raio-X para treinar', href: '#/perfil' }))]
+}
 
 export const openSearch = () => window.dispatchEvent(new Event('fortaleza:buscar'))
 export default function Buscar() {
@@ -33,6 +41,7 @@ export default function Buscar() {
   const [q, setQ] = useState('')
   const [at, setAt] = useState(0)
   const own = useStore((s) => s.studies)
+  const report = useStore((s) => s.profile.report) as Report | undefined
   useEffect(() => {
     const open = () => { if (!box.current?.open) { setQ(''); setAt(0); box.current?.showModal() } }
     const key = (e: KeyboardEvent) => {
@@ -46,14 +55,14 @@ export default function Buscar() {
   }, [])
   const hits = useMemo(() => {
     const words = plain(q).split(/\s+/).filter(Boolean)
-    const all = [...own.map((s) => ({ t: s.title, k: 'Meu estudo', href: '#/estudos/' + s.id, plus: '' })), ...FIXED]
+    const all = [...own.map((s) => ({ t: s.title, k: 'Meu estudo', href: '#/estudos/' + s.id, plus: '' })), ...openings(report), ...FIXED]
     if (!words.length) return FIXED.slice(0, 9)
     return all.map((x) => {
       const t = plain(x.t), rest = plain(`${x.t} ${x.k} ${x.plus ?? ''}`)
       if (!words.every((w) => rest.includes(w))) return null
       return { x, n: t.startsWith(words[0]) ? 0 : t.split(/\s+/).some((p) => p.startsWith(words[0])) ? 1 : t.includes(words[0]) ? 2 : 3 }
     }).filter((x) => x !== null).sort((a, b) => a.n - b.n).slice(0, 9).map((h) => h.x)
-  }, [q, own])
+  }, [q, own, report])
   const pick = (x?: Item) => { if (!x) return; box.current?.close(); go(x.href) }
   const move = (d: number) => {
     const n = (at + d + hits.length) % Math.max(1, hits.length)

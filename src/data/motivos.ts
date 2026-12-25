@@ -2,7 +2,7 @@
 export interface Motif { name: string; what: string; slip: string; t?: string; href?: string }
 export const MOTIFS: { group: string; list: Motif[] }[] = [
   { group: 'Atacar', list: [
-    { name: 'Garfo', what: 'Uma peça ameaça duas ao mesmo tempo, e só dá para salvar uma.', slip: 'Esquecer que uma das atacadas pode sair com xeque.', t: 'garfo' },
+    { name: 'Garfo', what: 'Uma peça ataca dois ou mais alvos ao mesmo tempo. Antes de contar o ganho, confira se o adversário pode capturar o atacante, dar xeque ou defender os dois alvos.', slip: 'Esquecer que uma das atacadas pode sair com xeque.', t: 'garfo' },
     { name: 'Cravada', what: 'Uma peça está na linha de ataque de outra, com algo mais valioso atrás. Se atrás está o rei, ela só pode andar na própria linha da cravada: é a cravada absoluta. Se é a dama ou outra peça, ela pode sair, mas costuma custar caro: é a relativa.', slip: 'Tratar a relativa como absoluta. Depois de 1.e4 e5 2.Cf3 d6 3.Bc4 Bg4 4.Cc3 g6, o cavalo de f3 está cravado na dama e mesmo assim joga: 5.Cxe5! Bxd1 6.Bxf7+ Re7 7.Cd5 mate.', t: 'cravada' },
     { name: 'Espeto', what: 'A peça valiosa está na frente, precisa sair e entrega a de trás.', slip: 'Dar o xeque sem ver se a peça de trás ficou protegida.', t: 'espeto' },
     { name: 'Ataque descoberto', what: 'Uma peça sai e abre a linha de outra. A que saiu também ameaça.', slip: 'Olhar só para a linha aberta e perder a peça que se moveu.', t: 'ataqueDescoberto' },

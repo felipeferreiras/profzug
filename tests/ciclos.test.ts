@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { Chess } from 'chess.js'
 import { MOTIFS } from '../src/data/motivos'
 import { THEMES } from '../src/data/openings'
-import { TARGETS, addDays, answer, buildSet, byTheme, cur, daysUsed, dayOf, diff, drawTest, extend, freeze, itemsOf, isTrapTurn, nextCycle, nextId, phase, reserved, restUntil, sizeFor, start, stats, stubborn, tooFast, type Campaign, type Item, type Trap } from '../src/lib/ciclos'
+import { SAFE_SECS, forecast, gaveUp, paceOf, parts, solved, TARGETS, addDays, answer, buildSet, byTheme, cur, daysUsed, dayOf, diff, drawTest, extend, freeze, itemsOf, isTrapTurn, nextCycle, nextId, phase, reserved, restUntil, sizeFor, start, stats, stubborn, tooFast, type Campaign, type Item, type Trap } from '../src/lib/ciclos'
 import { sanitizeState } from '../src/lib/sanitize'
 import { buildPlan } from '../src/lib/plan'
 import type { BankPuzzle } from '../src/lib/bank'
@@ -186,4 +186,36 @@ test('datas locais e temas das ideias existem', () => {
   assert.equal(diff('2026-12-31', '2027-01-02'), 2)
   assert.equal(dayOf(at('2026-03-01')), '2026-03-01')
   for (const m of MOTIFS.flatMap((g) => g.list)) assert.ok(m.href || (THEMES[m.t!] && raw.temas.includes(m.t!)), m.name)
+})
+test('desistências: 30 trabalhadas, 2 resolvidas; o tempo só olha para o que foi respondido', () => {
+  const set = (hit: number, n = 30) => { let c = make('fiel', ids.slice(0, n)); for (let i = 0; i < n; i++) c = answer(c, ids[i], i < hit ? [1, 2, 2, 20] : [0, 0, 2, 0, 1], 20, D0); return c }
+  const s = stats(set(2))[0]
+  assert.deepEqual([s.done, s.tried, s.solved, s.median, s.slow], [30, 2, 2, 20, 20])
+  assert.deepEqual([stats(set(0))[0].tried, stats(set(0))[0].median], [0, 0])
+  assert.deepEqual([stats(set(24, 24))[0].tried, stats(set(24, 24))[0].solved], [24, 24])
+  // registro antigo, sem a marca; erro de verdade; e o registro inteiro sobrevive ao armazenamento
+  assert.equal(gaveUp([0, 0, 1, 0]), true)
+  assert.equal(gaveUp([0, 0, 1, 9]), false)
+  assert.equal(solved([1, 2, 2, 5, 1]), false)
+  const back = sanitizeState(JSON.parse(JSON.stringify({ ciclos: { cur: set(2), past: [] } }))).ciclos.cur!
+  assert.deepEqual(stats(back), stats(set(2)))
+  // previsão: dois dias e trinta posições, mas quase tudo sem resposta
+  let f = make('livre'); for (let i = 0; i < 30; i++) f = answer(f, ids[i], [0, 0, 2, 0, 1], 1, i < 15 ? D0 : addDays(D0, 1))
+  assert.equal(forecast(f, addDays(D0, 1)), null)
+})
+test('ritmo da prova: pouca resposta conta com folga e não aumenta o conjunto', () => {
+  assert.deepEqual(paceOf({ secs: 0, n: 24, tried: 0 }), { secs: SAFE_SECS, sure: false })
+  assert.deepEqual(paceOf({ secs: 3, n: 24, tried: 2 }), { secs: SAFE_SECS, sure: false })
+  assert.deepEqual(paceOf({ secs: 35, n: 24, tried: 24 }), { secs: 35, sure: true })
+  assert.deepEqual(paceOf({ secs: 35, n: 24 }), { secs: 35, sure: true })
+  assert.ok(sizeFor(60, paceOf({ secs: 0, n: 24, tried: 0 }).secs + 12, 2000) < sizeFor(60, 12, 2000))
+})
+test('três de quatro lances não é o mesmo que duas de três posições', () => {
+  let c = make('livre', ids.slice(0, 3))
+  c = answer(answer(answer(c, 'x0', [1, 2, 2, 9], 9, D0), 'x1', [1, 1, 1, 9], 9, D0), 'x2', [0, 0, 1, 9], 9, D0)
+  const s = stats(c)[0]
+  assert.deepEqual([s.pts, s.max, s.full, s.solved, s.done], [3, 4, 75, 2, 3])
+  const p = parts(c, new Map()).find((x) => x.id === 'precisao')!
+  assert.deepEqual([p.ok, p.n, p.name], [2, 3, 'Posições resolvidas por inteiro'])
+  assert.equal(parts(c, new Map()).find((x) => x.id === 'defesa')!.from, 'nenhuma questão desse tipo até aqui')
 })

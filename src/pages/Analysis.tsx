@@ -15,7 +15,8 @@ import { parsePgn, newTree, toPgn, mainline, splitPgn, deleteNode, promoteVariat
 import { START_FEN, sanPt, uciLineToSan, formatLine, type Color } from '../lib/chessutil'
 import { reviewGame, KLASS_INFO, type GameReview, type Klass } from '../lib/review'
 import { explainMove, MOTIF_LABEL } from '../lib/explain'
-import { gainXp, setState } from '../lib/store'
+import { hash } from '../lib/ciclos'
+import { gainOnce, setState } from '../lib/store'
 import { toast } from '../lib/router'
 import { fmtEval } from '../lib/engine'
 
@@ -69,8 +70,9 @@ export default function Analysis({ args }: { args: string[] }) {
     r.moves.forEach((m, i) => (map[ml[i + 1].id] = m.klass))
     setReviewMap(map)
     setProgress(null)
-    gainXp(30, 'review')
-    toast('Revisão pronta · +30 XP')
+    // a mesma partida, com outro cabeçalho ou outra formatação, continua sendo a mesma
+    const paid = gainOnce('rev:' + hash([ml[0].fen, ...moves.map((m) => m.uci)].join(' ')).toString(36), 1, 30, 'review')
+    toast(paid ? 'Revisão pronta · +30 XP' : 'Revisão pronta. O XP desta partida já foi contado.')
   }
   const engine_stop = () => setEngineOn(false)
 
@@ -170,7 +172,7 @@ export default function Analysis({ args }: { args: string[] }) {
         <div className="board-col">
           <div className="player"><span className="clr" style={{ background: orientation === 'w' ? '#333' : '#eee' }} />{orientation === 'w' ? black : white}</div>
           <div className={'board-wrap' + (engineOn ? '' : ' nobar')}>
-            {engineOn && <EvalBar line={best} orientation={orientation} />}
+            {engineOn && <EvalBar fen={t.node.fen} line={best} orientation={orientation} />}
             <Board
               fen={t.node.fen}
               orientation={orientation}
@@ -223,6 +225,7 @@ export default function Analysis({ args }: { args: string[] }) {
               ) : (
                 <div className="row">
                   <button className="btn gold" onClick={runReview}><Icon n="revisar" />Revisar partida</button>
+                  <span className="tiny muted">Livre: não gasta as análises do Raio-X. O XP vale uma vez por partida.</span>
                   {review && <button className="btn" onClick={toTrainMistakes}><Icon n="alvo" />Treinar meus erros</button>}
                 </div>
               )}

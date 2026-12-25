@@ -32,4 +32,6 @@
 
 **Novo visual (2026-12-25):** abertura em 3D em que a câmera sobe e entrega um tabuleiro jogável, capas dos cursos com a mesma cena, finais em trilho de etapas, estudos e aberturas em galeria de posições, Hoje e Progresso sem grade de caixas. Interações novas: busca geral (Ctrl/⌘ K), aviso com desfazer, segurar para apagar tudo, ordem dos capítulos por arrasto ou botão, marcador que desliza nas abas e no menu.
 
+**Terceira revalidação (2026-12-25):** o descanso dos ciclos diz a data certa e vira à meia-noite com a página aberta; o foco da semana só promete o que está no treino; desistências saem dos tempos, da previsão e do tamanho do conjunto; lances corretos e posições inteiras aparecem separados; o motor reconhece mate, afogamento e empate; XP de revisão e de Raio-X não se repete (`gainOnce`); busca por método e por abertura; data da versão em Configurações.
+
 **Antes do lançamento:** quando o sistema for dado como pronto, lembrar o responsável da política de privacidade (rascunho pendente).

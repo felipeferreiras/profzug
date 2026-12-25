@@ -114,6 +114,8 @@ export interface State {
   ciclos: Ciclos
   /** Consumo do plano: período (dia ou mês) e quantidade. */
   usage: Partial<Record<Meter, { p: string; n: number }>>
+  /** O que já rendeu XP e não rende de novo: partida revisada, Raio-X até tal partida. */
+  paid: Record<string, number>
   lessons: Record<string, { done: boolean; score: number }>
   studies: StudyRef[]
   studyProgress: Record<string, number> // capítulos vistos
@@ -173,6 +175,7 @@ const DEFAULT: State = {
   finalsReal: {},
   ciclos: { past: [] },
   usage: {},
+  paid: {},
   lessons: {},
   studies: [],
   studyProgress: {},
@@ -350,6 +353,21 @@ export function gainXp(amount: number, kind?: Mission['kind']) {
       }
     }
   })
+}
+/** XP que não se repete: paga só se `mark` passar do que já foi pago nessa chave. Diz se pagou. */
+export function gainOnce(key: string, mark: number, amount: number, kind?: Mission['kind']): boolean {
+  if (mark <= (state.paid[key] ?? 0)) return false
+  setState((s) => { s.paid = { ...s.paid, [key]: mark } })
+  gainXp(amount, kind)
+  return true
+}
+/** O dia de hoje, que vira sozinho à meia-noite mesmo com a página aberta. */
+export function useToday(): string {
+  return useSyncExternalStore((cb) => {
+    const id = window.setInterval(cb, 20_000)
+    document.addEventListener('visibilitychange', cb)
+    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', cb) }
+  }, today)
 }
 
 export function ensureMissions() {

@@ -1,5 +1,5 @@
 /** Nomes de aberturas em pt-BR (famílias) e temas de puzzles. */
-const MAP: Record<string, string> = {
+export const OPENINGS_PT: Record<string, string> = {
   'Sicilian Defense': 'Defesa Siciliana', 'Sicilian Defence': 'Defesa Siciliana',
   'Italian Game': 'Jogo Italiano', 'Giuoco Piano': 'Giuoco Piano',
   'Ruy Lopez': 'Ruy López (Espanhola)', 'Spanish Game': 'Ruy López (Espanhola)', 'Ruy Lopez Opening': 'Ruy López (Espanhola)',
@@ -30,8 +30,8 @@ const MAP: Record<string, string> = {
 }
 export function openingPt(name: string): string {
   if (!name) return 'Desconhecida'
-  if (MAP[name]) return MAP[name]
-  for (const k of Object.keys(MAP)) if (name.startsWith(k)) return MAP[k]
+  if (OPENINGS_PT[name]) return OPENINGS_PT[name]
+  for (const k of Object.keys(OPENINGS_PT)) if (name.startsWith(k)) return OPENINGS_PT[k]
   return name
 }
 

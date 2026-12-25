@@ -5,6 +5,7 @@ import { BRAND } from './src/config/brand.ts'
 // base relativo: o build roda em qualquer hospedagem estática (Vercel, Netlify, Cloudflare Pages, S3)
 export default defineConfig({
   base: './',
+  define: { __VERSAO__: JSON.stringify([new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }), process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7)].filter(Boolean).join(' · ')) },
   plugins: [
     react(),
     // título e descrição do index.html vêm de src/config/brand.ts

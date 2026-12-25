@@ -4,6 +4,7 @@
  * Produção: usar um proxy com cache (docs/ARQUITETURA.md) — o Chess.com às vezes
  * responde sem cabeçalho CORS e aplica limite de taxa (HTTP 429).
  */
+import { openingHref } from './nav'
 import { getState } from './store'
 import { viaProxy } from './proxy'
 import { openingPt } from '../data/openings'
@@ -463,7 +464,7 @@ export function buildReport(games: NGame[], users: Report['users'], ratings: Rep
   return report
 }
 
-export const openingHref = (color: 'w' | 'b', family: string) => `#/perfil/abertura/${color}/${encodeURIComponent(family)}`
+export { openingHref }
 /** Notas com amostra e diagnóstico em linguagem direta. */
 export function diagnose(r: Report) {
   const losses = r.wdl.l || 1
