@@ -31,9 +31,9 @@ export default function Palco({ back }: { back?: boolean }) {
       const { width: W, height: H } = el.getBoundingClientRect()
       const t = W < H, m = t ? TALL : WIDE
       const k = Math.max(W / m.w, H / m.h)
-      const side = Math.floor(Math.min(m.side * k, W - 24, t ? H - 330 : H - HEAD - 40) / 8) * 8
+      const side = Math.floor(Math.min(m.side * k, W - 14, t ? H - 330 : H - HEAD - 40) / 8) * 8
       setTall(t)
-      setAt({ side, x: Math.min(W / 2 + m.dx * k, W - side / 2 - 12), y: t ? Math.min(H / 2, H - side / 2 - 200) : Math.max(H / 2, HEAD + side / 2 + 8) })
+      setAt({ side, x: Math.min(W / 2 + m.dx * k, W - side / 2 - 7), y: t ? Math.min(H / 2, H - side / 2 - 200) : Math.max(H / 2, HEAD + side / 2 + 8) })
     }
     put()
     const r = new ResizeObserver(put)
