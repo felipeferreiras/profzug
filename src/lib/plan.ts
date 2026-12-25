@@ -3,14 +3,24 @@ import { patterns, breaks, repertoire, PATTERNS, type RepGame } from './coach'
 import { masteryOf, nextAction } from './mastery'
 import { dueItems, type State } from './store'
 import { dueFinals, everyDays, levelGuess, nextFinal, themeOf } from './finais'
+import { dayOf, phase } from './ciclos'
 import type { GameRecord } from './record'
 import type { IconName } from '../components/Icon'
 
 export interface Task { id: string; min: number; title: string; why: string; href: string; icon: IconName }
 export const TIMES = [15, 20, 40] as const
 
-export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'puzzle' | 'labs' | 'endgames'> & Partial<Pick<State, 'finals' | 'finalsCourse' | 'skills' | 'profile'>>, recs: GameRecord[], minutes: number, now = Date.now()): Task[] {
+export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'puzzle' | 'labs' | 'endgames'> & Partial<Pick<State, 'finals' | 'finalsCourse' | 'ciclos' | 'skills' | 'profile'>>, recs: GameRecord[], minutes: number, now = Date.now()): Task[] {
   const out: Task[] = []
+  // ciclos em curso: são a tática do dia; no modo fiel, o dia de descanso é sem xadrez
+  const cic = s.ciclos?.cur
+  const ph = cic && phase(cic, dayOf(now))
+  if (cic && ph?.k === 'descanso' && cic.mode === 'fiel') return [{ id: 'desc', min: 5, title: 'Dia de descanso', why: 'Entre um ciclo e outro, um dia inteiro sem xadrez. Volte amanhã.', href: '#/taticas/ciclos', icon: 'check' }]
+  const cycle: Task | null = !cic || !ph || ph.k === 'descanso' ? null
+    : ph.k === 'ativo' ? (ph.doneToday >= ph.today ? null : { id: 'cic', min: 10, title: `Ciclo ${ph.n}: ${ph.today - ph.doneToday} posições`, why: `${ph.done} de ${ph.total} feitas. Mesmo conjunto, mesma ordem.`, href: '#/taticas/ciclos/treino', icon: 'taticas' })
+      : ph.k === 'fim' && !ph.test && !ph.redo ? null : { id: 'cic', min: 10, title: ph.k === 'pronto' ? `Começar o ciclo ${ph.n}` : 'Próximo passo dos ciclos', why: 'O descanso acabou.', href: '#/taticas/ciclos', icon: 'taticas' }
+  if (cycle?.why === 'O descanso acabou.' && ph?.k !== 'pronto') cycle.why = 'Há uma prova ou uma escolha esperando você.'
+  if (cycle) out.push(cycle)
   const due = dueItems(s.srs).length
   const dueRep = dueItems(s.repertoire).length
   if (due) out.push({ id: 'rev', min: 5, title: `Revisar ${Math.min(due, 10)} ${due === 1 ? 'posição' : 'posições'}`, why: 'Está na hora de provar que você lembra.', href: '#/taticas/revisao', icon: 'revisao' })
@@ -22,7 +32,7 @@ export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'pu
   const top = open.slice(0, 3)
   const main = top.length ? top[day % top.length] : undefined
   if (main) out.push({ id: 'pad:' + main.p.id, min: 5, title: PATTERNS[main.p.id].label, why: `Aconteceu em ${main.p.games} de ${recs.length} partidas. ${main.act!.label}.`, href: main.act!.href, icon: 'alvo' })
-  else out.push({ id: 'tat', min: 5, title: 'Táticas do seu nível', why: recs.length ? 'Nenhuma dificuldade recorrente pendente hoje.' : 'Analise suas partidas para o plano mirar nos seus erros.', href: '#/taticas/trilha', icon: 'taticas' })
+  else if (!cic || ph?.k === 'fim') out.push({ id: 'tat', min: 5, title: 'Táticas do seu nível', why: recs.length ? 'Nenhuma dificuldade recorrente pendente hoje.' : 'Analise suas partidas para o plano mirar nos seus erros.', href: '#/taticas/trilha', icon: 'taticas' })
   if (dueRep) out.push({ id: 'rep', min: 5, title: `Revisar ${dueRep} ${dueRep === 1 ? 'linha' : 'linhas'} de abertura`, why: 'Linhas do seu repertório que venceram hoje.', href: '#/aberturas', icon: 'repertorio' })
   out.push({ id: 'real', min: 5, title: 'Partida real', why: 'Posições misturadas, sem dizer o tema: é assim que a tática aparece no jogo.', href: '#/laboratorio/real', icon: 'taticas' })
   const finals = s.finals ?? {}

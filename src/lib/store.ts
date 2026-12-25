@@ -3,6 +3,7 @@
  */
 import type { Check } from './checks'
 import type { Finals, FinalsCourse } from './finais'
+import type { Ciclos } from './ciclos'
 import type { Meter } from './usage'
 import type { PlanId } from '../config/plans'
 import type { Tour } from './skills'
@@ -108,6 +109,8 @@ export interface State {
   finalsCourse: FinalsCourse
   /** Finais do aluno conferidos na tabela: lances conferidos, escorregões, temas do material e data da partida. */
   finalsReal: Record<string, { n: number; slips: number; themes: string[]; date: number }>
+  /** Táticas por ciclos: conjunto em curso, provas e conjuntos antigos. */
+  ciclos: Ciclos
   /** Consumo do plano: período (dia ou mês) e quantidade. */
   usage: Partial<Record<Meter, { p: string; n: number }>>
   lessons: Record<string, { done: boolean; score: number }>
@@ -154,6 +157,7 @@ const DEFAULT: State = {
   finals: {},
   finalsCourse: { steps: {} },
   finalsReal: {},
+  ciclos: { past: [] },
   usage: {},
   lessons: {},
   studies: [],
@@ -195,13 +199,22 @@ export function setState(fn: (s: State) => void) {
   state = next
   subs.forEach((f) => f())
   clearTimeout(saveTimer)
-  saveTimer = window.setTimeout(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(state))
-    } catch {
-      /* cota cheia: ignora */
-    }
-  }, 200)
+  saveTimer = window.setTimeout(save, 200)
+}
+function save() {
+  clearTimeout(saveTimer)
+  saveTimer = 0
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state))
+  } catch {
+    /* cota cheia: ignora */
+  }
+}
+// fechar a aba ou trocar de app antes dos 200 ms não pode perder a última ação
+if (typeof document !== 'undefined') {
+  const flush = () => { if (saveTimer) save() }
+  window.addEventListener('pagehide', flush)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush() })
 }
 export function useStore<T>(sel: (s: State) => T): T {
   return useSyncExternalStore(
@@ -215,6 +228,7 @@ export function useStore<T>(sel: (s: State) => T): T {
 /** Apaga tudo o que o app guarda neste navegador, inclusive dados da versão antiga e da aba. */
 export function resetAll() {
   clearTimeout(saveTimer) // senão uma gravação pendente traria os dados de volta
+  saveTimer = 0
   for (const k of [KEY, OLD_KEY]) localStorage.removeItem(k)
   for (const k of ['fx-analise', 'li-pkce']) sessionStorage.removeItem(k)
   state = structuredClone(DEFAULT)

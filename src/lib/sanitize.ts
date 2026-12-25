@@ -7,6 +7,7 @@
 import type { State, SrsItem, OwnPuzzle, StudyRef, Mission, TrainLog, CalcLog, DiaryEntry } from './store'
 import type { Tour } from './skills'
 import type { Final, FinalsCourse } from './finais'
+import type { Campaign, Ciclos, Cycle, Past, Score, Test } from './ciclos'
 import type { GameRecord, MyMove, ErrorRec, Threat } from './record'
 import type { Report, NGame, OpeningRow } from './profile'
 
@@ -138,6 +139,23 @@ const visit = opt(obj<{ id: string; at: string }>({ id: str(), at: str() }))
 
 const meter = opt(obj<{ p: string; n: number }>({ p: str(10), n: num(0, 0) }))
 
+const score: Fix<Score> = (v) => (v as unknown[]).map((x) => num(0, 0)(x)) as Score
+const isScore = (v: unknown) => Array.isArray(v) && v.length === 4
+const DAY = /^\d{4}-\d\d-\d\d$/
+const day: Fix<string> = (v) => (typeof v === 'string' && DAY.test(v) ? v : '2026-01-01')
+const optDay: Fix<string | undefined> = (v) => (typeof v === 'string' && DAY.test(v) ? v : undefined)
+const testShape = obj<Test>({
+  kind: oneOf('entrada', 'final', 'lembrar'), day, ok: num(0, 0), n: num(0, 0), level: num(0, 0, 3500), secs: num(0, 0), weak: strs,
+  traps: (v) => (Array.isArray(v) ? [num(0, 0)(v[0]), num(0, 0)(v[1])] : [0, 0]),
+})
+const campaign: Fix<Campaign | undefined> = (v) => {
+  const c = obj<Campaign>({
+    id: num(0, 0), mode: oneOf('livre', 'fiel'), minutes: num(90, 10), days: int(5, 1, 7), level: num(1200, 0, 3500), order: strs, frozen: bool(false),
+    cycles: list(obj<Cycle>({ start: day, end: optDay, log: map(score, isScore), days: numMap })), why: map(str(40), (x) => typeof x === 'string'), tests: list(testShape), ended: optDay,
+  })(v)
+  return c.order.length && c.cycles.length ? c : undefined
+}
+
 const STATE = obj<State>({
   version: () => 1,
   name: str(),
@@ -170,6 +188,7 @@ const STATE = obj<State>({
     steps: map(obj<FinalsCourse['steps'][string]>({ tries: num(0, 0), best: int(0, 0, 10), passed: optNum, miss: strs })),
   }),
   finalsReal: map(obj<State['finalsReal'][string]>({ n: int(0, 0, 40), slips: int(0, 0, 40), themes: strs, date: num() })),
+  ciclos: obj<Ciclos>({ entry: opt(testShape), cur: opt(campaign), past: list(obj<Past>({ id: num(0, 0), size: num(0, 0), day: str(10), first: nums, secs: nums })) }),
   usage: obj<State['usage']>({ deep: meter, puzzles: meter, finals: meter, opponents: meter }),
   lessons: map(obj<State['lessons'][string]>({ done: bool(false), score: num() })),
   studies: list(

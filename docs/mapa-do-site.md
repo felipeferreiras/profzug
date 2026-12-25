@@ -48,6 +48,8 @@
 |---|---|---|---|---|
 | `#/laboratorio` | `Lab.tsx` | Treinos de percepção e decisão: `/real` (posições misturadas), `/visao/:exercicio`, `/profilaxia`, `/sacrificios`, `/trocas`, `/intuicao`, `/mestres` (e `/mestres/partida/:lado/:pgn`), `/competencias`, `/desafio` (e `/desafio/:semana/:divisao/:resultado`) | Menu; Home; plano do dia | `#/analise/fen/:fen`, `#/treinador`, `#/taticas/revisao` |
 | `#/taticas` = `#/taticas/trilha` | `Tactics.tsx` (`Trail`) | Trilha com mais de 2.400 puzzles e filtro por tema, escolhidos perto do rating do aluno | Menu; menu do celular; "Treinar táticas" e trilha da Home; plano do Raio-X | Abas da página; "Analisar posição" (`PuzzlePlayer`) → `#/analise/fen/:fen` |
+| `#/taticas/tema/:tema` | `Tactics.tsx` (`Trail`) | Trilha já filtrada por um tema | Ideias táticas; erros por tema dos ciclos | Igual à trilha |
+| `#/taticas/ciclos` | `cycles/Cycles.tsx` | Táticas por ciclos: prova de entrada, montagem do conjunto, painel do ciclo, descanso, resultados. `/treino`, `/entrada`, `/final`, `/lembrar`, `/ideias` | Aba; plano do dia | Trilha por tema; `#/analise/fen/:fen`; `#/planos` |
 | `#/taticas/p/:id` | `Tactics.tsx` (`Trail`) | Abre a trilha num puzzle específico | Puzzle do dia da Home | Igual à trilha. Id inexistente abre outro puzzle sem aviso |
 | `#/taticas/penduradas` | `Hanging.tsx` | Rodada de 8 posições: marcar as peças que podem ser capturadas com lucro, dos dois lados. Três níveis; até 2 posições vêm das partidas do aluno | Aba; "Treinar peças penduradas" na explicação do erro da Análise | "Outra rodada"; trilha; "Analisar posição" → `#/analise/fen/:fen` |
 | `#/taticas/corrida` | `Tactics.tsx` (`Rush`) | Corrida: 3 min, 3 vidas, recorde pessoal | Aba; plano do Raio-X ("Relógio") | Aba seguinte; nada mais |
@@ -329,6 +331,7 @@ Estado único `State` em `src/lib/store.ts`, salvo em `localStorage['fortaleza-v
 | Raio-X (`perfil`) | `profile` | `profile` (usuários, `report`, `scannedAt`), `own` (até 120), XP 40 e 60, missão `review` | `api.chess.com` (ou o proxy em `settings.proxy`), `lichess.org/api/games/user`, perfil do Lichess; Stockfish local; `sessionStorage['fx-analise']` | `demo.ts`, `openings.ts` (nomes em português) |
 | Táticas: trilha, `p/:id`, revisão | `puzzle`, `srs` | `puzzle` (rating Elo, tentativas, temas, vistos), `srs[id]`, XP, missão `puzzles` | nada | `puzzles.json`, `THEMES` |
 | Táticas: corrida | `puzzle.best.rush` | `puzzle.best.rush`, XP | nada | `puzzles.json` |
+| Táticas: ciclos | `ciclos`, `puzzle.seen`, `settings.plan` | `ciclos` (conjunto, ciclos, provas), XP | Stockfish local (só em "Por que não?") | `banco.json`, `armadilhas.json`, `motivos.ts` |
 | Táticas: seus erros | `own` | `srs['own:'+id]`, XP | link da partida original | nada |
 | Táticas: diário | nada | XP 15 (não grava rating nem srs) | `lichess.org/api/puzzle/daily` | nada |
 | Táticas: temas | `puzzle` | nada | nada | `THEMES` |

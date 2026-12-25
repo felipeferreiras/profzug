@@ -31,6 +31,7 @@ Cada partida é analisada uma vez e vira um registro permanente. Todos os diagn�
 | `src/lib/srs.ts` | Revisão com FSRS (`ts-fsrs`). Converte itens do agendador antigo; `kept` conta acertos sem ajuda em outro dia |
 | `src/lib/plan.ts` | Plano do dia de 15, 20 ou 40 minutos |
 | `src/lib/finais.ts`, `src/data/finais*.{ts,json}`, `tools/gen_finais.py` | Curso de finais; exercícios gerados e conferidos por tabela (até 6 peças) |
+| `src/lib/ciclos.ts`, `src/pages/cycles/`, `src/data/armadilhas.json`, `tools/gen_armadilhas.py` | Táticas por ciclos (protocolo Woodpecker): conjunto fixo, prazos 28, 14, 7, 4, 2, 1, 1, descanso, provas com 1/7 do banco reservado. Trocar `banco.json` tira do conjunto as posições que sumirem |
 | `src/config/plans.ts`, `src/lib/usage.ts`, `src/components/LimitNote.tsx` | Limites por plano e contagem de uso. `ENFORCE = false` libera o nível Pro durante os testes. No navegador o limite é contornável; custo de servidor precisa ser contado no servidor |
 | `src/lib/advantage.ts`, `src/lib/tablebase.ts` | Conversão e salvamento de posições; finais com até 7 peças |
 | `src/lib/formations.ts`, `src/lib/habits.ts` | Formações de peões com nome; mapa de casas, relógio e fatos das trocas |

@@ -3,6 +3,7 @@ import PuzzlePlayer, { type PuzzleSpec } from '../components/PuzzlePlayer'
 import Coach from '../components/Coach'
 import { Gate } from '../components/LimitNote'
 import Hanging from './Hanging'
+import Cycles from './cycles/Cycles'
 import { useBank, bankSpec, pick, logPuzzle, type BankPuzzle } from '../lib/bank'
 import { THEMES } from '../data/openings'
 import { useStore, setState, getState, gainXp, srsReview, dueItems, type OwnPuzzle } from '../lib/store'
@@ -18,6 +19,7 @@ export default function Tactics({ args }: { args: string[] }) {
   const mode = args[0] ?? 'trilha'
   const tabs: [string, string][] = [
     ['trilha', 'Trilha'],
+    ['ciclos', 'Ciclos'],
     ['penduradas', 'Penduradas'],
     ['corrida', 'Corrida'],
     ['revisao', 'Revisão'],
@@ -35,26 +37,26 @@ export default function Tactics({ args }: { args: string[] }) {
         <div className="spacer" />
         <div className="tabs">
           {tabs.map(([k, t]) => (
-            <button key={k} className={mode === k || (mode === 'p' && k === 'trilha') ? 'on' : ''} onClick={() => (window.location.hash = '#/taticas/' + k)}>{t}</button>
+            <button key={k} className={mode === k || ((mode === 'p' || mode === 'tema') && k === 'trilha') ? 'on' : ''} onClick={() => (window.location.hash = '#/taticas/' + k)}>{t}</button>
           ))}
         </div>
       </div>
-      {mode === 'penduradas' ? <Hanging /> : mode === 'corrida' ? <Rush /> : mode === 'revisao' ? <Review /> : mode === 'erros' ? <Own /> : mode === 'diario' ? <Daily /> : mode === 'temas' ? <ThemeStats /> : <Trail key={args[1] ?? 'trail'} initialId={mode === 'p' ? args[1] : undefined} />}
+      {mode === 'ciclos' ? <Cycles args={args.slice(1)} /> : mode === 'penduradas' ? <Hanging /> : mode === 'corrida' ? <Rush /> : mode === 'revisao' ? <Review /> : mode === 'erros' ? <Own /> : mode === 'diario' ? <Daily /> : mode === 'temas' ? <ThemeStats /> : <Trail key={args[1] ?? 'trail'} initialId={mode === 'p' ? args[1] : undefined} initialTheme={mode === 'tema' ? args[1] : undefined} />}
     </div>
   )
 }
 
 /** Temas mais úteis primeiro; o resto fica em "mais temas". */
 const MAIN = ['garfo', 'cravada', 'espeto', 'pecaSolta', 'ataqueDescoberto', 'mateEm1', 'mateEm2', 'mateEm3', 'sacrificio', 'desvio', 'eliminacaoDefensor', 'defesa', 'promocao']
-function Trail({ initialId }: { initialId?: string }) {
+function Trail({ initialId, initialTheme }: { initialId?: string; initialTheme?: string }) {
   const bank = useBank()
-  return bank ? <TrailIn bank={bank} initialId={initialId} /> : <Loading />
+  return bank ? <TrailIn bank={bank} initialId={initialId} initialTheme={initialTheme && THEMES[initialTheme] ? initialTheme : undefined} /> : <Loading />
 }
-function TrailIn({ bank, initialId }: { bank: BankPuzzle[]; initialId?: string }) {
-  const [theme, setTheme] = useState<string | null>(null)
-  const [more, setMore] = useState(false)
+function TrailIn({ bank, initialId, initialTheme }: { bank: BankPuzzle[]; initialId?: string; initialTheme?: string }) {
+  const [theme, setTheme] = useState<string | null>(initialTheme ?? null)
+  const [more, setMore] = useState(!!initialTheme && !MAIN.includes(initialTheme))
   const next = (t: string | null, not?: string) => pick(bank, 1, { themes: t ? [t] : undefined, exclude: not ? new Set([not]) : undefined })[0] ?? bank[0]
-  const [cur, setCur] = useState<BankPuzzle>(() => bank.find((p) => p.id === initialId) ?? next(null))
+  const [cur, setCur] = useState<BankPuzzle>(() => bank.find((p) => p.id === initialId) ?? next(initialTheme ?? null))
   const rating = useStore((s) => s.puzzle.rating)
   const themes = useMemo(() => {
     const all = [...new Set(bank.flatMap((p) => p.themes))].filter((t) => THEMES[t])

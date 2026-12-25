@@ -9,6 +9,7 @@ const ROWS: { t: string; v: (l: Limits) => string; soon?: boolean; m?: Meter }[]
   { t: 'Escolher o ritmo no Raio-X', v: (l) => (l.tempo ? 'Sim' : 'Não') },
   { t: 'Análise lance a lance', v: (l) => `${n(l.deep)} partidas por mês`, m: 'deep' },
   { t: 'Puzzles novos', v: (l) => (l.puzzles === Infinity ? n(l.puzzles) : `${n(l.puzzles)} por dia`), m: 'puzzles' },
+  { t: 'Conjunto das táticas por ciclos', v: (l) => `Até ${n(l.set)} posições` },
   { t: 'Rodadas de finais', v: (l) => (l.finals === Infinity ? n(l.finals) : `${n(l.finals)} por dia`), m: 'finals' },
   { t: 'Preparar contra adversário', v: (l) => `${n(l.opponents)} por mês`, m: 'opponents' },
   { t: 'Professor com IA', v: (l) => (l.ai ? `${n(l.ai)} mensagens por mês` : 'Não'), soon: true },

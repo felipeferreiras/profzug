@@ -16,6 +16,8 @@ export interface Limits {
   deep: number
   /** puzzles novos por dia; revisão e erros próprios não contam */
   puzzles: number
+  /** maior conjunto das táticas por ciclos; resolver o conjunto não gasta puzzles do dia */
+  set: number
   /** rodadas de finais por dia (treino, provas e misturada); revisão não conta */
   finals: number
   /** adversários preparados por mês */
@@ -27,7 +29,7 @@ export interface Limits {
 }
 const INF = Infinity
 export const PLANS: Record<PlanId, { name: string; who: string; limits: Limits }> = {
-  gratis: { name: 'Grátis', who: 'Para conhecer e treinar um pouco por dia.', limits: { xray: 15, tempo: false, deep: 5, puzzles: 10, finals: 3, opponents: 1, ai: 0, sync: false } },
-  aluno: { name: 'Aluno', who: 'Para quem treina toda semana.', limits: { xray: 100, tempo: false, deep: 40, puzzles: 60, finals: 12, opponents: 10, ai: 60, sync: true } },
-  pro: { name: 'Pro', who: 'Para quem joga torneio e quer ir fundo.', limits: { xray: 300, tempo: true, deep: 200, puzzles: INF, finals: INF, opponents: 60, ai: 120, sync: true } },
+  gratis: { name: 'Grátis', who: 'Para conhecer e treinar um pouco por dia.', limits: { xray: 15, tempo: false, deep: 5, puzzles: 10, set: 50, finals: 3, opponents: 1, ai: 0, sync: false } },
+  aluno: { name: 'Aluno', who: 'Para quem treina toda semana.', limits: { xray: 100, tempo: false, deep: 40, puzzles: 60, set: 200, finals: 12, opponents: 10, ai: 60, sync: true } },
+  pro: { name: 'Pro', who: 'Para quem joga torneio e quer ir fundo.', limits: { xray: 300, tempo: true, deep: 200, puzzles: INF, set: 800, finals: INF, opponents: 60, ai: 120, sync: true } },
 }

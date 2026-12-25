@@ -7,7 +7,7 @@
 | F03 | Vários rótulos por erro | Feito. Todos os temas do detector acertam mais de 70% nos puzzles do Lichess; desvio é preciso, mas encontra só 1 em cada 5 |
 | F04 | Cache, fila, retomada, deduplicação | Já existia |
 | F05 | Plano diário e memória | Feito |
-| F06 | Puzzles do Lichess | Feito (2.432) |
+| F06 | Puzzles do Lichess | Feito (2.432). Inclui as táticas por ciclos (`#/taticas/ciclos`): prova de entrada, conjunto fixo com armadilhas e defesa, até 7 ciclos com prazo pela metade, descanso, prova com posições novas e teste de memória |
 | F07 | FSRS e migração | Feito |
 | F08 | Laboratório de visão | Feito: 7 exercícios de visão e "O que ele quer?" (profilaxia) |
 | F09 | Partida real | Feito |
