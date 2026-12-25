@@ -3,11 +3,14 @@ import { useRecords } from '../lib/memory'
 import { analyseNew, pending, recordsOf, stopAnalysis, useJob } from '../lib/scan'
 import { toast } from '../lib/router'
 import type { Report } from '../lib/profile'
+import { leftOf, limitsOf } from '../lib/usage'
+import LimitNote from './LimitNote'
 
 /** Botões para analisar as partidas ainda sem registro, com andamento. */
 export default function AnalyseMore() {
   const report = useStore((s) => s.profile.report) as Report | undefined
   const all = useRecords()
+  const state = useStore((s) => s)
   const job = useJob()
   if (!report || !all) return null
   if (job)
@@ -17,8 +20,11 @@ export default function AnalyseMore() {
         <button className="btn sm" onClick={stopAnalysis}>Parar depois desta</button>
       </div>
     )
-  const left = pending(report, recordsOf(report, all)).length
-  if (!left) return <span className="small muted">Todas as partidas baixadas já foram analisadas.</span>
+  const quota = leftOf(state, 'deep')
+  const all_ = pending(report, recordsOf(report, all)).length
+  if (!all_) return <span className="small muted">Todas as partidas baixadas já foram analisadas.</span>
+  if (!quota) return <LimitNote m="deep" />
+  const left = Math.min(all_, quota)
   const run = async (n: number) => {
     const r = await analyseNew(n)
     if (r.error) toast(`A análise parou: ${r.error}`)
@@ -29,8 +35,8 @@ export default function AnalyseMore() {
   return (
     <div className="row">
       {sizes.map((n, i) => <button key={n} className={'btn' + (i ? '' : ' pri')} onClick={() => run(n)}>Analisar {n} partidas</button>)}
-      {left <= 40 && <button className={'btn' + (sizes.length ? '' : ' pri')} onClick={() => run(left)}>Analisar {left === 1 ? 'a última' : `as ${left} restantes`}</button>}
-      <span className="tiny muted">alguns segundos por partida</span>
+      {left <= 40 && <button className={'btn' + (sizes.length ? '' : ' pri')} onClick={() => run(left)}>Analisar {left === 1 ? '1 partida' : left < all_ ? `${left} partidas` : `as ${left} restantes`}</button>}
+      <span className="tiny muted">alguns segundos por partida{quota < 1000 && limitsOf(state).deep < 1000 && ` · ${quota} no plano até o fim do mês`}</span>
     </div>
   )
 }

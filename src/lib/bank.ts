@@ -1,6 +1,7 @@
 /** Banco de puzzles (Lichess, CC0). Carregado só quando uma tela precisa. */
 import { useEffect, useState } from 'react'
 import { getState, setState, srsReview, updatePuzzleRating, gainXp } from './store'
+import { spend } from './usage'
 import { THEMES } from '../data/openings'
 import type { PuzzleSpec } from '../components/PuzzlePlayer'
 
@@ -53,8 +54,10 @@ export function pick(bank: BankPuzzle[], n: number, o: { themes?: string[]; excl
 }
 
 /** Registra o resultado: rating, temas, visto e revisão. Puzzle do banco só entra na revisão se foi errado. */
-export function logPuzzle(p: BankPuzzle, ok: boolean, hint: boolean) {
-  const { puzzle } = getState()
+export function logPuzzle(p: BankPuzzle, ok: boolean, hint: boolean, counts = true) {
+  const { puzzle, srs } = getState()
+  // revisão e provas não consomem o plano
+  if (counts && !srs[p.id]) spend('puzzles')
   const rating = updatePuzzleRating(puzzle.rating, p.rating, ok && !hint, puzzle.attempts)
   setState((st) => {
     st.puzzle.attempts++

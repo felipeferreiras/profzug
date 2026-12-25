@@ -6,7 +6,7 @@
  */
 import type { State, SrsItem, OwnPuzzle, StudyRef, Mission, TrainLog, CalcLog, DiaryEntry } from './store'
 import type { Tour } from './skills'
-import type { Final } from './finais'
+import type { Final, FinalsCourse } from './finais'
 import type { GameRecord, MyMove, ErrorRec, Threat } from './record'
 import type { Report, NGame, OpeningRow } from './profile'
 
@@ -136,6 +136,8 @@ export const sanitizeRecords = (raw: unknown): GameRecord[] => list(record, (v) 
 
 const visit = opt(obj<{ id: string; at: string }>({ id: str(), at: str() }))
 
+const meter = opt(obj<{ p: string; n: number }>({ p: str(10), n: num(0, 0) }))
+
 const STATE = obj<State>({
   version: () => 1,
   name: str(),
@@ -163,6 +165,12 @@ const STATE = obj<State>({
   ),
   endgames: map(obj<State['endgames'][string]>({ done: bool(false), tries: num(0, 0) })),
   finals: map(obj<Final>({ ok: num(0, 0), total: num(0, 0), seen: nums, best: int(0, 0, 8), passed: optNum, played: optNum, srs: opt(srsItem) })),
+  finalsCourse: obj<FinalsCourse>({
+    level: (v) => (typeof v === 'number' && v > 0 && v < 3500 ? Math.round(v) : undefined), ahead: optStr(40),
+    steps: map(obj<FinalsCourse['steps'][string]>({ tries: num(0, 0), best: int(0, 0, 10), passed: optNum, miss: strs })),
+  }),
+  finalsReal: map(obj<State['finalsReal'][string]>({ n: int(0, 0, 40), slips: int(0, 0, 40), themes: strs, date: num() })),
+  usage: obj<State['usage']>({ deep: meter, puzzles: meter, finals: meter, opponents: meter }),
   lessons: map(obj<State['lessons'][string]>({ done: bool(false), score: num() })),
   studies: list(
     obj<StudyRef>({ id: str(), title: str(), pgn: str(5_000_000), author: str(), updated: num(), video: webUrl, tags: strs }),
@@ -187,7 +195,7 @@ const STATE = obj<State>({
   settings: obj<State['settings']>({
     sound: bool(true), coords: bool(true), pieceAnim: bool(true),
     boardTheme: oneOf('verde', 'madeira', 'azul'),
-    lichessToken: optStr(500), proxy: optStr(500), humano: bool(false),
+    lichessToken: optStr(500), proxy: optStr(500), humano: bool(false), plan: maybe('gratis', 'aluno', 'pro'),
   }),
 })
 

@@ -1,6 +1,7 @@
 /** Baixar o perfil e analisar partidas: usado pelo Raio-X e pelo Treinador. */
 import { useSyncExternalStore } from 'react'
-import { fetchChessCom, fetchLichess, buildReport, diagnose, type NGame, type Report } from './profile'
+import { fetchChessCom, fetchLichess, buildReport, diagnose, type NGame, type Report, type TimeClass } from './profile'
+import { left, limitsOf, spend } from './usage'
 import { demoGames } from '../data/demo'
 import { getState, setState, gainXp, type OwnPuzzle } from './store'
 import { recordGame, keyOf, bestSan, ERR, type GameRecord } from './record'
@@ -8,7 +9,9 @@ import { loadRecords, saveRecord } from './memory'
 import { sanPt } from './chessutil'
 import { moveAccuracy } from './review'
 
-export async function scanProfile(who: 'demo' | { chesscom: string; lichess: string }, push: (m: string) => void) {
+export async function scanProfile(who: 'demo' | { chesscom: string; lichess: string }, push: (m: string) => void, tc?: TimeClass) {
+  const lim = limitsOf(getState())
+  if (!lim.tempo) tc = undefined
   const demo = who === 'demo'
   const cc = demo ? '' : who.chesscom.trim()
   const li = demo ? '' : who.lichess.trim()
@@ -21,7 +24,7 @@ export async function scanProfile(who: 'demo' | { chesscom: string; lichess: str
     if (!cc && !li) throw new Error('Informe ao menos um usuário.')
     if (cc) {
       try {
-        const r = await fetchChessCom(cc, 150, push)
+        const r = await fetchChessCom(cc, lim.xray, push, tc)
         games.push(...r.games)
         for (const k of ['chess_bullet', 'chess_blitz', 'chess_rapid', 'chess_daily']) {
           const st = (r.stats as Record<string, { last?: { rating: number }; best?: { rating: number } }>)[k]
@@ -34,7 +37,7 @@ export async function scanProfile(who: 'demo' | { chesscom: string; lichess: str
     }
     if (li) {
       try {
-        const r = await fetchLichess(li, 150, push)
+        const r = await fetchLichess(li, lim.xray, push, tc)
         games.push(...r.games)
         const perfs = (r.profile.perfs ?? {}) as Record<string, { rating: number; games: number }>
         for (const k of ['bullet', 'blitz', 'rapid', 'classical', 'puzzle']) if (perfs[k]?.games) ratings.push({ site: 'lichess', tc: k, rating: perfs[k].rating })
@@ -43,7 +46,9 @@ export async function scanProfile(who: 'demo' | { chesscom: string; lichess: str
         push(`Lichess: falhou (${(e as Error).message}).`)
       }
     }
-    if (!games.length) throw new Error('Não consegui baixar nenhuma partida.')
+    if (!games.length) throw new Error(tc ? 'Nenhuma partida encontrada nesse ritmo.' : 'Não consegui baixar nenhuma partida.')
+    // o limite vale para a soma dos sites: ficam as mais recentes
+    games = recentOnly(games, lim.xray)
   }
   push('Calculando métricas…')
   const rep = buildReport(games, demo ? { chesscom: 'demo' } : { chesscom: cc || undefined, lichess: li || undefined }, ratings)
@@ -52,6 +57,8 @@ export async function scanProfile(who: 'demo' | { chesscom: string; lichess: str
     s.profile = { chesscom: demo ? s.profile.chesscom : cc, lichess: demo ? s.profile.lichess : li, report: rep, scannedAt: Date.now() }
   })
 }
+
+export const recentOnly = (games: NGame[], n: number) => [...games].sort((a, b) => a.date - b.date).slice(-n)
 
 /** Registros do perfil aberto: não mistura outro usuário nem a demonstração. */
 export function recordsOf(rep: Report | undefined, all: GameRecord[]): GameRecord[] {
@@ -119,7 +126,7 @@ function keep(rep: Report, r: GameRecord, all: GameRecord[]) {
 export async function analyseNew(n: number): Promise<{ done: number; saved: boolean; error?: string }> {
   const rep = getState().profile.report as Report | undefined
   if (job || !rep) return { done: 0, saved: true }
-  const list = pending(rep, recordsOf(rep, await loadRecords())).slice(0, n)
+  const list = pending(rep, recordsOf(rep, await loadRecords())).slice(0, Math.min(n, left('deep')))
   stop = false
   let done = 0
   let saved = true
@@ -130,6 +137,7 @@ export async function analyseNew(n: number): Promise<{ done: number; saved: bool
       setJob({ done, total: list.length, part: 0 })
       const r = await recordGame(g, { onProgress: (part) => setJob({ done, total: list.length, part }) })
       if (r) {
+        spend('deep')
         saved = (await saveRecord(r)) && saved
         // a cada partida: se a aba fechar no meio, nada do que já foi feito se perde
         keep(rep, r, recordsOf(rep, await loadRecords()))

@@ -64,21 +64,9 @@ Esse é o nosso "fosso".
 | **Estudo comprimido no link (lz-string)** | Compartilhar não depende de banco de dados nem de login. |
 | **Conteúdo só de domínio público + autoral** | Evita problemas de direitos autorais com livros modernos. A base de puzzles do Lichess (CC0) é a fonte para escalar a dezenas de milhares de puzzles. |
 
-## 5. Modelo de negócio sugerido
+## 5. Planos
 
-- **Peão (grátis):**
-  - Raio-X básico, 3 análises profundas por mês;
-  - trilha de táticas, puzzle do dia;
-  - estudos públicos dos vídeos.
-- **Aluno (R$ 29,90/mês ou R$ 249/ano):**
-  - Raio-X profundo ilimitado e "Seus erros" ilimitado;
-  - todos os finais e lições, repertório, corrida sem limite;
-  - selo no perfil.
-- **Turma (R$ 149/mês):**
-  - para professores e escolas: painel da turma, lições atribuídas, ranking, relatório de evolução.
-- **Funil:**
-  - vídeo → link do estudo → treino grátis → Raio-X → plano pago.
-  - Cada vídeo vira uma porta de entrada mensurável: cada perfil tem o próprio link (`?canal=`), então dá para medir quantos alunos cada canal e cada vídeo trazem.
+Substituído: três planos (Grátis, Aluno, Pro) com limites de uso definidos em `src/config/plans.ts`.
 
 ## 6. Fontes
 

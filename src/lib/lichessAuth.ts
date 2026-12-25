@@ -31,13 +31,16 @@ export async function loginLichess() {
 export async function handleLichessCallback() {
   const q = new URLSearchParams(window.location.search)
   const code = q.get('code')
-  if (!code) return
-  const saved = JSON.parse(sessionStorage.getItem('li-pkce') || 'null')
-  window.history.replaceState(null, '', redirectUri() + (saved?.back || '#/config'))
-  if (!saved || saved.state !== q.get('state')) {
-    toast('Login Lichess: estado inválido, tente de novo.')
-    return
-  }
+  const raw = sessionStorage.getItem('li-pkce')
+  // só é a volta do Lichess se este navegador pediu o login: outro serviço também pode usar ?code=
+  if (!raw || !q.get('state')) return
+  const saved = JSON.parse(raw) as { verifier: string; state: string; back: string }
+  sessionStorage.removeItem('li-pkce')
+  window.history.replaceState(null, '', redirectUri() + (saved.back || '#/config'))
+  // replaceState não avisa a rota
+  window.dispatchEvent(new HashChangeEvent('hashchange'))
+  if (saved.state !== q.get('state')) return toast('O login do Lichess não conferiu. Tente de novo.')
+  if (!code) return toast('Login do Lichess cancelado.')
   try {
     const r = await fetch('https://lichess.org/api/token', {
       method: 'POST',
@@ -52,8 +55,6 @@ export async function handleLichessCallback() {
     toast('Lichess conectado')
   } catch (e) {
     toast('Falha no login Lichess: ' + (e as Error).message)
-  } finally {
-    sessionStorage.removeItem('li-pkce')
   }
 }
 

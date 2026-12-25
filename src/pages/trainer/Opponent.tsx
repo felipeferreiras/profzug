@@ -7,6 +7,8 @@ import { wilson } from '../../lib/stats'
 import { sanPt, type Color } from '../../lib/chessutil'
 import { HumanGate } from '../../components/Human'
 import { Play } from './Mirror'
+import LimitNote from '../../components/LimitNote'
+import { left, spend } from '../../lib/usage'
 
 const toRep = (g: NGame): RepGame => ({ color: g.color, result: g.result, moves: g.moves, url: g.url, family: g.family })
 /** Preparação contra um adversário, com as partidas públicas dele. Nada é guardado. */
@@ -15,11 +17,13 @@ export default function Opponent({ report }: { report: Report }) {
   const [site, setSite] = useState<'lichess' | 'chesscom'>('lichess')
   const [busy, setBusy] = useState('')
   const [err, setErr] = useState('')
+  const [full, setFull] = useState(false)
   const [data, setData] = useState<{ name: string; games: NGame[] } | null>(null)
   const run = async (e: React.FormEvent) => {
     e.preventDefault()
     const name = user.trim()
     if (!name) return
+    if (!left('opponents')) return setFull(true)
     setErr('')
     setData(null)
     setBusy('Baixando partidas públicas…')
@@ -27,6 +31,7 @@ export default function Opponent({ report }: { report: Report }) {
       const r = await (site === 'lichess' ? fetchLichess : fetchChessCom)(name, 100, setBusy)
       if (!r.games.length) throw new Error('Nenhuma partida pública encontrada.')
       setData({ name, games: r.games })
+      spend('opponents')
     } catch (x) {
       setErr((x as Error).message)
     }
@@ -41,6 +46,7 @@ export default function Opponent({ report }: { report: Report }) {
       </form>
       {busy && <p className="muted" role="status">{busy}</p>}
       {err && <div className="notice err">{err}</div>}
+      {full && <LimitNote m="opponents" />}
       {data ? <Prep key={data.name} {...data} mine={report.games} /> : !busy && <p className="small muted">Uso as últimas 100 partidas públicas para mostrar o que ele costuma jogar e onde o seu repertório encontra o dele. As partidas somem ao sair desta tela.</p>}
     </div>
   )

@@ -2,14 +2,14 @@
 import { patterns, breaks, repertoire, PATTERNS, type RepGame } from './coach'
 import { masteryOf, nextAction } from './mastery'
 import { dueItems, type State } from './store'
-import { dueFinals, levelGuess, nextTheme, themeOf } from './finais'
+import { dueFinals, everyDays, levelGuess, nextFinal, themeOf } from './finais'
 import type { GameRecord } from './record'
 import type { IconName } from '../components/Icon'
 
 export interface Task { id: string; min: number; title: string; why: string; href: string; icon: IconName }
 export const TIMES = [15, 20, 40] as const
 
-export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'puzzle' | 'labs' | 'endgames'> & Partial<Pick<State, 'finals' | 'skills' | 'profile'>>, recs: GameRecord[], minutes: number, now = Date.now()): Task[] {
+export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'puzzle' | 'labs' | 'endgames'> & Partial<Pick<State, 'finals' | 'finalsCourse' | 'skills' | 'profile'>>, recs: GameRecord[], minutes: number, now = Date.now()): Task[] {
   const out: Task[] = []
   const due = dueItems(s.srs).length
   const dueRep = dueItems(s.repertoire).length
@@ -28,10 +28,15 @@ export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'pu
   const finals = s.finals ?? {}
   const dueFin = dueFinals(finals, now)
   if (dueFin.length) out.push({ id: 'fin', min: 5, title: `Revisar final: ${themeOf(dueFin[0])!.name}`, why: 'Você passou na prova. Hoje é dia de ver se ainda lembra.', href: `#/finais/tema/${dueFin[0]}/revisao`, icon: 'finais' })
-  const fin = dueFin.length ? null : nextTheme(finals, levelGuess({ ...s, puzzle: s.puzzle }), now)
+  // finais novos na dose do nível: quem fechou a etapa treina outras coisas até subir
+  const level = levelGuess(s)
+  const nx = dueFin.length || day % everyDays(level) ? null : nextFinal(finals, s.finalsCourse ?? { steps: {} }, level, now)
+  const fin: Task | null = !nx || nx.kind === 'pausa' || nx.kind === 'revisao' ? null
+    : nx.kind === 'tema' ? { id: 'fin', min: 5, title: `Final: ${nx.theme.name}`, why: nx.theme.can, href: `#/finais/tema/${nx.theme.id}`, icon: 'finais' }
+      : { id: 'fin', min: 5, title: `Prova da etapa: ${nx.step.name}`, why: nx.kind === 'sondar' ? 'Mostre que já sabe e siga adiante.' : 'Você passou em todos os temas dela. Falta juntar tudo.', href: `#/finais/etapa/${nx.step.id}`, icon: 'finais' }
   const alt: Task[] = [
     { id: 'visao', min: 5, title: 'Laboratório de visão', why: 'Xeques, capturas e casas de fuga em posições novas.', href: '#/laboratorio/visao', icon: 'raiox' },
-    ...(fin ? [{ id: 'fin', min: 5, title: `Final: ${fin.theme.name}`, why: fin.theme.can, href: `#/finais/tema/${fin.theme.id}`, icon: 'finais' as const }] : []),
+    ...(fin ? [fin] : []),
     { id: 'sac', min: 5, title: 'Sacrifícios: funciona ou não?', why: 'Separar o sacrifício correto do bonito.', href: '#/laboratorio/sacrificios', icon: 'dica' },
     { id: 'prof', min: 5, title: 'O que ele quer?', why: 'Achar a ameaça antes de escolher o seu lance.', href: '#/laboratorio/profilaxia', icon: 'alerta' },
     { id: 'calc', min: 5, title: 'Teste de cálculo', why: 'Ver, calcular e avaliar em separado.', href: '#/treinador/calculo', icon: 'revisar' },

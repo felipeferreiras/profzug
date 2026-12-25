@@ -8,7 +8,7 @@ export default function PuzzleRound({ p, head, onResult, onNext }: { p: BankPuzz
   return (
     <div className="col">
       <div className="small muted">{head}</div>
-      <PuzzlePlayer key={p.id} spec={spec} onResult={(ok, r) => { logPuzzle(p, ok, r.hint); onResult(ok && !r.hint) }} onNext={onNext} />
+      <PuzzlePlayer key={p.id} spec={spec} onResult={(ok, r) => { logPuzzle(p, ok, r.hint, false); onResult(ok && !r.hint) }} onNext={onNext} />
     </div>
   )
 }

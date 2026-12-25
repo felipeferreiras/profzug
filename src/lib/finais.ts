@@ -24,6 +24,16 @@ export interface Final {
   srs?: SrsItem
 }
 export type Finals = Record<string, Final>
+/** Andamento por etapa: a prova que fecha cada uma e a escolha do aluno. */
+export interface FinalsCourse {
+  /** rating informado pelo aluno; vale mais que a estimativa */
+  level?: number
+  /** etapa acima do nível que o aluno decidiu estudar */
+  ahead?: string
+  steps: Record<string, { tries: number; best: number; passed?: number; /** temas errados na última prova, ainda não refeitos */ miss: string[] }>
+}
+/** Duas posições quase iguais com resultados diferentes. r do ponto de vista das brancas: b ganham · e empate · p pretas ganham. */
+export interface Pair { a: { f: string; r: 'b' | 'e' | 'p'; l: string[] }; b: { f: string; r: 'b' | 'e' | 'p'; l: string[] }; w: string }
 export const RESULT: Record<Drill['r'], Verdict> = { v: 'vitória', e: 'empate', d: 'derrota' }
 
 export const TRAIN_N = 6
@@ -31,9 +41,15 @@ export const EXAM_N = 8
 export const EXAM_NEED = 6
 export const REVIEW_N = 4
 export const REVIEW_NEED = 3
+/** Prova da etapa: temas misturados, sem dizer qual. */
+export const STEP_N = 10
+export const STEP_NEED = 8
 
 let cache: Promise<Drills> | null = null
 export const loadDrills = () => (cache ??= import('../data/finais.json').then((m) => m.default as unknown as Drills, (e) => { cache = null; throw e }))
+
+let pairCache: Promise<Record<string, Pair[]>> | null = null
+export const loadPairs = () => (pairCache ??= import('../data/finais-pares.json').then((m) => m.default as unknown as Record<string, Pair[]>, (e) => { pairCache = null; throw e }))
 
 export const themeOf = (id: string): Theme | undefined => THEMES.find((t) => t.id === id)
 export const stepOf = (id: string): Step => STEPS.find((s) => s.themes.some((t) => t.id === id)) ?? STEPS[0]
@@ -49,13 +65,13 @@ export function pick(drills: Drills, theme: string, exam: boolean, n: number, se
   return exam ? chosen : chosen.sort((a, b) => a.i - b.i)
 }
 /** Rodada misturada: um tema por posição, sem repetir enquanto houver outros. */
-export function pickMixed(drills: Drills, themes: string[], n: number, finals: Finals, rnd = Math.random): Item[] {
+export function pickMixed(drills: Drills, themes: string[], n: number, finals: Finals, rnd = Math.random, exam = false): Item[] {
   const order = themes.map((t) => [rnd(), t] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1])
   if (!order.length) return []
   const out: Item[] = []
   for (let k = 0; out.length < n && k < n * 3; k++) {
     const t = order[k % order.length]
-    const x = pick(drills, t, false, 99, finals[t]?.seen ?? [], rnd).filter((y) => !out.some((o) => o.theme === t && o.i === y.i))
+    const x = pick(drills, t, exam, 99, finals[t]?.seen ?? [], rnd).filter((y) => !out.some((o) => o.theme === t && o.i === y.i))
     if (x.length) out.push(x[Math.floor(rnd() * x.length)])
   }
   return out
@@ -100,23 +116,64 @@ export function closeExam(f: Final | undefined, ok: number, review: boolean, now
   return x
 }
 
-/** Rating aproximado para sugerir a etapa: prova de competências, senão perfil, senão puzzles. */
-export function levelGuess(s: { skills?: Record<string, { level: number }>; profile?: { report?: unknown }; puzzle: { rating: number; attempts: number } }): number {
+/** Rating aproximado: o que o aluno informou, senão prova de competências, senão perfil, senão puzzles. */
+export function levelGuess(s: { finalsCourse?: { level?: number }; skills?: Record<string, { level: number }>; profile?: { report?: unknown }; puzzle: { rating: number; attempts: number } }): number {
+  if (s.finalsCourse?.level) return s.finalsCourse.level
   const k = s.skills?.finais?.level
   if (k) return [900, 1150, 1450, 1700, 1950][k - 1] ?? 900
-  const r = (s.profile?.report as { ratings?: { rating: number }[] } | undefined)?.ratings?.map((x) => x.rating) ?? []
+  const r = (s.profile?.report as { ratings?: { rating: number; tc?: string }[] } | undefined)?.ratings?.filter((x) => x.tc !== 'puzzle').map((x) => x.rating) ?? []
   if (r.length) return Math.max(...r)
   return s.puzzle.attempts >= 10 ? s.puzzle.rating : 0
 }
 export const stepFor = (rating: number): Step => STEPS.find((s) => rating < s.max) ?? STEPS[STEPS.length - 1]
-/** Próximo tema: revisão vencida, depois o primeiro sem prova a partir da etapa sugerida, depois os anteriores. */
-export function nextTheme(f: Finals, rating: number, now = Date.now()): { theme: Theme; review: boolean } | null {
+
+/* O método: de baixo para cima, sem pular etapa, até a do seu nível ou no máximo uma acima. Depois, parar e treinar o resto. */
+export const required = (s: Step): Theme[] => s.themes.filter((t) => !t.optional)
+export type Next =
+  | { kind: 'revisao'; theme: Theme; step: Step }
+  | { kind: 'tema'; theme: Theme; step: Step }
+  /** sondar: etapa abaixo do nível que o aluno pode provar que já sabe · fechar: temas prontos, falta a prova */
+  | { kind: 'sondar'; step: Step }
+  | { kind: 'fechar'; step: Step }
+  | { kind: 'pausa'; step: Step; up?: Step }
+export const levelIndex = (rating: number) => STEPS.indexOf(stepFor(rating))
+export function nextFinal(f: Finals, c: FinalsCourse, rating: number, now = Date.now()): Next {
   const due = dueFinals(f, now)[0]
-  if (due) return { theme: themeOf(due)!, review: true }
-  const from = STEPS.indexOf(stepFor(rating))
-  const t = [...STEPS.slice(from), ...STEPS.slice(0, from)].flatMap((s) => s.themes).find((x) => !f[x.id]?.passed)
-  return t ? { theme: t, review: false } : null
+  if (due) return { kind: 'revisao', theme: themeOf(due)!, step: stepOf(due) }
+  const at = levelIndex(rating)
+  const above = STEPS[at + 1]
+  const top = above && c.ahead === above.id ? at + 1 : at
+  for (let i = 0; i <= top; i++) {
+    const step = STEPS[i]
+    const st = c.steps[step.id]
+    if (st?.passed) continue
+    const need = required(step)
+    if (!st?.tries && i < at && !need.some((t) => f[t.id]?.total || f[t.id]?.passed)) return { kind: 'sondar', step }
+    // depois de uma prova, só o que ela mostrou que falta
+    const todo = st?.tries ? need.filter((t) => st.miss.includes(t.id)) : need.filter((t) => !f[t.id]?.passed)
+    return todo.length ? { kind: 'tema', theme: todo[0], step } : { kind: 'fechar', step }
+  }
+  return { kind: 'pausa', step: STEPS[top], up: top === at ? above : undefined }
 }
+export const stepItems = (drills: Drills, step: Step, f: Finals, rnd = Math.random) => pickMixed(drills, required(step).map((t) => t.id), STEP_N, f, rnd, true)
+export function closeStep(c: FinalsCourse, id: string, res: { theme: string; ok: boolean }[], now = Date.now()): FinalsCourse {
+  const x = structuredClone(c)
+  const ok = res.filter((r) => r.ok).length
+  const st = (x.steps[id] ??= { tries: 0, best: 0, miss: [] })
+  st.tries++
+  st.best = Math.max(st.best, ok)
+  st.miss = [...new Set(res.filter((r) => !r.ok).map((r) => r.theme))]
+  if (ok >= STEP_NEED) st.passed ??= now
+  return x
+}
+/** Passar na prova de um tema tira ele da lista de pendências da etapa. */
+export function clearMiss(c: FinalsCourse, theme: string): FinalsCourse {
+  const id = stepOf(theme).id
+  const st = c.steps[id]
+  return st?.miss.includes(theme) ? { ...c, steps: { ...c.steps, [id]: { ...st, miss: st.miss.filter((x) => x !== theme) } } } : c
+}
+/** De quantos em quantos dias o plano do dia traz um final novo: iniciante treina sobretudo tática. */
+export const everyDays = (rating: number) => (rating < 1000 ? 3 : rating < 1400 ? 2 : 1)
 
 /** "Gg1g8 Ra7" → setas e círculos */
 export const shapesOf = (marks: string): Shape[] => marks.split(' ').filter(Boolean).map((m) => ({ brush: m[0] as Shape['brush'], orig: m.slice(1, 3), dest: m.slice(3, 5) || undefined }) as Shape)
@@ -133,16 +190,31 @@ export function themesFor(fen: string): Theme[] {
   const pair = [pa, pb].sort().join('v')
   const n = [pawns(a), pawns(b)].sort().join('')
   const ids: string[] = []
-  if (!pa && !pb) ids.push(...(n === '01' ? ['oposicao', 'casas-chave', 'peao-torre'] : n === '02' ? ['dois-peoes'] : n === '11' ? ['bloqueados', 'corrida'] : ['passado-distante', 'corrida']))
-  else if (pair === 'RvR') ids.push('philidor', 'lucena', 'rei-cortado', 'torre-frente')
+  if (!pa && !pb) ids.push(...(n === '01' ? ['oposicao', 'casas-chave', 'peao-torre'] : n === '02' ? ['dois-peoes'] : n === '11' ? ['bloqueados', 'corrida'] : n === '12' ? ['passado-distante', 'triangulacao'] : ['golpe-peao', 'passado-distante', 'corrida']))
+  else if (pair === 'RvR') ids.push(...(n === '02' ? ['torre-dois-peoes'] : n === '01' ? [] : ['torres-peao-cada']), 'philidor', 'lucena', 'rei-cortado', 'torre-frente')
   else if (pair === 'BvB') {
     const c = piecesFromFen(fen).filter((x) => x.p[1] === 'B').map((x) => (x.sq.charCodeAt(0) + +x.sq[1]) % 2)
-    ids.push(c[0] === c[1] ? 'bispos-iguais' : 'bispos-opostos')
+    ids.push(c[0] === c[1] ? 'bispos-iguais' : n === '02' ? 'bispos-dois-peoes' : 'bispos-opostos')
   } else if (pair === 'vR') ids.push('torre-peao', 'peoes-torre')
   else if (pair === 'vB' || pair === 'vN') ids.push('peca-peao', ...(pair === 'vB' ? ['bispo-errado'] : []))
   else if (pair === 'vQ') ids.push('dama-peao')
+  else if (pair === 'NvN') ids.push('cavalos')
+  else if (pair === 'QvQ') ids.push('dama-passado')
+  else if (pair === 'QvR') ids.push('dama-torre')
   else if (pair === 'BvR' || pair === 'NvR') ids.push('torre-peca')
   return ids.map((i) => themeOf(i)!)
+}
+
+export interface Real { n: number; slips: number; themes: string[]; date: number }
+/** Nas partidas do aluno: escorregões por final antes e depois de passar na prova do tema. */
+export function transfer(real: Record<string, Real>, f: Finals): { theme: Theme; before: { games: number; slips: number }; after: { games: number; slips: number } | null }[] {
+  const by = new Map<string, Real[]>()
+  for (const r of Object.values(real)) if (r.n) for (const t of r.themes) if (themeOf(t)) by.set(t, [...(by.get(t) ?? []), r])
+  const sum = (l: Real[]) => ({ games: l.length, slips: l.reduce((x, r) => x + r.slips, 0) })
+  return [...by].map(([id, l]) => {
+    const at = f[id]?.passed
+    return { theme: themeOf(id)!, before: sum(at ? l.filter((r) => r.date < at) : l), after: at ? sum(l.filter((r) => r.date >= at)) : null }
+  }).sort((a, b) => b.before.slips + (b.after?.slips ?? 0) - a.before.slips - (a.after?.slips ?? 0))
 }
 
 /** Posições para jogar até o fim: as escolhidas do tema e as mais difíceis do treino que não estão perdidas. */

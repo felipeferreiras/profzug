@@ -38,8 +38,8 @@
 
 | Rota | Arquivo | Objetivo | Chega-se por | Vai para |
 |---|---|---|---|---|
-| `#/inicio` (também `#/`, vazio e qualquer rota desconhecida) | `Home.tsx` | Painel do dia: nível, ofensiva, rating de puzzles, revisões pendentes, missões, mapa de calor de 4 semanas, puzzle do dia, estudo em destaque (ou "Estudo do vídeo" do canal), plano da semana do Raio-X, trilhas | Logo e "Fortaleza" no menu lateral; "Início" no menu do celular; links de canal; `Settings` não liga para cá | `#/perfil`, `#/taticas`, `#/taticas/p/:id` (puzzle do dia), `#/estudos/:id` (destaque), `#/estudos`, itens do plano (rotas do Raio-X), as 6 trilhas |
-| `#/perfil` | `Profile.tsx` | Raio-X: baixa até 150 partidas do Chess.com e do Lichess, gera relatório, diagnóstico, plano de treino; Raio-X profundo (Stockfish em 10 ou 40 partidas, guardadas para o Treinador) transforma erros em puzzles | Menu; botões "Fazer meu Raio-X" e "Começar Raio-X" da Home; "Ir para o Raio-X" em `#/taticas/erros` | Itens do plano (`#/estudos`, `#/taticas`, `#/taticas/corrida`, `#/estrategia`, `#/finais`, `#/taticas/erros`, `#/perfil`); "treinar" → `#/taticas/erros`; "estudar" de cada abertura → `#/estudos`; "Analisar" de cada partida → `#/analise/sessao/:cor` |
+| `#/inicio` (também `#/` e vazio; rota desconhecida mostra "Página não encontrada") | `Home.tsx` | Painel do dia: nível, ofensiva, rating de puzzles, revisões pendentes, missões, mapa de calor de 4 semanas, puzzle do dia, estudo em destaque (ou "Estudo do vídeo" do canal), plano da semana do Raio-X, trilhas | Logo e "Fortaleza" no menu lateral; "Início" no menu do celular; links de canal; `Settings` não liga para cá | `#/perfil`, `#/taticas`, `#/taticas/p/:id` (puzzle do dia), `#/estudos/:id` (destaque), `#/estudos`, itens do plano (rotas do Raio-X), as 6 trilhas |
+| `#/perfil` | `Profile.tsx` | Raio-X: baixa as partidas mais recentes do Chess.com e do Lichess (15, 100 ou 300 conforme o plano, com escolha de ritmo no Pro), gera relatório, diagnóstico, plano de treino; Raio-X profundo (Stockfish em 10 ou 40 partidas, guardadas para o Treinador) transforma erros em puzzles | Menu; botões "Fazer meu Raio-X" e "Começar Raio-X" da Home; "Ir para o Raio-X" em `#/taticas/erros` | Itens do plano (`#/estudos`, `#/taticas`, `#/taticas/corrida`, `#/estrategia`, `#/finais`, `#/taticas/erros`, `#/perfil`); "treinar" → `#/taticas/erros`; "estudar" de cada abertura → `#/estudos`; "Analisar" de cada partida → `#/analise/sessao/:cor` |
 | `#/treinador` | `Trainer.tsx` | Memória do aluno: erros recorrentes e efeito do treino. Início: plano do dia. Diagnóstico: `/erros`, `/ameacas`, `/nivel`, `/criticos`, `/vantagens`, `/finais`, `/trocas`, `/estruturas`, `/habitos`. Preparação: `/repertorio`, `/adversario`, `/calculo`, `/diario`, `/espelho` (contra mim ou contra um nível). Progresso: `/relatorio`, `/comparar`. E `/padrao/:id`, `/treinar/:id`, `/treinar/:id/novas`, `/jogar/:partida/:lance` | Menu "Treinador" | `#/perfil`, `#/analise/fen/:fen`, `#/analise/sessao/:cor`, rotas de treino de cada padrão |
 
 ### 2.2 Treinar
@@ -57,8 +57,10 @@
 | `#/taticas/temas` | `Tactics.tsx` (`ThemeStats`) | Acerto por tema, rating, tentativas, recorde da corrida | Só a aba | Nenhum link: o conselho "filtre a trilha por esse tema" não tem botão |
 | `#/estrategia` | `Strategy.tsx` | Lista de lições "encontre o plano" | Menu (só no computador); trilha da Home; plano do Raio-X ("Meio-jogo") | `#/estrategia/:id` |
 | `#/estrategia/:id` | `Strategy.tsx` (`LessonView`) | Lição em passos; o Stockfish julga lances fora da lista | Card da lista | "← Estratégia". Ao concluir não oferece a próxima lição |
-| `#/finais` | `Endgames.tsx` + `finals/Course.tsx` | Curso em 7 etapas e 26 temas, com sugestão do próximo tema e revisões; abaixo, as 11 posições clássicas | Menu (só no computador); trilha da Home; plano do Raio-X ("Finais") | `#/finais/:id` |
-| `#/finais/tema/:id` | `finals/Course.tsx` | Ideia do tema (regras e exemplo). `/treino`, `/jogar` (contra a tabela), `/prova`, `/revisao` | Card da lista; plano do dia; Seus finais | `#/finais` |
+| `#/finais` | `Endgames.tsx` + `finals/Course.tsx` | Curso em 8 etapas por nível, de baixo para cima: o topo diz o que fazer agora (tema, prova da etapa, revisão ou pausa). Abaixo, fluxo, ideias, finais por prazer e as 11 posições clássicas | Menu; trilha da Home; plano do dia; plano do Raio-X ("Finais") | `#/finais/tema/:id`, `#/finais/etapa/:id`, `#/finais/:id` |
+| `#/finais/tema/:id` | `finals/Course.tsx` | Ideia do tema (regras e exemplo). `/treino`, `/detalhe` (pares de posições quase iguais), `/jogar` (contra a tabela), `/prova`, `/revisao` | Card da lista; plano do dia; Seus finais | `#/finais` |
+| `#/finais/etapa/:id` | `finals/Step.tsx` | Resumo da etapa e prova de 10 posições misturadas, 8 para fechar | Topo de Finais; plano do dia | Tema que faltou; táticas |
+| `#/finais/fluxo/:id`, `#/finais/prazer/:id` | `finals/Step.tsx` | Da posição conhecida à complexa; estudos clássicos sem prova | Fim de Finais | Próximo da lista |
 | `#/finais/misturado` | `finals/Course.tsx` (`Mixed`) | 8 posições sem dizer o tema | Topo de Finais | Rever o tema errado |
 | `#/finais/:id` | `Endgames.tsx` (`Trainer`) | Jogar o final contra o Stockfish, com objetivo, limite de lances, desfazer e ideias-chave | Card da lista | "← Finais"; "Analisar" → `#/analise/fen/:fen`. Ao vencer não oferece o próximo final |
 | `#/aberturas` | `Repertoire.tsx` | Linhas de repertório (capítulos com `[Treino "w"/"b"]` dos estudos da biblioteca e **todos** os estudos próprios) com estado da revisão espaçada | Menu (só no computador); trilha da Home | `#/aberturas/:id` |
@@ -82,7 +84,7 @@
 
 | Rota | Arquivo | Objetivo | Chega-se por | Vai para |
 |---|---|---|---|---|
-| `#/planos` | `Plans.tsx` | Vitrine dos planos Peão, Aluno e Turma/Clube | **Só pelo menu lateral** (não existe no celular) | Nenhum: "Assinar (em breve)" e "Falar com a equipe" não fazem nada |
+| `#/planos` | `Plans.tsx` | Grátis, Aluno e Pro com os limites de `src/config/plans.ts`, simulação dos limites neste aparelho e uso atual | Menu; aviso de limite | `#/perfil`, treinos |
 | `#/config` | `Settings.tsx` + `components/ChannelLinks.tsx` | Nome, tema do tabuleiro, coordenadas, som, animação; login e logout do Lichess; proxy do Chess.com; links e QR por canal; backup; apagar tudo; créditos | **Só pelo menu lateral** e pelo "créditos" do rodapé dele (não existe no celular); retorno do OAuth do Lichess | Login do Lichess (externo) |
 
 ### 2.5 Fora do layout
@@ -331,7 +333,7 @@ Estado único `State` em `src/lib/store.ts`, salvo em `localStorage['fortaleza-v
 | Táticas: diário | nada | XP 15 (não grava rating nem srs) | `lichess.org/api/puzzle/daily` | nada |
 | Táticas: temas | `puzzle` | nada | nada | `THEMES` |
 | Estratégia | `lessons` | `lessons[id]`, XP, missão `lesson` | Stockfish local | `lessons.json` |
-| Curso de finais | `finals` | `finals[tema]`: acertos, prova, jogo, revisão; XP, missão `endgame` | Tabela do Lichess (só ao jogar); Stockfish se ela falhar | `finais.json`, `finais-temas.ts`, `finais-tabela.json` |
+| Curso de finais | `finals`, `finalsCourse`, `usage` | `finals[tema]`, `finalsCourse` (nível, provas de etapa), `usage`, XP, missão `endgame` | Tabela do Lichess (só ao jogar); Stockfish se ela falhar | `finais.json`, `finais-pares.json`, `finais-temas.ts`, `finais-tabela.json` |
 | Finais | `endgames` | `endgames[id]`, XP, missão `endgame` | Stockfish local | `endgames.json` |
 | Repertório | `studies`, `repertoire` | `repertoire[id]`, XP, missão `study` | nada | `STUDIES` (capítulos com `[Treino]`) |
 | Estudos: biblioteca | `studies` | `studies` (importação) | `lichess.org/api/study/...pgn` (com token, se houver) | `STUDIES` |

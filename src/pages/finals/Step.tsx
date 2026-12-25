@@ -1,0 +1,125 @@
+/** Fecho de cada etapa (resumo, prova misturada e o que fazer depois), fluxo de posições e finais por prazer. */
+import { useState } from 'react'
+import Board from '../../components/Board'
+import Coach, { type Tone } from '../../components/Coach'
+import NextSteps from '../../components/NextSteps'
+import TablePlay from '../../components/TablePlay'
+import { Gate } from '../../components/LimitNote'
+import Round from './Round'
+import { Loading, useDrills } from './Course'
+import table from '../../data/finais-tabela.json'
+import { FLOWS, FUN, STEPS } from '../../data/finais-temas'
+import { RESULT, STEP_N, STEP_NEED, closeStep, levelGuess, nextFinal, record, required, stepItems, themeOf, type Drill, type Drills } from '../../lib/finais'
+import { turnOf } from '../../lib/chessutil'
+import { gainXp, getState, setState, useStore } from '../../lib/store'
+import { left, spend } from '../../lib/usage'
+
+const Head = ({ title, sub }: { title: string; sub: string }) => <div className="page-head"><div><a className="small" href="#/finais">← Finais</a><h1>{title}</h1><p>{sub}</p></div></div>
+const known = (fen: string) => (table as Record<string, Drill['r']>)[fen]
+
+export function StepPage({ id }: { id: string }) {
+  const st = STEPS.find((s) => s.id === id)!
+  const { d, err } = useDrills()
+  const [on, setOn] = useState(false)
+  const log = useStore((s) => s.finalsCourse.steps[id])
+  const need = required(st)
+  if (on) return <div><Head title={`Prova da etapa: ${st.name}`} sub={`${STEP_N} posições misturadas, ${STEP_NEED} para fechar.`} />{d ? <Gate m="finals"><Test d={d} id={id} onExit={() => setOn(false)} /></Gate> : <Loading err={err} />}</div>
+  return (
+    <div>
+      <Head title={st.name} sub={st.why} />
+      <div className="col" style={{ maxWidth: 760, gap: 18 }}>
+        {log?.passed && <Coach tone="certo" text={<><b>Etapa fechada.</b> {st.after}</>} />}
+        <div className="card">
+          <h3>{log?.passed ? 'O que você já sabe' : 'O que esta etapa cobra'}</h3>
+          <ul style={{ margin: 0, paddingLeft: 18 }}>{need.map((t) => <li key={t.id} style={{ margin: '6px 0' }}><a href={`#/finais/tema/${t.id}`}>{t.name}</a>: {t.can}{log?.miss.includes(t.id) && <> <span className="tag">rever</span></>}</li>)}</ul>
+        </div>
+        <div className="card col">
+          <h3 style={{ margin: 0 }}>Prova da etapa</h3>
+          <p className="small" style={{ margin: 0 }}>{STEP_N} posições de todos os temas acima, sem dizer qual é. Com {STEP_NEED} certas a etapa fecha. Se faltar algum tema, você estuda só ele e tenta de novo.</p>
+          {!!log?.tries && <p className="small muted" style={{ margin: 0 }}>{log.tries === 1 ? '1 tentativa' : `${log.tries} tentativas`} · melhor: {log.best} de {STEP_N}</p>}
+          <div className="row"><button className="btn pri" onClick={() => setOn(true)}>{log?.tries ? 'Refazer a prova' : 'Começar a prova'}</button></div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Test({ d, id, onExit }: { d: Drills; id: string; onExit: () => void }) {
+  const st = STEPS.find((s) => s.id === id)!
+  const make = () => stepItems(d, st, getState().finals)
+  const [items, setItems] = useState(make)
+  const [res, setRes] = useState<{ theme: string; ok: boolean }[] | null>(null)
+  const [stop, setStop] = useState(false)
+  if (stop) return <><Coach text="Prova interrompida. Nada foi registrado." /><NextSteps steps={[{ onClick: onExit, label: 'Voltar à etapa' }]} /></>
+  if (!res) return <Round items={items} title={`Prova da etapa, ${STEP_NEED} para fechar`} hide onStop={() => setStop(true)} onEnd={(r) => {
+    const first = !getState().finalsCourse.steps[id]?.passed
+    const good = r.filter((x) => x.ok).length
+    setState((s) => {
+      for (const x of r) s.finals[x.theme] = record(s.finals[x.theme], [x])
+      s.finalsCourse = closeStep(s.finalsCourse, id, r)
+    })
+    spend('finals')
+    gainXp(first && good >= STEP_NEED ? 80 : good * 3, 'endgame')
+    setRes([...r])
+  }} />
+  const good = res.filter((x) => x.ok).length
+  const pass = good >= STEP_NEED
+  const miss = [...new Set(res.filter((x) => !x.ok).map((x) => x.theme))]
+  const s = getState()
+  const nx = nextFinal(s.finals, s.finalsCourse, levelGuess(s))
+  return (
+    <div className="col" style={{ maxWidth: 760 }}>
+      <Coach tone={pass ? 'certo' : 'atencao'} text={`${good} de ${res.length}. ${pass ? 'Etapa fechada.' : `São ${STEP_NEED} para fechar.`}${miss.length ? ` ${pass ? 'Ainda vale olhar' : 'Estude antes de repetir'}: ${miss.map((m) => themeOf(m)!.name).join(', ')}.` : ''}`} />
+      {pass && <div className="card"><h3>E agora</h3><p style={{ margin: 0 }}>{nx.kind === 'pausa' ? st.after : nx.step.id === id ? st.after : `A sequência segue com a etapa “${nx.step.name}”.`}</p></div>}
+      <NextSteps steps={[
+        !pass && !!miss[0] && { href: `#/finais/tema/${miss[0]}`, label: `Estudar: ${themeOf(miss[0])!.name}` },
+        pass && nx.kind === 'pausa' && { href: '#/taticas', label: 'Treinar tática' },
+        pass && { href: '#/finais', label: nx.kind === 'pausa' ? 'Ver o curso' : 'Continuar o curso' },
+        !pass && left('finals') > 0 && { onClick: () => { setItems(make()); setRes(null) }, label: 'Refazer a prova', icon: 'retry' as const },
+        { onClick: onExit, label: 'Voltar à etapa' },
+      ]} />
+    </div>
+  )
+}
+
+const ASK: [Drill['r'], string][] = [['v', 'Brancas ganham'], ['e', 'Empate'], ['d', 'Pretas ganham']]
+export function FlowPage({ id }: { id: string }) {
+  const x = FLOWS.find((f) => f.id === id)!
+  const [i, setI] = useState(0)
+  const [ans, setAns] = useState<Drill['r'] | null>(null)
+  const st = x.steps[i]
+  const right = ans === known(st.fen)
+  const next = FLOWS[(FLOWS.indexOf(x) + 1) % FLOWS.length]
+  const msg: { t: string; e: Tone } = ans ? { t: `${right ? 'Isso' : 'Não'}. ${st.text}`, e: right ? 'certo' : 'atencao' } : { t: st.ask, e: 'pensar' }
+  return (
+    <div>
+      <Head title={x.name} sub={x.intro} />
+      <div className="study">
+        <div className="board-col"><Board fen={st.fen} orientation="w" movable="none" /></div>
+        <div className="panel">
+          <span className="small muted">Posição {i + 1} de {x.steps.length} · {turnOf(st.fen) === 'w' ? 'brancas' : 'pretas'} jogam</span>
+          <Coach text={msg.t} tone={msg.e} />
+          {!ans && <div className="row" role="group" aria-label="Avaliação da posição">{ASK.map(([r, t]) => <button key={r} className="btn" onClick={() => setAns(r)}>{t}</button>)}</div>}
+          {ans && i + 1 < x.steps.length && <div className="row"><button className="btn pri" onClick={() => { setI(i + 1); setAns(null) }}>Acrescentar um detalhe</button></div>}
+          {ans && i + 1 === x.steps.length && <NextSteps steps={[{ href: `#/finais/fluxo/${next.id}`, label: next.name }, { href: `#/finais/tema/${x.from}`, label: `Tema de base: ${themeOf(x.from)!.name}` }]} />}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function FunPage({ id }: { id: string }) {
+  const x = FUN.find((f) => f.id === id)!
+  const [key, setKey] = useState(false)
+  const next = FUN[(FUN.indexOf(x) + 1) % FUN.length]
+  return (
+    <div>
+      <Head title={x.name} sub={x.text} />
+      <div className="col">
+        <TablePlay fen={x.fen} known={RESULT[known(x.fen)]} mate={false} onDone={() => setKey(true)} />
+        {key ? <Coach text={x.key} /> : <div><button className="btn sm ghost" onClick={() => setKey(true)}>Ver a ideia</button></div>}
+        <NextSteps title="Outro" steps={[{ href: `#/finais/prazer/${next.id}`, label: next.name }]} />
+      </div>
+    </div>
+  )
+}

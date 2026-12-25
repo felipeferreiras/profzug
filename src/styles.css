@@ -349,3 +349,9 @@ a.mission:hover .grow > div:first-child { color: var(--ouro2); }
   .ladder { grid-template-columns: 1fr 1fr; }
   .tabs a { min-height: 40px; }
 }
+.plan-rows { margin: 0; display: grid; gap: 10px; flex: 1; }
+.plan-rows dt { font-size: 12px; color: var(--muted); }
+.plan-rows dd { margin: 0; font-size: 15px; font-weight: 500; }
+details.step > summary { cursor: pointer; }
+details.step > summary h2 { display: inline; }
+details.step[open] > summary { margin-bottom: 4px; }

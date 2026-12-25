@@ -2,7 +2,9 @@
  * Estado do aluno (MVP: localStorage). Em produção: Postgres via API (ver docs/ARQUITETURA.md).
  */
 import type { Check } from './checks'
-import type { Finals } from './finais'
+import type { Finals, FinalsCourse } from './finais'
+import type { Meter } from './usage'
+import type { PlanId } from '../config/plans'
 import type { Tour } from './skills'
 import { useSyncExternalStore } from 'react'
 import { sanitizeState, readBackup, writeBackup, restore } from './sanitize'
@@ -102,6 +104,12 @@ export interface State {
   endgames: Record<string, { done: boolean; tries: number }>
   /** Curso de finais, por tema. */
   finals: Finals
+  /** Provas por etapa e nível do curso de finais. */
+  finalsCourse: FinalsCourse
+  /** Finais do aluno conferidos na tabela: lances conferidos, escorregões, temas do material e data da partida. */
+  finalsReal: Record<string, { n: number; slips: number; themes: string[]; date: number }>
+  /** Consumo do plano: período (dia ou mês) e quantidade. */
+  usage: Partial<Record<Meter, { p: string; n: number }>>
   lessons: Record<string, { done: boolean; score: number }>
   studies: StudyRef[]
   studyProgress: Record<string, number> // capítulos vistos
@@ -124,7 +132,7 @@ export interface State {
   plan: { minutes: number; day: string; done: string[] }
   /** De qual perfil de divulgação o aluno veio (?canal=). */
   origin: { first?: { id: string; at: string }; last?: { id: string; at: string }; visits: Record<string, number> }
-  settings: { sound: boolean; coords: boolean; boardTheme: 'verde' | 'madeira' | 'azul'; lichessToken?: string; pieceAnim: boolean; proxy?: string; /** aceitou baixar o modelo de jogadores (Maia-2) */ humano?: boolean }
+  settings: { sound: boolean; coords: boolean; boardTheme: 'verde' | 'madeira' | 'azul'; lichessToken?: string; pieceAnim: boolean; proxy?: string; /** aceitou baixar o modelo de jogadores (Maia-2) */ humano?: boolean; /** simula os limites de um plano neste aparelho */ plan?: PlanId }
 }
 
 const KEY = 'fortaleza-v1'
@@ -144,6 +152,9 @@ const DEFAULT: State = {
   own: [],
   endgames: {},
   finals: {},
+  finalsCourse: { steps: {} },
+  finalsReal: {},
+  usage: {},
   lessons: {},
   studies: [],
   studyProgress: {},

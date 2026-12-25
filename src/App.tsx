@@ -48,6 +48,16 @@ const SHEET_NAV = NAV.filter((n, i) => {
   return (end < 0 ? rest : rest.slice(0, end)).some((x) => 'r' in x && !BAR.includes(x.r))
 })
 
+function Lost() {
+  return (
+    <div className="col" style={{ maxWidth: 560 }}>
+      <h1>Página não encontrada</h1>
+      <p className="muted" style={{ margin: 0 }}>O endereço pode ter mudado ou vindo cortado no link.</p>
+      <div><a className="btn pri" href="#/inicio">Ir para o início</a></div>
+    </div>
+  )
+}
+
 export default function App() {
   const route = useRoute()
   const xp = useStore((s) => s.xp)
@@ -89,11 +99,11 @@ export default function App() {
   useEffect(() => {
     captureChannel()
     ensureMissions()
-    handleLichessCallback()
     setToastHandler((m) => {
       setToast(m)
       window.setTimeout(() => setToast(null), 2600)
     })
+    void handleLichessCallback()
   }, [])
 
   // endereço antigo dos estudos incorporados
@@ -115,7 +125,8 @@ export default function App() {
       case 'aberturas': return <Repertoire args={route.slice(1)} />
       case 'planos': return <Plans />
       case 'config': return <Settings />
-      default: return <Home />
+      case 'inicio': return <Home />
+      default: return <Lost />
     }
   })()
   const active = route[0] === 'estudo' ? 'estudos' : route[0]

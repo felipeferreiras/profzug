@@ -5,6 +5,8 @@ import Coach, { type Tone } from '../components/Coach'
 import data from '../data/endgames.json'
 import NextSteps from '../components/NextSteps'
 import { Course, Mixed, ThemePage } from './finals/Course'
+import { FlowPage, FunPage, StepPage } from './finals/Step'
+import { FLOWS, FUN, STEPS } from '../data/finais-temas'
 import { themeOf } from '../lib/finais'
 import { engine, winPct } from '../lib/engine'
 import { safeChess, playUci, piecesFromFen, type Color } from '../lib/chessutil'
@@ -20,6 +22,9 @@ export default function Endgames({ args }: { args: string[] }) {
   const cur = LIST.find((e) => e.id === args[0])
   if (args[0] === 'tema' && themeOf(args[1] ?? '')) return <ThemePage key={args[1] + '/' + args[2]} id={args[1]} mode={args[2]} />
   if (args[0] === 'misturado') return <Mixed />
+  if (args[0] === 'etapa' && STEPS.some((s) => s.id === args[1])) return <StepPage key={args[1]} id={args[1]} />
+  if (args[0] === 'fluxo' && FLOWS.some((s) => s.id === args[1])) return <FlowPage key={args[1]} id={args[1]} />
+  if (args[0] === 'prazer' && FUN.some((s) => s.id === args[1])) return <FunPage key={args[1]} id={args[1]} />
   if (cur) return <Trainer key={cur.id} eg={cur} />
   const cats = [...new Set(LIST.map((e) => e.cat))]
   return (
@@ -27,7 +32,7 @@ export default function Endgames({ args }: { args: string[] }) {
       <div className="page-head">
         <div>
           <h1>Finais</h1>
-          <p>Entenda a ideia, decida o resultado, jogue até o fim e faça a prova.</p>
+          <p>Só o que serve ao seu nível, uma etapa de cada vez, de baixo para cima.</p>
         </div>
       </div>
       <Course />

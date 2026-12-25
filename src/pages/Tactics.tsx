@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import PuzzlePlayer, { type PuzzleSpec } from '../components/PuzzlePlayer'
 import Coach from '../components/Coach'
+import { Gate } from '../components/LimitNote'
 import Hanging from './Hanging'
 import { useBank, bankSpec, pick, logPuzzle, type BankPuzzle } from '../lib/bank'
 import { THEMES } from '../data/openings'
@@ -71,7 +72,7 @@ function TrailIn({ bank, initialId }: { bank: BankPuzzle[]; initialId?: string }
         {(more ? themes : themes.slice(0, MAIN.length)).map((t) => <button key={t} className={'theme-chip' + (theme === t ? ' on' : '')} aria-pressed={theme === t} onClick={() => choose(t)}>{THEMES[t]}</button>)}
         <button className="theme-chip" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Menos temas' : 'Mais temas'}</button>
       </div>
-      <PuzzlePlayer spec={spec} onResult={(ok, i) => logPuzzle(cur, ok, i.hint)} onNext={() => setCur(next(theme, cur.id))} />
+      <Gate key={cur.id} m="puzzles"><PuzzlePlayer spec={spec} onResult={(ok, i) => logPuzzle(cur, ok, i.hint)} onNext={() => setCur(next(theme, cur.id))} /></Gate>
       <div className="small muted">
         Seu rating de puzzles: <b className="gold">{rating}</b> · Puzzle com rating {cur.rating}{cur.id.startsWith('lb:') && <> · <a href={`https://lichess.org/training/${cur.id.slice(3)}`} target="_blank" rel="noreferrer">ver no Lichess ↗</a></>}
       </div>

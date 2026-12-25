@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Board from '../../components/Board'
 import Coach from '../../components/Coach'
 import { fenAt } from './Spots'
-import { themesFor } from '../../lib/finais'
+import { themesFor, transfer } from '../../lib/finais'
+import { setState, useStore } from '../../lib/store'
 import { checkEnding, eligible, type Slip } from '../../lib/tablebase'
 import { piecesFromFen, sanPt } from '../../lib/chessutil'
 import type { GameRecord, MyMove } from '../../lib/record'
@@ -38,12 +39,67 @@ export default function MyEndings({ recs }: { recs: GameRecord[] }) {
           {types.map((t) => <tr key={t.t}><td>{t.t}{t.n < 8 && <> <span className="tag">amostra pequena</span></>}</td><td>{t.n}</td><td>{t.pts}%</td><td>{t.loss.toFixed(1).replace('.', ',')}</td></tr>)}
         </tbody></table>
       </div>
+      <Real rows={rows} />
       <div className="card spots">
         <One key={cur.g.key} r={cur} />
         <div className="spots-list" role="group" aria-label="Seus finais">
           {rows.slice(0, 40).map((r) => <button key={r.g.key} className={'spot' + (r === cur ? ' on' : '')} aria-pressed={r === cur} onClick={() => setKey(r.g.key)}><span>{r.type}</span><span className="muted tiny">{r.g.family} · {new Date(r.g.date).toLocaleDateString('pt-BR')}{r.table && ' · até 7 peças'}</span></button>)}
         </div>
       </div>
+    </div>
+  )
+}
+
+/** Guarda o resultado da conferência para medir o efeito do estudo. */
+function keep(r: Row, o: { checked: number; slips: Slip[] }) {
+  const themes = themesFor(fenAt(r.g, r.last.ply)).map((t) => t.id)
+  setState((s) => {
+    s.finalsReal[r.g.key] = { n: o.checked, slips: o.slips.length, themes, date: r.g.date }
+    const all = Object.entries(s.finalsReal)
+    if (all.length > 300) s.finalsReal = Object.fromEntries(all.sort((a, b) => b[1].date - a[1].date).slice(0, 300))
+  })
+}
+const BATCH = 5
+function Real({ rows }: { rows: Row[] }) {
+  const real = useStore((s) => s.finalsReal)
+  const finals = useStore((s) => s.finals)
+  const [busy, setBusy] = useState('')
+  const [err, setErr] = useState('')
+  const live = useRef(true)
+  useEffect(() => {
+    live.current = true
+    return () => { live.current = false }
+  }, [])
+  const todo = rows.filter((r) => r.table && !real[r.g.key])
+  const list = useMemo(() => {
+    // só as partidas do perfil aberto
+    const mine = new Set(rows.map((r) => r.g.key))
+    return transfer(Object.fromEntries(Object.entries(real).filter(([k]) => mine.has(k))), finals)
+  }, [real, finals, rows])
+  const run = async () => {
+    setErr('')
+    try {
+      const some = todo.slice(0, BATCH)
+      for (let i = 0; i < some.length && live.current; i++) {
+        setBusy(`Conferindo final ${i + 1} de ${some.length}…`)
+        keep(some[i], await checkEnding(some[i].g))
+      }
+    } catch (e) {
+      setErr((e as Error).message || 'A tabela de finais não respondeu.')
+    }
+    setBusy('')
+  }
+  if (!list.length && !todo.length) return null
+  const cell = (x: { games: number; slips: number } | null) => (!x ? 'ainda não estudou' : !x.games ? 'nenhuma partida' : `${x.slips} em ${x.games} ${x.games === 1 ? 'final' : 'finais'}`)
+  return (
+    <div className="card col" style={{ overflowX: 'auto' }}>
+      <h3 style={{ margin: 0 }}>O estudo está chegando às partidas?</h3>
+      <p className="small muted" style={{ margin: 0 }}>Vezes em que um lance seu mudou o resultado do final, antes e depois de passar na prova do tema.</p>
+      {list.length > 0 && <table className="tbl"><thead><tr><th>Tema</th><th>Antes</th><th>Depois</th></tr></thead><tbody>
+        {list.slice(0, 10).map((x) => <tr key={x.theme.id}><td><a href={`#/finais/tema/${x.theme.id}`}>{x.theme.name}</a></td><td>{cell(x.before)}</td><td>{cell(x.after)}{x.after && x.after.games > 0 && x.after.games < 8 && <> <span className="tag">amostra pequena</span></>}</td></tr>)}
+      </tbody></table>}
+      {todo.length > 0 && <div className="row"><button className="btn" disabled={!!busy} onClick={run}>{busy || `Conferir ${Math.min(BATCH, todo.length)} de ${todo.length} ${todo.length === 1 ? 'final' : 'finais'} na tabela`}</button></div>}
+      {err && <div className="notice err">{err}</div>}
     </div>
   )
 }
@@ -61,6 +117,7 @@ function One({ r }: { r: Row }) {
     setSt({ busy: 'Consultando a tabela…' })
     try {
       const o = await checkEnding(r.g, (i, n) => live.current && setSt({ busy: `Consultando a tabela: ${i} de ${n}` }))
+      keep(r, o)
       if (live.current) setSt(o)
     } catch (e) {
       if (live.current) setSt({ err: (e as Error).message || 'A tabela de finais não respondeu.' })

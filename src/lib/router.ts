@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 export function useRoute(): string[] {
-  const parse = () => (window.location.hash.replace(/^#\/?/, '') || 'inicio').split('/')
+  const parse = () => (window.location.hash.replace(/^#\/?/, '').replace(/\?.*$/, '') || 'inicio').split('/')
   const [r, setR] = useState(parse)
   useEffect(() => {
     const f = () => {
@@ -19,9 +19,13 @@ export function go(path: string) {
 
 /* toast simples */
 type ToastFn = (msg: string) => void
-let toastFn: ToastFn = () => {}
+// avisos disparados antes de a tela existir (volta do login) esperam aqui
+let early: string[] = []
+let toastFn: ToastFn = (m) => { early.push(m) }
 export function setToastHandler(f: ToastFn) {
   toastFn = f
+  early.forEach(f)
+  early = []
 }
 export function toast(msg: string) {
   toastFn(msg)

@@ -3,7 +3,8 @@ import { useState } from 'react'
 import Coach from '../components/Coach'
 import { Radar, LineChart, WdlBar, Bars } from '../components/Charts'
 import AnalyseMore from '../components/AnalyseMore'
-import { TERM_PT, TC_PT, type NGame, type Report } from '../lib/profile'
+import { TERM_PT, TC_PT, type NGame, type Report, type TimeClass } from '../lib/profile'
+import { useLimits } from '../lib/usage'
 import { scanProfile } from '../lib/scan'
 import { useStore, gainXp } from '../lib/store'
 import { sansToTree, toPgn } from '../lib/pgn'
@@ -18,6 +19,8 @@ export default function Profile() {
   const [li, setLi] = useState(prof.lichess)
   const [log, setLog] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
+  const lim = useLimits()
+  const [tc, setTc] = useState<TimeClass | ''>('')
   const [err, setErr] = useState('')
   const [filter, setFilter] = useState<'all' | 'chesscom' | 'lichess'>('all')
   const report = prof.report as Report | undefined
@@ -28,7 +31,7 @@ export default function Profile() {
     setLog([])
     setBusy(true)
     try {
-      await scanProfile(demo ? 'demo' : { chesscom: cc, lichess: li }, (m) => setLog((l) => [...l, m]))
+      await scanProfile(demo ? 'demo' : { chesscom: cc, lichess: li }, (m) => setLog((l) => [...l, m]), tc || undefined)
       gainXp(40)
       toast('Raio-X pronto · +40 XP')
     } catch (e) {
@@ -67,13 +70,18 @@ export default function Profile() {
               <input className="input" value={li} onChange={(e) => setLi(e.target.value)} placeholder="ex.: DrNykterstein" />
             </div>
           </div>
+          <label className="small mt" style={{ display: 'block' }}>Ritmo de jogo <select className="input" value={lim.tempo ? tc : ''} disabled={!lim.tempo} onChange={(e) => setTc(e.target.value as TimeClass | '')}>
+            <option value="">Todos</option>
+            {(['bullet', 'blitz', 'rapid', 'classical', 'daily'] as const).map((k) => <option key={k} value={k}>{TC_PT[k]}</option>)}
+          </select></label>
+          {!lim.tempo && <p className="tiny muted" style={{ margin: '6px 0 0' }}>Escolher o ritmo faz parte do <a href="#/planos">plano Pro</a>.</p>}
           <div className="row mt">
             <button className="btn gold" disabled={busy} onClick={() => run(false)}>{busy ? 'Analisando…' : 'Gerar Raio-X'}</button>
             <button className="btn ghost" disabled={busy} onClick={() => run(true)}>Ver perfil de demonstração</button>
           </div>
           {err && <div className="notice err mt">{err}</div>}
           {log.length > 0 && <div className="small muted mt" style={{ whiteSpace: 'pre-line' }}>{log.join('\n')}</div>}
-          <p className="tiny muted mt">Usamos só dados públicos (API pública do Chess.com e API do Lichess). Nada é publicado. Até 150 partidas por site.</p>
+          <p className="tiny muted mt">Usamos só dados públicos (API pública do Chess.com e API do Lichess). Nada é publicado. Entram as suas {lim.xray} partidas mais recentes{li.trim() && cc.trim() ? ', somando os dois sites' : ''}.{tc === 'classical' && ' No Chess.com, partidas clássicas contam como rápidas.'}</p>
         </div>
         <Coach
           tone={report ? 'pensar' : 'neutro'}

@@ -129,13 +129,17 @@ function ccOpening(g: CcGame, tags: Record<string, string>): { eco: string; name
   return { eco: tags.ECO || '', name }
 }
 
-export async function fetchChessCom(user: string, maxGames = 150, log?: FetchProgress): Promise<{ games: NGame[]; profile: Record<string, unknown>; stats: Record<string, unknown> }> {
+/** Com um ritmo escolhido, quantos meses de arquivo do Chess.com vale a pena abrir. */
+const MONTHS_TC = 36
+export async function fetchChessCom(user: string, maxGames = 150, log?: FetchProgress, tc?: TimeClass): Promise<{ games: NGame[]; profile: Record<string, unknown>; stats: Record<string, unknown> }> {
   const u = user.trim().toLowerCase()
   log?.('Chess.com: perfil…')
   const profile = (await getJson(`https://api.chess.com/pub/player/${u}`)) as Record<string, unknown>
   const stats = (await getJson(`https://api.chess.com/pub/player/${u}/stats`)) as Record<string, unknown>
   const arch = (await getJson(`https://api.chess.com/pub/player/${u}/games/archives`)) as { archives: string[] }
-  const months = (arch.archives || []).slice().reverse()
+  // o Chess.com chama de rápida o que o Lichess divide em rápida e clássica
+  const only = tc === 'classical' ? 'rapid' : tc
+  const months = (arch.archives || []).slice().reverse().slice(0, tc ? MONTHS_TC : undefined)
   const games: NGame[] = []
   for (const m of months) {
     if (games.length >= maxGames) break
@@ -144,7 +148,7 @@ export async function fetchChessCom(user: string, maxGames = 150, log?: FetchPro
     const list = (data.games || []).slice().reverse()
     for (const g of list) {
       if (games.length >= maxGames) break
-      if (g.rules !== 'chess' || !g.pgn) continue
+      if (g.rules !== 'chess' || !g.pgn || (only && g.time_class !== only)) continue
       const white = g.white.username.toLowerCase() === u
       const me = white ? g.white : g.black
       const op = white ? g.black : g.white
@@ -197,12 +201,12 @@ function liTerm(status: string): Term {
   }
 }
 
-export async function fetchLichess(user: string, maxGames = 150, log?: FetchProgress): Promise<{ games: NGame[]; profile: Record<string, unknown> }> {
+export async function fetchLichess(user: string, maxGames = 150, log?: FetchProgress, tc?: TimeClass): Promise<{ games: NGame[]; profile: Record<string, unknown> }> {
   const u = user.trim()
   log?.('Lichess: perfil…')
   const profile = (await getJson(`https://lichess.org/api/user/${encodeURIComponent(u)}`)) as Record<string, unknown>
   log?.('Lichess: baixando partidas…')
-  const url = `https://lichess.org/api/games/user/${encodeURIComponent(u)}?max=${maxGames}&opening=true&clocks=true&evals=false&accuracy=true&moves=true&perfType=bullet,blitz,rapid,classical,correspondence`
+  const url = `https://lichess.org/api/games/user/${encodeURIComponent(u)}?max=${maxGames}&opening=true&clocks=true&evals=false&accuracy=true&moves=true&perfType=${tc ? (tc === 'daily' ? 'correspondence' : tc) : 'bullet,blitz,rapid,classical,correspondence'}`
   const headers: Record<string, string> = { Accept: 'application/x-ndjson' }
   const tok = getState().settings.lichessToken
   if (tok) headers.Authorization = 'Bearer ' + tok

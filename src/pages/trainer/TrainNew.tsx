@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import PuzzlePlayer from '../../components/PuzzlePlayer'
 import NextSteps from '../../components/NextSteps'
 import Coach from '../../components/Coach'
+import { Gate } from '../../components/LimitNote'
 import { PATTERNS } from '../../lib/coach'
 import { loadBank, pick, bankSpec, logPuzzle, type BankPuzzle } from '../../lib/bank'
 import { PATTERN_THEMES, FRESH_NEED } from '../../lib/mastery'
@@ -9,6 +10,9 @@ import { setState } from '../../lib/store'
 
 /** Prova de generalização: posições que o aluno nunca viu, do mesmo tema. Só a primeira resposta sem dica conta. */
 export default function TrainNew({ id }: { id: string }) {
+  return <Gate m="puzzles"><Trial id={id} /></Gate>
+}
+function Trial({ id }: { id: string }) {
   const [list, setList] = useState<BankPuzzle[] | null>(null)
   const [err, setErr] = useState(false)
   const [i, setI] = useState(0)
