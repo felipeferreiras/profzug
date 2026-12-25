@@ -174,6 +174,7 @@ test('backup no meio do ciclo 3: exportar, apagar e importar devolve tudo', asyn
   await page.goto('/#/config')
   page.on('dialog', (d) => void d.accept())
   await page.locator('input[type=file]').first().setInputFiles(path)
+  await page.getByRole('button', { name: 'Trocar pelo arquivo' }).click()
   await expect.poll(async () => (await saved(page)).xp).toBe(77)
   const after = await saved(page)
   expect(after.ciclos.cur.cycles).toEqual(before.ciclos.cur.cycles)

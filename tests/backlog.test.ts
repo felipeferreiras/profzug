@@ -1,6 +1,7 @@
 /** Prova sem confirmação antecipada, componentes separados, passaporte, efeito nas partidas e importação de backup. */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { answer, cur, forecast, freeze, gap, gradeLine, parts, reasons, start, type Item, type Test } from '../src/lib/ciclos'
 import { COMPS, effect, familyThemes, levelOf, passport, type Proof } from '../src/lib/passaporte'
 import { compareBackup, readBackup, restore, sanitizeState, writeBackup } from '../src/lib/sanitize'
@@ -125,4 +126,19 @@ test('plano do dia: soma dentro do tempo e nenhum destino repetido, em qualquer 
     assert.ok(l.reduce((a, t) => a + t.min, 0) <= min && l.length, `${level} ${min}`)
     assert.equal(new Set(l.map((t) => t.href)).size, l.length)
   }
+})
+
+test('S4: dois cavalos não forçam mate, bispo da cor errada empata e há promoção menor aceita', () => {
+  const drills = JSON.parse(readFileSync(new URL('../src/data/finais.json', import.meta.url), 'utf8')) as Record<string, { f: string; r: string; ok: string[] }[]>
+  const all = Object.values(drills).flat()
+  const only = (f: string, w: string) => { const b = f.split(' ')[0]; const up = b.replace(/[^A-Z]/g, '').replace('K', ''), lo = b.replace(/[^a-z]/g, '').replace('k', ''); return [up, lo.toUpperCase()].sort().join('') === w }
+  const nn = drills['material-minimo'].filter((x) => only(x.f, 'NN'))
+  assert.ok(nn.length && nn.every((x) => x.r === 'e'), 'dois cavalos contra rei sozinho é empate')
+  const rb = drills['bispo-errado']
+  assert.ok(rb.some((x) => x.r === 'e') && rb.some((x) => x.r !== 'e'), 'o tema mostra a exceção e a regra')
+  assert.ok(all.some((x) => x.ok.some((m) => /[nrb]$/.test(m) && m.length === 5)), 'promoção menor que mantém o resultado é aceita')
+})
+test('W9: a prova de entrada não gasta a cota de puzzles novos', () => {
+  const src = readFileSync(new URL('../src/pages/cycles/Cycles.tsx', import.meta.url), 'utf8') + readFileSync(new URL('../src/pages/cycles/Solve.tsx', import.meta.url), 'utf8')
+  assert.ok(!/\bspend\(/.test(src))
 })

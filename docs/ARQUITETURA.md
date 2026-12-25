@@ -61,6 +61,8 @@ Regras que mantêm os números honestos:
 - **Demonstração**: estado próprio (`fortaleza-demo-v1`). Progresso, cotas, ofensiva e histórico não se misturam com os do aluno. Backup, importação e exclusão ficam bloqueados nela.
 - **Carga do dia**: `buildPlan` monta um total só. O foco da semana entra nele, um por dia. No descanso integral dos ciclos não há treino nem missões, e a ofensiva se mantém.
 - **Ciclos**: cada posição guarda a versão (`sig`). Se ela muda ou sai do banco, `guard` a anula com registro (`out`) em todos os ciclos. `verdicts` separa protocolo concluído, transferência e memória.
+- **Provas de táticas**: nada é corrigido antes de confirmar. `gradeLine` corrige a linha inteira e, se ela for curta ou seguir outra defesa, a prova continua pela resposta do banco.
+- **Passaporte** (`src/lib/passaporte.ts`): o estado sai de provas separadas. Aula lida nunca vira domínio, e revisão que falha pede reforço só daquela competência.
 - **Finais**: concluir (prova) e dominar (prova mais alta e execução sem ajuda) são estados diferentes. Os números são escolha do projeto e ficam em `src/lib/finais.ts`. Falha da tabela nunca conta como erro.
 - **Conteúdo** (`tools/validar_conteudo.ts`): roda no build e no CI. Resposta ilegal, par incoerente ou posição de prova vazando para o treino param a publicação. `npm run conteudo -- --tudo` grava o relatório por posição, com origem, licença, versão e pendência de revisão humana.
 - **Soluções extras** (`tools/conferir_unicos.py`): o Stockfish procura outro primeiro lance equivalente em cada puzzle. O resultado fica em `banco-extra.json`.

@@ -26,7 +26,7 @@ O build usa caminhos relativos (`base: './'`): dá para publicar `dist/` em GitH
 | **Raio-X do perfil** | Lê Chess.com + Lichess (APIs públicas). Mostra resultados por cor, ritmo, abertura (nomes em português), como as partidas terminam, apuros no relógio, *tilt* (desempenho depois de derrota), horário, adversários mais fortes e mais fracos, radar de habilidades e um diagnóstico com plano. O **Raio-X profundo** passa o Stockfish nas partidas e transforma cada erro grave em puzzle pessoal. Inclui perfil de demonstração. |
 | **Táticas** | Trilha temática com 27 puzzles conferidos pelo motor, Corrida (3 min, 3 vidas), Revisão com repetição espaçada, **Seus erros** (puzzles das suas partidas), puzzle diário do Lichess e estatística por tema. Rating de puzzle estilo Elo. |
 | **Estratégia** | Lições "encontre o plano" inspiradas em clássicos de domínio público (Capablanca, Nimzowitsch, Réti, Philidor). Aceita os planos certos e usa o motor como juiz para lances alternativos. |
-| **Finais** | 11 finais essenciais (Lucena, Philidor, oposição, mate de D/T…) jogados **contra o Stockfish**, com objetivo (mate, promover, empatar) e desfazer lance. |
+| **Finais** | Curso em 8 etapas e 43 temas, com demonstração lance a lance, exercícios conferidos por tabela, prova e revisão. E 11 finais essenciais jogados **contra o Stockfish**. |
 | **Repertório** | Treino de linhas com repetição espaçada, por cor (tags `[Treino "w"]`/`"b"` no PGN). |
 | **Estudos** | Biblioteca de estudos com capítulos, comentários, setas e casas coloridas; editor completo; importação de estudos do Lichess; **compartilhar por link, QR Code, iframe ou PGN**. O estudo inteiro vai dentro do link, sem banco de dados. Modo "praticar" (adivinhe o lance). |
 | **Análise** | Tabuleiro com variantes, NAGs, setas (clique direito), Stockfish MultiPV, barra e gráfico de avaliação, **revisão de partida** com precisão no estilo Lichess e classificação dos lances (Brilhante, Ótimo, Melhor… Capivarada, Chance perdida), explorador de aberturas (mestres e Lichess), importação e exportação PGN, "Treinar meus erros". |
@@ -35,6 +35,8 @@ O build usa caminhos relativos (`base: './'`): dá para publicar `dist/` em GitH
 | **Configurações** | Temas de tabuleiro, som, animação, login com Lichess (OAuth PKCE), proxy do Chess.com, backup e restauração. |
 
 Todo o progresso fica no `localStorage`. Exporte o backup em Configurações.
+
+O que foi pedido, o que existe e o que falta: [docs/BACKLOG.md](docs/BACKLOG.md).
 
 ## Marca e canais
 
