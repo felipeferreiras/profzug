@@ -1,3 +1,4 @@
+import { glide } from '../../lib/gestos'
 import { useMemo, useState } from 'react'
 import Board from '../../components/Board'
 import Coach from '../../components/Coach'
@@ -81,7 +82,7 @@ function Prep({ name, games, mine }: { name: string; games: NGame[]; mine: NGame
   if (play) return <Play style={style} me={me} who={name} rating={rating} onExit={() => setPlay(false)} />
   return (
     <>
-      <div className="tabs" style={{ alignSelf: 'flex-start' }}>
+      <div className="tabs" ref={glide} style={{ alignSelf: 'flex-start' }}>
         <button className={me === 'w' ? 'on' : ''} aria-pressed={me === 'w'} onClick={() => { setMe('w'); setPath([]) }}>Você de brancas</button>
         <button className={me === 'b' ? 'on' : ''} aria-pressed={me === 'b'} onClick={() => { setMe('b'); setPath([]) }}>Você de pretas</button>
       </div>

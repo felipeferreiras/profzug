@@ -6,7 +6,7 @@ import { extname, join, normalize, sep } from 'node:path'
 const root = new URL('../../', import.meta.url).pathname
 const dist = join(root, 'dist')
 const rules = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8')).headers
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8' }
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm' }
 createServer((q, r) => {
   const path = decodeURIComponent(new URL(q.url, 'http://x').pathname)
   const file = normalize(join(dist, path === '/' ? 'index.html' : path))

@@ -14,16 +14,18 @@ export function go(path: string) {
   window.location.hash = path.startsWith('#') ? path : '#/' + path.replace(/^\//, '')
 }
 
-/* toast simples */
-type ToastFn = (msg: string) => void
+/* avisos */
+export type ToastUndo = () => void
+type ToastFn = (msg: string, undo?: ToastUndo) => void
 // avisos disparados antes de a tela existir (volta do login) esperam aqui
-let early: string[] = []
-let toastFn: ToastFn = (m) => { early.push(m) }
+let early: Parameters<ToastFn>[] = []
+let toastFn: ToastFn = (...a) => { early.push(a) }
 export function setToastHandler(f: ToastFn) {
   toastFn = f
-  early.forEach(f)
+  early.forEach((a) => f(...a))
   early = []
 }
-export function toast(msg: string) {
-  toastFn(msg)
+/** Com `undo`, o aviso fica mais tempo e oferece desfazer. */
+export function toast(msg: string, undo?: ToastUndo) {
+  toastFn(msg, undo)
 }

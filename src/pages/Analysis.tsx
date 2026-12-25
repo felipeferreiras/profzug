@@ -1,3 +1,4 @@
+import { glide } from '../lib/gestos'
 import { Icon } from '../components/Icon'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { pack, unpack, fitsLink } from '../lib/share'
@@ -196,7 +197,7 @@ export default function Analysis({ args }: { args: string[] }) {
         <div className="panel">
           <Coach text={c.text} tone={c.tone} compact />
           {engineOn && <EnginePanel fen={t.node.fen} res={live} onPlay={playUciMove} />}
-          <div className="tabs">
+          <div className="tabs" ref={glide}>
             <button className={tab === 'lances' ? 'on' : ''} onClick={() => setTab('lances')}>Lances</button>
             <button className={tab === 'explorador' ? 'on' : ''} onClick={() => setTab('explorador')}>Explorador</button>
             <button className={tab === 'humano' ? 'on' : ''} onClick={() => setTab('humano')}>Humano</button>

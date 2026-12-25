@@ -2,8 +2,8 @@
 import { dayOf, phase, TEST_N } from '../lib/ciclos'
 import { levelGuess, nextFinal } from '../lib/finais'
 import { repertoireLines } from '../lib/lines'
+import { Icon } from './Icon'
 import { useStore, type State } from '../lib/store'
-import Gravura from './Gravura'
 
 interface Step { state: string; text: string; href: string; go: string }
 const br = (d: string) => d.split('-').reverse().join('/')
@@ -40,22 +40,27 @@ export function repertoireStep(s: Pick<State, 'studies' | 'repertoire'>, now = D
   return { state: due.length ? `${due.length} ${due.length === 1 ? 'linha' : 'linhas'} para revisar` : seen.length ? `${seen.length} de ${l.length} linhas treinadas` : 'Ainda não começou', text: `${due.length ? 'Agora' : 'A próxima'}: ${next.title}.`, href: '#/aberturas/' + next.id, go: due.length ? 'Revisar a linha' : 'Treinar a linha' }
 }
 
+/** O curso aberto por último vem maior; os outros dois ficam ao lado, prontos para retomar. */
 export default function Academies() {
   const s = useStore((x) => x)
   const l = [
-    { t: 'Academia de Táticas', art: 'cavalo' as const, how: 'Um conjunto fixo, repetido em ciclos cada vez mais curtos, até você reconhecer a ideia na hora.', x: tacticsStep(s) },
-    { t: 'Academia de Finais', art: 'torre' as const, how: 'Um tema por vez, da base até o seu nível. Fechou a etapa, para e joga.', x: finalsStep(s) },
-    { t: 'Academia de Repertório', art: 'livro' as const, how: 'As suas aberturas lance a lance, com o motivo de cada um. O que falha volta antes.', x: repertoireStep(s) },
+    { t: 'Academia de Táticas', img: 'taticas', on: 'taticas', how: 'Um conjunto fixo, repetido em ciclos cada vez mais curtos, até você reconhecer a ideia na hora.', x: tacticsStep(s) },
+    { t: 'Academia de Finais', img: 'finais', on: 'finais', how: 'Um tema por vez, da base até o seu nível. Fechou a etapa, para e joga.', x: finalsStep(s) },
+    { t: 'Academia de Repertório', img: 'repertorio', on: 'aberturas', how: 'As suas aberturas lance a lance, com o motivo de cada um. O que falha volta antes.', x: repertoireStep(s) },
   ]
+  const cur = l.find((c) => s.last?.href.startsWith('#/' + c.on))
+  if (cur) l.sort((a, b) => +(b === cur) - +(a === cur))
   return (
-    <div className="grid g3">
-      {l.map(({ t, art, how, x }) => (
-        <section key={t} className="card col academy" aria-label={t}>
-          <Gravura n={art} h={132} />
-          <h2 style={{ margin: 0 }}>{t}</h2>
-          <p className="small muted" style={{ margin: 0 }}>{how}</p>
-          <p style={{ margin: 0 }}><b>{x.state}.</b> {x.text}</p>
-          <div style={{ marginTop: 'auto' }}><a className="btn" href={x.href}>{x.go}</a></div>
+    <div className="cursos">
+      {l.map(({ t, img, how, x }) => (
+        <section key={t} className="cena" aria-label={t}>
+          <img src={`arte/${img}.webp`} alt="" width={1200} height={800} />
+          <div className="cena-txt">
+            <h2>{t}</h2>
+            <p className="how-t">{how}</p>
+            <p><b>{x.state}.</b> {x.text}</p>
+            <a className="btn" href={x.href}>{x.go}<Icon n="prox" /></a>
+          </div>
         </section>
       ))}
     </div>

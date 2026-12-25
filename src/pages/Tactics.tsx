@@ -1,3 +1,4 @@
+import { glide } from '../lib/gestos'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import PuzzlePlayer, { type PuzzleSpec } from '../components/PuzzlePlayer'
 import Coach from '../components/Coach'
@@ -30,8 +31,8 @@ export default function Tactics({ args }: { args: string[] }) {
   ]
   return (
     <div>
-      <CourseHead art="cavalo" title="Táticas" sub="Mais de 2.400 puzzles por tema e nível. Os que você erra voltam na hora certa.">
-        <div className="tabs">
+      <CourseHead slim art="taticas" title="Táticas" sub="Mais de 2.400 puzzles por tema e nível. Os que você erra voltam na hora certa.">
+        <div className="tabs" ref={glide}>
           {tabs.map(([k, t]) => (
             <button key={k} className={mode === k || ((mode === 'p' || mode === 'tema') && k === 'trilha') ? 'on' : ''} onClick={() => (window.location.hash = '#/taticas/' + k)}>{t}</button>
           ))}

@@ -102,7 +102,7 @@ test('W2: ciclo fechado na segunda às 22h: terça de descanso, ciclo 2 na quart
   await page.reload()
   await expect(page.getByRole('button', { name: 'Começar o ciclo 2' })).toBeVisible()
   await page.goto('/#/inicio')
-  await expect(page.getByText(/^6$/).first()).toBeVisible()
+  await expect(page.getByText(/^6$/).filter({ visible: true }).first()).toBeVisible()
 })
 
 test('W5: recarregar e responder em duas abas deixa uma tentativa só e não repete XP', async ({ page, context }) => {

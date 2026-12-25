@@ -1,16 +1,13 @@
-/** Abertura dos três cursos, com a gravura de cada um. */
+/** Abertura dos três cursos: a cena do curso entra pela direita e some no fundo da tela. */
 import type { ReactNode } from 'react'
-import Gravura, { type Art } from './Gravura'
 
-export default function CourseHead({ art, title, sub, children }: { art: Art; title: string; sub: string; children?: ReactNode }) {
+export type Cena = 'taticas' | 'finais' | 'repertorio'
+export default function CourseHead({ art, title, sub, children, slim }: { art: Cena; title: string; sub: string; children?: ReactNode; /** faixa baixa, para telas em que o tabuleiro vem logo depois */ slim?: boolean }) {
   return (
-    <div className="page-head course-head">
-      <Gravura n={art} />
-      <div className="grow">
-        <h1>{title}</h1>
-        <p>{sub}</p>
-        {children && <div className="mt">{children}</div>}
-      </div>
-    </div>
+    <header className={'curso-topo' + (slim ? ' slim' : '')}>
+      <img src={`arte/${art}.webp`} alt="" width={1200} height={800} />
+      <div><h1>{title}</h1><p>{sub}</p></div>
+      {children}
+    </header>
   )
 }

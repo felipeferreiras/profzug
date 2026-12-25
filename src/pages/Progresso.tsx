@@ -1,7 +1,9 @@
 /** O que o aluno já resolve sozinho, por curso, e o caminho para o resto do progresso. */
+import { glide } from '../lib/gestos'
 import { useState } from 'react'
-import Learned from '../components/Learned'
-import { PieceBadge } from '../components/Icon'
+import Learned, { Barra } from '../components/Learned'
+import Num from '../components/Num'
+import { Icon, PieceBadge } from '../components/Icon'
 import { AREAS, learned, totalOf } from '../lib/aprendizado'
 import { levelOf, liveStreak, today, useStore } from '../lib/store'
 import { lastWeeks } from './Hoje'
@@ -23,25 +25,24 @@ export default function Progresso() {
   const lvl = levelOf(s.xp)
   const streak = liveStreak(s)
   return (
-    <div className="col" style={{ gap: 22 }}>
+    <div className="col" style={{ gap: 40 }}>
       <div className="page-head" style={{ margin: 0 }}>
         <div className="grow"><h1>Progresso</h1><p>O que você já resolve sozinho e o que ainda pede ajuda.</p></div>
-        <div className="tabs" role="group" aria-label="Período">{SPAN.map(([d, t]) => <button key={d} className={days === d ? 'on' : ''} aria-pressed={days === d} onClick={() => setDays(d)}>{t}</button>)}</div>
+        <div className="tabs" ref={glide} role="group" aria-label="Período">{SPAN.map(([d, t]) => <button key={d} className={days === d ? 'on' : ''} aria-pressed={days === d} onClick={() => setDays(d)}>{t}</button>)}</div>
       </div>
-      <section className="card col" aria-label="O que aprendi">
-        <h2 style={{ margin: 0 }}>O que você aprendeu</h2>
-        {n ? <><Learned c={all} />
-          <p className="small muted" style={{ margin: 0 }}>{n >= MIN ? `Você resolveu sozinho ${Math.round((all.primeira / n) * 100)}% dos ${n} exercícios do período.` : `${n} ${n === 1 ? 'exercício' : 'exercícios'} no período. Com ${MIN} ou mais, aparece a porcentagem.`} Contam táticas, finais e repertório. Refazer no fim da sessão não muda estes números.</p></>
+      <section className="aprendi" aria-label="O que aprendi">
+        {n ? <>
+          <p className="aprendi-n">{n >= MIN ? <><b><Num v={Math.round((all.primeira / n) * 100)} />%</b><span>dos {n} exercícios do período você resolveu sozinho, de primeira.</span></> : <><b><Num v={n} /></b><span>{n === 1 ? 'exercício' : 'exercícios'} no período. Com {MIN} ou mais, aparece a porcentagem.</span></>}</p>
+          <div className="col"><Learned c={all} /><p className="small muted" style={{ margin: 0 }}>Contam táticas, finais e repertório. Refazer no fim da sessão não muda estes números.</p></div></>
           : <p style={{ margin: 0 }}>Ainda não há exercícios neste período. A conta começa no próximo que você fizer. <a href="#/hoje">Ir para Hoje</a></p>}
       </section>
-      {n > 0 && <div className="grid g3">{AREAS.map(([a, t]) => { const c = learned(s.learn, today(), days, a); return <section key={a} className="card col" aria-label={t}><h3 style={{ margin: 0 }}>{t}</h3>{totalOf(c) ? <Learned c={c} /> : <p className="small muted" style={{ margin: 0 }}>Nada no período.</p>}</section> })}</div>}
-      <div className="grid g4">
-        <div className="card flat kpi"><b className="kpi-lvl"><PieceBadge code={lvl.icon} size={26} />{lvl.name}</b><span>{s.xp} XP{lvl.next ? ` · faltam ${lvl.next.xp - s.xp} para ${lvl.next.name}` : ''}</span></div>
-        <div className="card flat kpi"><b>{streak}</b><span>{streak === 1 ? 'dia' : 'dias'} de ofensiva</span></div>
-        <div className="card flat kpi"><b>{s.puzzle.rating}</b><span>rating de puzzles · {s.puzzle.solved} de {s.puzzle.attempts} resolvidos</span></div>
-        <div className="card flat"><span className="small muted">Últimas 4 semanas</span><div className="heat mt" style={{ marginTop: 8 }}>{lastWeeks(s.activity).map((v, i) => <i key={i} title={`${v} XP`} style={{ background: v ? `rgba(95,191,127,${Math.min(1, 0.25 + v / 150)})` : undefined }} />)}</div></div>
-      </div>
-      <div className="grid g4">{LINKS.map(([href, t, d]) => <a key={href} className="card click" href={href}><h3 style={{ margin: '0 0 4px' }}>{t}</h3><p className="small muted" style={{ margin: 0 }}>{d}</p></a>)}</div>
+      {n > 0 && <section><h2 className="sec">Por curso</h2><div className="areas">{AREAS.map(([a, t]) => { const c = learned(s.learn, today(), days, a), k = totalOf(c); return <section key={a} aria-label={t}><h3>{t}</h3>{k ? <><Barra c={c} /><p>{c.primeira} de {k} sozinho{c.dica + c.nova > 0 && `, ${c.dica + c.nova} com ajuda`}{c.solucao + c.erro > 0 && `, ${c.solucao + c.erro} com a solução ou sem resolver`}</p></> : <p className="muted">Nada no período.</p>}</section> })}</div></section>}
+      <section className="placar tres" aria-label="Seu ritmo">
+        <div><p className="placar-n"><PieceBadge code={lvl.icon} size={44} /><span>{lvl.name}<small><Num v={s.xp} /> XP{lvl.next ? ` · faltam ${lvl.next.xp - s.xp} para ${lvl.next.name}` : ''}</small></span></p></div>
+        <div><p className="placar-n"><b><Num v={s.puzzle.rating} /></b><span>rating de puzzles<small>{s.puzzle.solved} de {s.puzzle.attempts} resolvidos</small></span></p></div>
+        <div><p className="placar-n"><b className={streak ? 'fogo' : ''}><Num v={streak} /></b><span>{streak === 1 ? 'dia' : 'dias'} de ofensiva<small>Últimas quatro semanas</small></span></p><div className="heat">{lastWeeks(s.activity).map((v, i) => <i key={i} title={`${v} XP`} style={{ background: v ? `rgba(95,191,127,${Math.min(1, 0.25 + v / 150)})` : undefined }} />)}</div></div>
+      </section>
+      <section><h2 className="sec">Ver mais de perto</h2><div className="linhas duas">{LINKS.map(([href, t, d]) => <a key={href} href={href}><span><b>{t}</b><span>{d}</span></span><Icon n="prox" size={18} /></a>)}</div></section>
     </div>
   )
 }

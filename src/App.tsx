@@ -1,5 +1,9 @@
-import { useEffect, useState } from 'react'
-import { go, useRoute, setToastHandler } from './lib/router'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { go, useRoute } from './lib/router'
+import { enter, glide } from './lib/gestos'
+import Buscar, { openSearch } from './components/Buscar'
+import Num from './components/Num'
+import Toasts from './components/Toasts'
 import { useStore, useDemo, setDemo, levelOf, liveStreak, ensureMissions } from './lib/store'
 import { refreshReport, stopAnalysis } from './lib/scan'
 import { Logo } from './components/Logo'
@@ -38,6 +42,7 @@ function Lost() {
   )
 }
 
+const MAC = /Mac|iPhone|iPad/.test(navigator.userAgent)
 const liveStreak0 = (s: Parameters<typeof liveStreak>[0]) => liveStreak(s)
 export default function App() {
   const route = useRoute()
@@ -46,7 +51,9 @@ export default function App() {
   const demo = useDemo()
   const name = useStore((x) => x.name)
   const lvl = levelOf(xp)
-  const [toast, setToast] = useState<string | null>(null)
+  const pageEl = useRef<HTMLDivElement>(null)
+  const path = route.join('/')
+  useLayoutEffect(() => enter(pageEl.current), [path])
   const known = useStore(started)
   const anim = useStore((x) => x.settings.pieceAnim)
   // movimento reduzido vale para a tela toda, não só para o tabuleiro
@@ -58,10 +65,6 @@ export default function App() {
     // página aberta de um dia para o outro: missões novas ao voltar
     const wake = () => { if (!document.hidden) ensureMissions() }
     document.addEventListener('visibilitychange', wake)
-    setToastHandler((m) => {
-      setToast(m)
-      window.setTimeout(() => setToast(null), 2600)
-    })
     void handleLichessCallback()
     return () => document.removeEventListener('visibilitychange', wake)
   }, [])
@@ -93,11 +96,11 @@ export default function App() {
       default: return <Lost />
     }
   })()
-  const toastBox = toast && <div className="toast" role="status">{toast}</div>
+  const extras = <><Buscar /><Toasts /></>
   // quem está conhecendo vê a apresentação; quem já treina cai direto em Hoje
   const visitor = !known && !demo
-  if (route[0] === 'conhecer' || (visitor && route[0] === 'inicio')) return <><Vitrine key="v" back={!visitor} />{toastBox}</>
-  if (visitor && route[0] === 'planos') return <><PublicShell><Plans /></PublicShell>{toastBox}</>
+  if (route[0] === 'conhecer' || (visitor && route[0] === 'inicio')) return <><Vitrine key="v" back={!visitor} />{extras}</>
+  if (visitor && route[0] === 'planos') return <><PublicShell><Plans /></PublicShell>{extras}</>
   const { section, sub } = whereAmI(route)
   const here = SECTIONS.find((x) => x.id === section)
 
@@ -105,13 +108,11 @@ export default function App() {
     <div className="app">
       <aside className="side">
         <a className="brand" href="#/hoje">
-          <Logo size={40} />
-          <div>
-            <b>{BRAND.name}</b>
-            <small>{BRAND.tagline}</small>
-          </div>
+          <Logo size={36} />
+          <b>{BRAND.name}</b>
         </a>
-        <nav aria-label="Menu" className="side-nav">
+        <button className="buscar-btn" onClick={openSearch}><Icon n="buscar" />Buscar<kbd>{MAC ? '⌘' : 'Ctrl'} K</kbd></button>
+        <nav aria-label="Menu" className="side-nav" ref={glide}>
           {SECTIONS.map((n) => (
             <div key={n.id}>
               <a href={n.href} className={'nav' + (section === n.id ? ' on' : '')} aria-current={section === n.id && !sub ? 'page' : undefined}><Icon n={n.ic} size={18} />{n.t}</a>
@@ -122,26 +123,25 @@ export default function App() {
         <div className="lvl">
           <a className="lvl-name" href="#/conta"><PieceBadge code={lvl.icon} />{name || lvl.name}</a>
           <div className="bar"><i style={{ width: `${lvl.progress * 100}%` }} /></div>
-          <div className="lvl-streak"><span className="meta">{xp} XP</span><Icon n="ofensiva" size={14} />{streak} {streak === 1 ? 'dia' : 'dias'} de ofensiva</div>
+          <div className="lvl-streak"><span><Num v={xp} /> XP</span><span className={streak ? 'fogo' : ''}><Icon n="ofensiva" size={14} /><Num v={streak} /> {streak === 1 ? 'dia' : 'dias'}</span></div>
           <div className="lvl-links"><a href="#/planos" className={route[0] === 'planos' ? 'on' : ''}>Planos</a><a href="#/config" className={route[0] === 'config' ? 'on' : ''}>Configurações</a></div>
-        </div>
-        <div className="side-foot">
-          Motor: Stockfish 18 (GPLv3) no seu navegador · Peças: cburnett (GPLv2+) · <a href="#/config">créditos</a>
+          <a className="side-foot" href="#/config">Stockfish 18 (GPLv3) e outros créditos</a>
         </div>
       </aside>
       <main className="main">
         <div className="topbar">
           {section === 'treinos' && route[0] !== 'treinos' ? <a className="topbar-back" href="#/treinos"><Icon n="ant" size={18} />Treinos</a> : <a className="brand" href="#/hoje"><Logo size={30} /><b>{BRAND.short}</b></a>}
+          <button className="topbar-me topbar-q" onClick={openSearch} aria-label="Buscar"><Icon n="buscar" size={20} /></button>
           <a className={'topbar-me' + (section === 'conta' ? ' on' : '')} href="#/conta"><PieceBadge code={lvl.icon} size={22} />Conta</a>
         </div>
         {demo && <div className="demo-bar" role="status"><span><b>Demonstração · dados fictícios.</b> O que você fizer aqui não entra no seu progresso.</span><button className="btn sm" onClick={leaveDemo}>Sair da demonstração</button></div>}
         {here && here.id !== 'treinos' && here.subs.length > 0 && <nav className="chips row only-mobile mb" aria-label={here.t} style={{ gap: 8 }}>{here.subs.map((x) => <a key={x.href} href={x.href} className={'theme-chip tab-link' + (sub === x ? ' on' : '')} aria-current={sub === x ? 'page' : undefined}>{x.t}</a>)}</nav>}
-        {page}
+        <div ref={pageEl} className="pagina">{page}</div>
       </main>
       <nav className="mobile-nav" aria-label="Menu">
         {SECTIONS.map((n) => <a key={n.id} href={n.href} className={section === n.id ? 'on' : ''} aria-current={section === n.id ? 'page' : undefined}><Icon n={n.ic} size={20} />{n.t}</a>)}
       </nav>
-      {toastBox}
+      {extras}
     </div>
   )
 }

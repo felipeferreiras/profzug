@@ -1,0 +1,99 @@
+/** Abertura em 3D que vira tabuleiro, busca, aviso com desfazer, botão de segurar e sanfona. */
+import { expect, test, type Page } from '@playwright/test'
+
+const click = async (page: Page, sq: string) => {
+  const b = (await page.locator('.palco-tab .board').boundingBox())!
+  await page.mouse.click(b.x + ((sq.charCodeAt(0) - 97 + 0.5) * b.width) / 8, b.y + ((8 - Number(sq[1]) + 0.5) * b.width) / 8)
+}
+
+test('abertura: o filme termina no tabuleiro, e o mate se joga até o fim', async ({ page }) => {
+  const errors: string[] = []
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Jogar esta posição' }).click()
+  await expect(page.locator('.palco-tab .board')).toBeVisible({ timeout: 8000 })
+  await expect(page.getByRole('heading', { name: /As brancas jogam e dão mate/ })).toBeFocused()
+  // o tabuleiro cabe na tela, sem cobrir o texto
+  const b = (await page.locator('.palco-tab').boundingBox())!, t = (await page.locator('.palco-jogo').boundingBox())!, v = page.viewportSize()!
+  expect(b.x).toBeGreaterThanOrEqual(0)
+  expect(b.x + b.width).toBeLessThanOrEqual(v.width)
+  expect(b.y + b.height <= t.y + 1 || t.x + t.width <= b.x + 1).toBe(true)
+  for (const [from, to, says] of [['f6', 'a6', /Ele jogou f6/], ['e5', 'f6', /Ele jogou Tg7/], ['a6', 'a8', /^Mate\./]] as const) {
+    await click(page, from)
+    await click(page, to)
+    await expect(page.locator('.palco-jogo p').first()).toHaveText(says)
+  }
+  await expect(page.getByRole('heading', { name: 'Xeque-mate' })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('com movimento reduzido a abertura vai direto ao tabuleiro', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Jogar esta posição' }).click()
+  await expect(page.locator('.palco-tab .board')).toBeVisible({ timeout: 800 })
+})
+
+test('busca: abre pelo botão ou pelo teclado e leva ao treino', async ({ page }) => {
+  await page.goto('/#/treinos')
+  await page.getByRole('button', { name: /^Buscar/ }).filter({ visible: true }).click()
+  const q = page.getByRole('combobox', { name: 'Buscar treino, estudo ou tela' })
+  await q.fill('oposicao')
+  await expect(page.getByRole('option').first()).toContainText('Oposição')
+  await q.press('Enter')
+  await expect(page).toHaveURL(/finais\/tema\//)
+  await expect(q).toBeHidden()
+  await page.keyboard.press('Control+k')
+  await expect(q).toBeFocused()
+  await q.press('Escape')
+  await expect(q).toBeHidden()
+})
+
+test('apagar um estudo dá para desfazer; capítulos trocam de ordem com o que foi escrito', async ({ page }) => {
+  await page.goto('/#/estudos/novo')
+  await page.getByPlaceholder(/O plano da Italiana/).fill('Meu teste')
+  await page.getByRole('button', { name: /Capítulo$/ }).click()
+  await page.getByPlaceholder(/Cole aqui um PGN/).fill('8/8/8/4k3/8/3K4/8/R7 w - - 0 1')
+  await page.getByRole('button', { name: 'Usar' }).click()
+  await page.getByRole('button', { name: 'Mover o capítulo para trás' }).click()
+  await expect(page.locator('.tabs .on')).toHaveText('1. Capítulo 2')
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await expect(page).toHaveURL(/estudos\/s/)
+  const id = page.url().split('/').pop()
+  await page.waitForTimeout(400)
+  const pgn = await page.evaluate(() => JSON.parse(localStorage.getItem('fortaleza-v1')!).studies[0].pgn as string)
+  expect(pgn.indexOf('Capítulo 2')).toBeLessThan(pgn.indexOf('Capítulo 1'))
+  expect(pgn.indexOf('3K4')).toBeLessThan(pgn.indexOf('Capítulo 1'))
+  await page.goto('/#/estudos/editar/' + id)
+  await page.getByRole('button', { name: 'Apagar' }).click()
+  await expect(page.getByRole('link', { name: /Meu teste/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Desfazer' }).click()
+  await expect(page.getByRole('link', { name: /Meu teste/ })).toBeVisible()
+})
+
+test('apagar tudo exige segurar; um toque só não apaga', async ({ page }) => {
+  await page.goto('/#/config')
+  await page.getByLabel('Como devemos te chamar?').fill('Ana')
+  const b = page.getByRole('button', { name: 'Apagar tudo' })
+  await b.scrollIntoViewIfNeeded()
+  await b.click()
+  await expect(page.getByText('Segure o botão até encher.')).toBeVisible()
+  await expect(page.getByLabel('Como devemos te chamar?')).toHaveValue('Ana')
+  await b.hover()
+  await page.mouse.down()
+  await expect(page.getByText('Tudo apagado deste navegador')).toBeVisible({ timeout: 4000 })
+  await page.mouse.up()
+  await expect(page.getByLabel('Como devemos te chamar?')).toHaveValue('')
+})
+
+test('finais: etapa fechada na sanfona some do teclado e abre com um clique', async ({ page }) => {
+  await page.goto('/#/finais')
+  const head = page.getByRole('button', { name: /Peão contra peça/ })
+  await expect(head).toHaveAttribute('aria-expanded', 'false')
+  const link = page.locator('.etapa', { has: head }).locator('.tema').first()
+  await expect(link).not.toBeInViewport()
+  await head.click()
+  await expect(head).toHaveAttribute('aria-expanded', 'true')
+  await link.click()
+  await expect(page).toHaveURL(/finais\/tema\//)
+})

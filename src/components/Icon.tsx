@@ -4,7 +4,7 @@ import {
   Flame, Check, X, Lightbulb, RotateCcw, Undo2, ArrowUpDown, Cpu, Target, Trash2, FolderOpen, Link2,
   ExternalLink, Library, Pencil, Save, Share2, Repeat, Globe, ChartColumn, ListChecks, Puzzle, CalendarDays,
   TrendingUp, TriangleAlert, ArrowUp, Brain, ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight, Play, Menu,
-  ChessKnight, ChessRook, Dumbbell,
+  ChessKnight, ChessRook, Dumbbell, Search,
 } from 'lucide-react'
 
 const SET = {
@@ -14,7 +14,7 @@ const SET = {
   arquivo: FolderOpen, link: Link2, externo: ExternalLink, livro: Library, editar: Pencil, salvar: Save,
   compartilhar: Share2, revisao: Repeat, globo: Globe, temas: ChartColumn, missoes: ListChecks, puzzle: Puzzle,
   plano: CalendarDays, forte: TrendingUp, alerta: TriangleAlert, subir: ArrowUp, revisar: Brain,
-  inicio: ChevronsLeft, ant: ChevronLeft, prox: ChevronRight, fim: ChevronsRight, play: Play, mais: Menu,
+  inicio: ChevronsLeft, ant: ChevronLeft, prox: ChevronRight, fim: ChevronsRight, play: Play, mais: Menu, buscar: Search,
 } as const
 
 export type IconName = keyof typeof SET

@@ -1,4 +1,5 @@
 /** Desafio da semana: as mesmas posições para todos, uma tentativa por divisão, resultado para mandar aos amigos. */
+import { glide } from '../../lib/gestos'
 import { useMemo, useRef, useState } from 'react'
 import Coach from '../../components/Coach'
 import PuzzleRound from '../../components/PuzzleRound'
@@ -45,7 +46,7 @@ export default function Challenge({ args }: { args: string[] }) {
     <div className="col" style={{ maxWidth: 760, gap: 18 }}>
       {args[0] && args[0] !== week && <div className="notice">Esse convite era de outra semana. Este é o desafio atual.</div>}
       {guest && !mine && <Coach text={`Quem te chamou fez ${guest.ok} de ${CHALLENGE_N} em ${clock(guest.secs)}. As posições são as mesmas para você.`} />}
-      <div className="tabs" style={{ alignSelf: 'flex-start' }}>{Object.entries(DIVISIONS).map(([k, d]) => <button key={k} className={k === div ? 'on' : ''} aria-pressed={k === div} onClick={() => setDiv(k)}>{d.name}</button>)}</div>
+      <div className="tabs" ref={glide} style={{ alignSelf: 'flex-start' }}>{Object.entries(DIVISIONS).map(([k, d]) => <button key={k} className={k === div ? 'on' : ''} aria-pressed={k === div} onClick={() => setDiv(k)}>{d.name}</button>)}</div>
       {mine ? (
         <>
           <Coach tone="certo" text={<>Você fez <b>{mine.ok} de {CHALLENGE_N}</b> em {clock(mine.secs)}.{guest && args[1] === div && (beat > 0 ? ' Passou quem te chamou.' : beat < 0 ? ` Quem te chamou fez ${guest.ok} em ${clock(guest.secs)}.` : ' Empate com quem te chamou.')}</>} />

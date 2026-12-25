@@ -6,6 +6,7 @@ import { loginLichess, logoutLichess } from '../lib/lichessAuth'
 import { validProxy } from '../lib/proxy'
 import { toast } from '../lib/router'
 import Board from '../components/Board'
+import Segurar from '../components/Segurar'
 import ChannelLinks from '../components/ChannelLinks'
 
 export default function Settings() {
@@ -49,7 +50,7 @@ export default function Settings() {
       <div className="grid g2">
         <div className="card col">
           <h3>Você</h3>
-          <div><label className="lbl">Como devemos te chamar?</label><input className="input" value={s.name} onChange={(e) => setState((st) => (st.name = e.target.value))} /></div>
+          <div><label className="lbl" htmlFor="nome">Como devemos te chamar?</label><input id="nome" className="input" value={s.name} onChange={(e) => setState((st) => (st.name = e.target.value))} /></div>
           <h3 className="mt">Tabuleiro</h3>
           <div className="row">
             {(['verde', 'madeira', 'azul'] as const).map((t) => (
@@ -83,7 +84,7 @@ export default function Settings() {
             <div className="row">
               <button className="btn sm" onClick={async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([await exportBackup()], { type: 'application/json' })); a.download = `${BRAND.slug}-backup.json`; a.click() }}>Exportar backup</button>
               <label className="btn sm">Importar backup<input type="file" hidden accept=".json" onChange={restoreFile} /></label>
-              <button className="btn sm ghost" onClick={() => { if (confirm('Apagar todo o progresso e desconectar o Lichess?')) { logoutLichess(); resetAll(); toast('Tudo apagado deste navegador') } }}>Apagar tudo</button>
+              <Segurar ask="Apagar todo o progresso e desconectar o Lichess?" onDone={() => { logoutLichess(); resetAll(); toast('Tudo apagado deste navegador') }}>Apagar tudo</Segurar>
             </div>
             {pend && (
               <div className="notice col" role="group" aria-label="Conferir o backup">
@@ -106,6 +107,7 @@ export default function Settings() {
               <li>Puzzles: base pública do Lichess (CC0), além de 40 selecionados à mão.</li>
               <li>Repetição espaçada: ts-fsrs (MIT), do projeto Open Spaced Repetition.</li>
               <li>Peças: set “cburnett” de Colin M.L. Burnett (GPLv2+), com ajustes de cor.</li>
+              <li>Peças em 3D da abertura e das capas: “A Beautiful Game”, © 2020 MaterialX Project (ASWF), convertido por Ed Mackey, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Usamos as formas das peças com materiais, tabuleiro, luz e câmera nossos.</li>
               <li>Fontes: Montserrat, Playfair Display e IBM Plex Mono (SIL Open Font License 1.1), hospedadas aqui.</li>
               <li>Regras/PGN: chess.js (BSD-2). QR: qrcode (MIT). Compressão: lz-string (MIT).</li>
               <li>Dados: API pública do Chess.com e API do Lichess. Puzzle diário e explorador: Lichess (dados CC0).</li>

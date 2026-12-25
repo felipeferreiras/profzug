@@ -1,3 +1,4 @@
+import { glide } from '../../lib/gestos'
 import { useMemo, useState } from 'react'
 import Board from '../../components/Board'
 import CoverageCard from './Coverage'
@@ -38,7 +39,7 @@ export default function Repertory({ report, recs }: { report: Report; recs: Game
   }
   return (
     <div className="col" style={{ gap: 18 }}>
-      <div className="tabs" style={{ alignSelf: 'flex-start' }}>
+      <div className="tabs" ref={glide} style={{ alignSelf: 'flex-start' }}>
         {(['w', 'b'] as const).map((c) => <button key={c} className={color === c ? 'on' : ''} aria-pressed={color === c} onClick={() => pick(c)}>{c === 'w' ? 'De brancas' : 'De pretas'}</button>)}
       </div>
       <div className="card">

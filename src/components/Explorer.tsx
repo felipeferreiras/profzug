@@ -1,4 +1,5 @@
 /** Explorador de aberturas do Lichess (exige login com Lichess). */
+import { glide } from '../lib/gestos'
 import { useEffect, useState } from 'react'
 import { explorer, loginLichess, type ExplorerResult } from '../lib/lichessAuth'
 import { useStore } from '../lib/store'
@@ -35,7 +36,7 @@ export default function Explorer({ fen, onPlay }: { fen: string; onPlay: (uci: s
     <div className="card flat" style={{ padding: 12 }}>
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <b className="small">{res?.opening ? `${res.opening.eco} · ${res.opening.name}` : 'Explorador'}</b>
-        <div className="tabs">
+        <div className="tabs" ref={glide}>
           <button className={db === 'lichess' ? 'on' : ''} onClick={() => setDb('lichess')}>Lichess</button>
           <button className={db === 'masters' ? 'on' : ''} onClick={() => setDb('masters')}>Mestres</button>
         </div>

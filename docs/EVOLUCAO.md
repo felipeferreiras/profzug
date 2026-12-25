@@ -30,4 +30,6 @@
 
 **Área do aluno (2026-12-25):** apresentação separada de Hoje, menu por intenção, gravuras dos cursos, sequência animada e resumo do que o aluno aprendeu. Ficam de fora do resumo os resultados anteriores a esta data: o site não guardava se houve dica.
 
+**Novo visual (2026-12-25):** abertura em 3D em que a câmera sobe e entrega um tabuleiro jogável, capas dos cursos com a mesma cena, finais em trilho de etapas, estudos e aberturas em galeria de posições, Hoje e Progresso sem grade de caixas. Interações novas: busca geral (Ctrl/⌘ K), aviso com desfazer, segurar para apagar tudo, ordem dos capítulos por arrasto ou botão, marcador que desliza nas abas e no menu.
+
 **Antes do lançamento:** quando o sistema for dado como pronto, lembrar o responsável da política de privacidade (rascunho pendente).

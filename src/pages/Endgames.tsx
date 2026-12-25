@@ -1,5 +1,6 @@
 import { Icon } from '../components/Icon'
 import { useEffect, useRef, useState } from 'react'
+import Mini from '../components/Mini'
 import Board from '../components/Board'
 import Coach, { type Tone } from '../components/Coach'
 import data from '../data/endgames.json'
@@ -33,30 +34,25 @@ export default function Endgames({ args }: { args: string[] }) {
   const cats = [...new Set(LIST.map((e) => e.cat))]
   return (
     <div>
-      <CourseHead art="torre" title="Finais" sub="Só o que serve ao seu nível, uma etapa de cada vez, de baixo para cima." />
+      <CourseHead art="finais" title="Finais" sub="Só o que serve ao seu nível, uma etapa de cada vez, de baixo para cima." />
       <Course />
-      <h2 style={{ marginTop: 34 }}>Posições clássicas</h2>
-      <p className="small muted">{LIST.length} posições para jogar contra o Stockfish na força máxima, com limite de lances.</p>
-      <div className="col" style={{ gap: 22 }}>
-        {cats.map((c) => (
-          <div key={c}>
-            <h3>{c}</h3>
-            <div className="grid g3">
-              {LIST.filter((e) => e.cat === c).map((e) => (
-                <a key={e.id} className={'card click' + (done[e.id]?.done ? ' hl' : '')} href={'#/finais/' + e.id}>
-                  <div className="row" style={{ justifyContent: 'space-between' }}>
-                    <span className="meta">nível {e.level} de 3</span>
-                    {done[e.id]?.done && <span className="tag ok"><Icon n="check" size={14} />feito</span>}
-                  </div>
-                  <h3 className="mt" style={{ marginTop: 10 }}>{e.title}</h3>
-                  <p className="small muted" style={{ margin: 0 }}>{GOAL_TXT[e.goal]} · jogando de {e.side === 'w' ? 'brancas' : 'pretas'}</p>
-                  <p className="meta" style={{ marginTop: 8 }}>{e.book}</p>
-                </a>
-              ))}
-            </div>
+      <h2 className="sec">Posições clássicas</h2>
+      <p className="sec-intro">{LIST.length} posições para jogar contra o Stockfish na força máxima, com limite de lances.</p>
+      {cats.map((c) => (
+        <section key={c} className="galeria-s">
+          <h3>{c}</h3>
+          <div className="galeria">
+            {LIST.filter((e) => e.cat === c).map((e) => (
+              <a key={e.id} href={'#/finais/' + e.id}>
+                <Mini fen={e.fen} side={e.side} />
+                <b>{done[e.id]?.done && <Icon n="check" size={14} className="ok" />}{e.title}</b>
+                <span className="small">{GOAL_TXT[e.goal]}, de {e.side === 'w' ? 'brancas' : 'pretas'}</span>
+                <span className="meta">nível {e.level} de 3 · {e.book}</span>
+              </a>
+            ))}
           </div>
-        ))}
-      </div>
+        </section>
+      ))}
     </div>
   )
 }

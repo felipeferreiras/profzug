@@ -1,11 +1,13 @@
+import { glide } from '../lib/gestos'
 import { Icon } from '../components/Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import StudyBoard from '../components/StudyBoard'
 import Coach from '../components/Coach'
 import { STUDIES, type StudySeed } from '../data/studies'
-import { useStore, setState, gainXp, type StudyRef } from '../lib/store'
+import { useStore, setState, getState, gainXp, type StudyRef } from '../lib/store'
 import { encodeStudy, decodeStudy, fitsLink, embedUrl, qrDataUrl, type SharedStudy } from '../lib/share'
-import { splitPgn, parsePgn } from '../lib/pgn'
+import { splitPgn, parsePgn, mainline } from '../lib/pgn'
+import Mini from '../components/Mini'
 import { fetchLichessStudy } from '../lib/lichessAuth'
 import { go, toast } from '../lib/router'
 import { CHANNELS } from '../config/channels'
@@ -81,25 +83,33 @@ function Library() {
         <div className="spacer" />
         <a className="btn gold" href="#/estudos/novo">＋ Criar estudo</a>
       </div>
-      <div className="grid g2 mb">
-        <input className="input" placeholder="Buscar estudos…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="estudos-barra">
+        <input className="input" aria-label="Buscar estudos" placeholder="Buscar estudos…" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="row" style={{ flexWrap: 'nowrap' }}>
-          <input className="input" placeholder="Importar do Lichess: cole o link do estudo" value={imp} onChange={(e) => setImp(e.target.value)} />
+          <input className="input" aria-label="Link do estudo no Lichess" placeholder="Importar do Lichess: cole o link do estudo" value={imp} onChange={(e) => setImp(e.target.value)} />
           <button className="btn" disabled={busy || !imp} onClick={importLichess}>{busy ? '…' : 'Importar'}</button>
         </div>
       </div>
-      <div className="grid g3">
+      <div className="galeria larga">
         {list.map((s) => (
-          <a key={s.id} className="card click" href={'#/estudos/' + s.id}>
-            <div className="row">{s.tags.map((t) => <span key={t} className="tag">{t}</span>)}{s.own && <span className="tag roxo">Meu</span>}</div>
-            <h3 style={{ marginTop: 10 }}>{s.title}</h3>
-            {s.subtitle && <p className="small muted" style={{ margin: 0 }}>{s.subtitle}</p>}
-            <p className="tiny muted" style={{ marginTop: 8 }}>{s.chapters.length} capítulo(s)</p>
+          <a key={s.id} href={'#/estudos/' + s.id}>
+            <Mini fen={cover(s)} />
+            <b>{s.title}</b>
+            {s.subtitle && <span className="small">{s.subtitle}</span>}
+            <span className="meta">{s.own ? 'Meu estudo · ' : ''}{s.chapters.length} {s.chapters.length === 1 ? 'capítulo' : 'capítulos'} · {s.tags.slice(0, 2).join(', ')}</span>
           </a>
         ))}
       </div>
+      {!list.length && <p>Nenhum estudo com esse nome.</p>}
     </div>
   )
+}
+/** A posição que representa o estudo: já com as peças desenvolvidas, ou a do fim, se for curto. */
+const covers = new Map<string, string>()
+function cover(s: Study): string {
+  const pgn = s.chapters[0]?.pgn ?? ''
+  if (!covers.has(pgn)) { const l = mainline(parsePgn(pgn).root); covers.set(pgn, l[Math.min(l.length - 1, 14)].fen) }
+  return covers.get(pgn)!
 }
 
 function SharePanel({ study, code }: { study: Study; code?: string }) {
@@ -236,6 +246,15 @@ function Editor({ existing }: { existing?: StudyRef }) {
     setCur(chapters.length)
     setVer((v) => v + 1)
   }
+  /** leva o capítulo aberto para outra posição, com o que já foi escrito nele */
+  const moveChapter = (from: number, to: number) => {
+    if (from === to || to < 0 || to >= chapters.length) return
+    const shift = <T,>(l: T[]) => { const c = [...l]; c.splice(to, 0, ...c.splice(from, 1)); return c }
+    latest.current = shift(latest.current)
+    setChapters(shift)
+    setCur(cur === from ? to : from < cur && to >= cur ? cur - 1 : from > cur && to <= cur ? cur + 1 : cur)
+  }
+  const drag = useRef(-1)
   const usePaste = () => {
     const parts = splitPgn(paste)
     if (!parts.length) return
@@ -248,9 +267,10 @@ function Editor({ existing }: { existing?: StudyRef }) {
   }
   const del = () => {
     if (!existing) return go('/estudos')
-    if (!confirm('Apagar este estudo?')) return
+    const at = getState().studies.findIndex((x) => x.id === existing.id)
     setState((s) => (s.studies = s.studies.filter((x) => x.id !== existing.id)))
     go('/estudos')
+    toast('Estudo apagado', () => setState((s) => { if (!s.studies.some((x) => x.id === existing.id)) s.studies.splice(Math.max(0, at), 0, existing) }))
   }
   return (
     <div>
@@ -270,9 +290,10 @@ function Editor({ existing }: { existing?: StudyRef }) {
         <div><label className="lbl">Tags (vírgula)</label><input className="input" value={tags} onChange={(e) => setTags(e.target.value)} /></div>
       </div>
       <div className="row mb">
-        <div className="tabs">
-          {chapters.map((c, i) => <button key={i} className={i === cur ? 'on' : ''} onClick={() => { setCur(i); setVer((v) => v + 1) }}>{i + 1}. {c.title}</button>)}
+        <div className="tabs" ref={glide}>
+          {chapters.map((c, i) => <button key={i} className={i === cur ? 'on' : ''} draggable onDragStart={(e) => { drag.current = i; e.dataTransfer.effectAllowed = 'move' }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); moveChapter(drag.current, i); setVer((v) => v + 1) }} onClick={() => { setCur(i); setVer((v) => v + 1) }}>{i + 1}. {c.title}</button>)}
         </div>
+        {chapters.length > 1 && <><button className="btn sm icon" aria-label="Mover o capítulo para trás" disabled={cur === 0} onClick={() => { moveChapter(cur, cur - 1); setVer((v) => v + 1) }}><Icon n="ant" /></button><button className="btn sm icon" aria-label="Mover o capítulo para a frente" disabled={cur === chapters.length - 1} onClick={() => { moveChapter(cur, cur + 1); setVer((v) => v + 1) }}><Icon n="prox" /></button></>}
         <button className="btn sm" onClick={addChapter}>＋ Capítulo</button>
         <input className="input" style={{ maxWidth: 240 }} value={chapters[cur]?.title ?? ''} onChange={(e) => setChapters((c) => c.map((x, i) => (i === cur ? { ...x, title: e.target.value } : x)))} />
       </div>

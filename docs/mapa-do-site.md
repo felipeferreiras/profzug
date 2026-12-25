@@ -38,7 +38,7 @@
 
 | Rota | Arquivo | Objetivo | Chega-se por | Vai para |
 |---|---|---|---|---|
-| `#/conhecer` | `Vitrine.tsx` | Apresentação: proposta, posição para jogar, três cursos, como funciona e planos. Cabeçalho próprio, sem menu do aluno | Primeira visita; Conta | `#/hoje`, `#/planos`, cursos |
+| `#/conhecer` | `Vitrine.tsx` | Apresentação: abertura em 3D que vira tabuleiro jogável (mate em três), três cursos, como funciona e planos. Cabeçalho próprio, sem menu do aluno | Primeira visita; Conta | `#/hoje`, `#/planos`, cursos |
 | `#/hoje` | `Hoje.tsx` | Área do aluno: última posição, quem joga, "Continuar", próximo exercício, treino do dia, ofensiva, revisões, missões, focos da semana | Menu; logo | Treinos |
 | `#/inicio` (também `#/` e vazio) | `App.tsx` | Mostra a apresentação para quem nunca treinou e Hoje para quem já treinou (`started` em `lib/aprendizado.ts`) | Endereço do site | Conforme o caso |
 | `#/treinos` | `Treinos.tsx` | Os três cursos, com onde cada um parou, e os outros treinos | Menu | Cursos |
@@ -501,3 +501,4 @@ Também no Treinador: `#/treinador/perguntar`, `#/treinador/conferir` e o tornei
 - A tela inicial única virou duas: `#/conhecer` (apresentação) e `#/hoje` (aluno). `Home.tsx` saiu.
 - O menu passou a ter Hoje, Treinos, Análise, Estudos e Progresso. O botão "Mais" do celular saiu: planos e configurações ficam em Conta.
 - As seções 4 a 7 descrevem o site como era antes desta data.
+- A busca geral (botão no menu, ícone no celular ou Ctrl/⌘ K) leva a qualquer tela, tema de final, estudo ou curso.

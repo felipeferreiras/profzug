@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import Mini from '../components/Mini'
 import Board from '../components/Board'
 import Coach from '../components/Coach'
 import { useStore, setState, gainXp, srsReview } from '../lib/store'
@@ -24,19 +25,18 @@ export default function Repertoire({ args }: { args: string[] }) {
   }
   return (
     <div>
-      <CourseHead art="livro" title="Repertório" sub="Treine suas aberturas lance a lance. Linhas que você erra voltam mais cedo (repetição espaçada)." />
-      <div className="grid g3">
+      <CourseHead art="repertorio" title="Repertório" sub="Treine suas aberturas lance a lance. Linhas que você erra voltam mais cedo (repetição espaçada)." />
+      <div className="galeria larga">
         {lines.map((l) => {
           const r = rep[l.id]
           const due = !r || r.due <= Date.now()
+          const nodes = mainline(parsePgn(l.pgn).root)
           return (
-            <a key={l.id} className={'card click' + (due ? ' hl' : '')} href={'#/aberturas/' + l.id}>
-              <div className="row">
-                <span className="meta"><span className={'side-dot ' + l.color} /> {l.color === 'w' ? 'Brancas' : 'Pretas'}</span>
-                <span className={'tag ' + (due ? 'roxo' : 'ok')}>{due ? 'Revisar hoje' : `próxima em ${Math.max(1, Math.round((r!.due - Date.now()) / 864e5))}d`}</span>
-              </div>
-              <h3 style={{ marginTop: 10 }}>{l.title}</h3>
-              <p className="tiny muted">{mainline(parsePgn(l.pgn).root).length - 1} lances na linha principal</p>
+            <a key={l.id} href={'#/aberturas/' + l.id}>
+              <Mini fen={nodes[Math.min(nodes.length - 1, 12)].fen} side={l.color} />
+              <b>{l.title}</b>
+              <span className="small">{l.color === 'w' ? 'Brancas' : 'Pretas'}, {nodes.length - 1} lances na linha principal</span>
+              <span className={'tag ' + (due ? 'vez' : 'ok')}>{due ? 'Revisar hoje' : `próxima em ${Math.max(1, Math.round((r!.due - Date.now()) / 864e5))}d`}</span>
             </a>
           )
         })}

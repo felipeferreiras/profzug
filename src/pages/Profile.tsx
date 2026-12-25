@@ -1,3 +1,4 @@
+import { glide } from '../lib/gestos'
 import { Icon } from '../components/Icon'
 import { useEffect, useState } from 'react'
 import Coach from '../components/Coach'
@@ -259,7 +260,7 @@ export default function Profile({ section }: { section?: string }) {
           <div className="card" id="partidas">
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <h3>Partidas recentes</h3>
-              <div className="tabs">
+              <div className="tabs" ref={glide}>
                 {(['all', 'chesscom', 'lichess'] as const).map((f) => <button key={f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>{f === 'all' ? 'Todas' : f === 'chesscom' ? 'Chess.com' : 'Lichess'}</button>)}
               </div>
             </div>

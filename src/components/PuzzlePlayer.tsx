@@ -202,7 +202,7 @@ export default function PuzzlePlayer({ spec, onResult, onOutcome, onNext, nextLa
 
   return (
     <div className="study">
-      <div className="board-col">
+      <div className={'board-col' + (status === 'solved' ? ' fx-ok' : status === 'wrong' ? ' fx-bad1' : '')}>
         <Board fen={q.cur?.fen ?? fen} orientation={solverColor.current} onMove={status === 'play' ? onMove : undefined} movable={status === 'play' ? solverColor.current : 'none'} lastMove={q.cur ? q.cur.last : last} autoShapes={hint} />
       </div>
       <div className="panel">

@@ -1,3 +1,4 @@
+import { glide } from '../../lib/gestos'
 import { useMemo } from 'react'
 import { Icon } from '../../components/Icon'
 import { buildPlan, TIMES, type Task } from '../../lib/plan'
@@ -29,13 +30,13 @@ export function PlanList({ recs }: { recs: GameRecord[] }) {
   return (
     <>
       <div className="row mb" style={{ justifyContent: 'space-between' }}>
-        <h3 style={{ margin: 0 }}>Treino de hoje{!rest && <span className="small muted" style={{ fontWeight: 400 }}> · {total} min no total</span>}</h3>
-        <div className="tabs" role="group" aria-label="Tempo disponível">
+        <h2 className="sec" style={{ margin: 0 }}>Treino de hoje{!rest && <span className="small muted"> · {total} min no total</span>}</h2>
+        <div className="tabs" ref={glide} role="group" aria-label="Tempo disponível">
           {TIMES.map((t) => <button key={t} className={minutes === t ? 'on' : ''} aria-pressed={minutes === t} onClick={() => setState((s) => (s.plan = { ...s.plan, minutes: t }))}>{t} min</button>)}
         </div>
       </div>
       {adapt && <p className="small muted">Descanso das táticas entre dois ciclos. No modo flexível o resto do treino continua: é uma adaptação nossa, porque no método original este dia é sem xadrez.</p>}
-      <ol className="plan">
+      <ol className="plan sumula-dia">
         {tasks.map((t) => {
           const did = done.includes(t.id)
           return (
@@ -43,7 +44,7 @@ export function PlanList({ recs }: { recs: GameRecord[] }) {
               <a href={t.href} onClick={() => open(t)} className={did ? 'did' : ''}>
                 <Icon n={did ? 'check' : t.icon} />
                 <span className="grow"><b>{t.title}</b><span className="small muted">{t.why}</span></span>
-                <span className="small muted">{did ? 'aberto hoje' : t.id === 'desc' ? '' : `${t.min} min`}</span>
+                <span className="plan-min">{did ? 'aberto hoje' : t.id === 'desc' ? '' : `${t.min} min`}</span>
               </a>
             </li>
           )
@@ -56,7 +57,7 @@ export default function Today({ recs }: { recs: GameRecord[] }) {
   const share = useStore((s) => Math.round(finalsShare(levelGuess(s)) * 100))
   return (
     <div className="col" style={{ gap: 16, maxWidth: 820 }}>
-      <div className="card"><PlanList recs={recs} /></div>
+      <PlanList recs={recs} />
       <p className="small muted">O plano junta o que venceu para revisão, a dificuldade mais frequente nas suas partidas que ainda não foi superada e um treino misturado. O tema principal se alterna entre as suas três maiores dificuldades. No seu nível, táticas e finais dividem o tempo dos dois cursos em cerca de {100 - share}% e {share}%.</p>
     </div>
   )

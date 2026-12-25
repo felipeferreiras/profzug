@@ -1,0 +1,11 @@
+Peças em 3D da abertura e das capas dos cursos (public/arte)
+
+Obra original: "A Beautiful Game", © 2020 MaterialX Project (Academy Software Foundation)
+Conversão para glTF: © 2022 Ed Mackey
+Origem: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ABeautifulGame
+Licença: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+Alterações: usamos só as formas das peças. Os materiais, o tabuleiro, a mesa, as
+luzes e a câmera foram refeitos, e as cenas foram renderizadas com o Blender
+(ver tools/cena3d). O modelo não é distribuído com o site.

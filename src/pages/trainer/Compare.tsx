@@ -1,3 +1,4 @@
+import { glide } from '../../lib/gestos'
 import { useMemo, useState } from 'react'
 import Coach from '../../components/Coach'
 import base from '../../data/referencia.json'
@@ -28,8 +29,8 @@ export default function Compare({ recs }: { recs: GameRecord[] }) {
   const outside = !!last && (rating < bands[0].min || rating >= bands[bands.length - 1].max)
   return (
     <div className="col" style={{ gap: 18 }}>
-      {sites.length > 1 && <div className="tabs" style={{ alignSelf: 'flex-start' }}>{sites.map((x) => <button key={x} className={site === x ? 'on' : ''} aria-pressed={site === x} onClick={() => setSite(x)}>{x === 'lichess' ? 'Lichess' : 'Chess.com'}</button>)}</div>}
-      <div className="tabs" style={{ alignSelf: 'flex-start' }}>{(['blitz', 'rapid'] as const).map((t) => <button key={t} className={tc === t ? 'on' : ''} aria-pressed={tc === t} onClick={() => setTc(t)}>{TC[t]} ({count(t)})</button>)}</div>
+      {sites.length > 1 && <div className="tabs" ref={glide} style={{ alignSelf: 'flex-start' }}>{sites.map((x) => <button key={x} className={site === x ? 'on' : ''} aria-pressed={site === x} onClick={() => setSite(x)}>{x === 'lichess' ? 'Lichess' : 'Chess.com'}</button>)}</div>}
+      <div className="tabs" ref={glide} style={{ alignSelf: 'flex-start' }}>{(['blitz', 'rapid'] as const).map((t) => <button key={t} className={tc === t ? 'on' : ''} aria-pressed={tc === t} onClick={() => setTc(t)}>{TC[t]} ({count(t)})</button>)}</div>
       {!mine.length ? <p className="muted">Nenhuma partida de {TC[tc].toLowerCase()} analisada ainda.</p> : (
         <>
           <Coach tone="pensar" text={<>Seu rating mais recente nesse ritmo é {rating}; comparo com a faixa <b>{name(home)}</b>.{outside && ' Seu rating está fora da base, então uso a faixa mais próxima.'} A base é só de partidas do {site === 'lichess' ? 'Lichess' : 'Chess.com'}: as escalas de rating dos dois sites são diferentes.</>} />

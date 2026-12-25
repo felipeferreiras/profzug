@@ -11,7 +11,9 @@ Você é o responsável pela identidade visual da Fortaleza do Xadrez. Siga as r
 - A direção atual está no comentário do topo de `src/styles.css`. Em resumo:
   - rampa neutra levemente esverdeada, ouro como único acento e creme nos botões principais;
   - Playfair Display nos títulos, Montserrat no texto e IBM Plex Mono nos números;
-  - o tabuleiro é o elemento de destaque.
+  - o tabuleiro é o elemento de destaque. As fotos 3D das peças (`public/arte`, geradas por `tools/cena3d`) aparecem só na abertura e nas capas dos cursos;
+  - composição sem grade de caixas iguais: listas em linhas, posições em galeria, um bloco grande por tela (`src/telas.css`);
+  - movimento com função: uma curva (`--ease`), só `transform` e `opacity`, e tudo parado com "Reduzir movimento".
 - O projeto já passou por uma revisão com a skill unslop (heydamir/unslop). Ela fica no plugin do Claude Code, não neste repositório.
 
 ## Missão

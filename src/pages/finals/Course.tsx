@@ -1,4 +1,6 @@
 /** Curso de finais: etapas, página do tema, treino, jogo, prova, revisão e rodada misturada. */
+import Abre from '../../components/Abre'
+import Mini from '../../components/Mini'
 import { useEffect, useState } from 'react'
 import Coach from '../../components/Coach'
 import NextSteps from '../../components/NextSteps'
@@ -81,8 +83,10 @@ export function Course() {
     if (v.startsWith('ref:')) x.finalsCourse.ref = v.slice(4)
   })
   return (
-    <div className="col" style={{ gap: 22 }}>
-      <div className="card col">
+    <div className="col" style={{ gap: 40 }}>
+      <div className="agora-final">
+        {(nx.kind === 'tema' || nx.kind === 'revisao') && <Mini fen={nx.theme.ex.fen} />}
+        <div className="col">
         <Now nx={nx} passed={passed} />
         <div className="row small" style={{ borderTop: '1px solid var(--line)', paddingTop: 12 }}>
           <label>Seu nível <select className="input" value={c.level ? String(LEVELS[levelIndex(c.level)][0]) : usesRef ? 'ref:' + ref!.key : ''} onChange={(e) => setLevel(e.target.value)}>
@@ -95,9 +99,9 @@ export function Course() {
         {!rating && <p className="tiny muted" style={{ margin: 0 }}>Ainda não sei o seu rating, então a sequência começa do início. Informe o seu nível para ajustar.</p>}
         {usesRef && <p className="tiny muted" style={{ margin: 0 }}>Referência: {refName(ref!)}{s.profile.report && isDemo() ? ', do perfil de demonstração' : ''}{refs.length > 1 ? ', o ritmo em que você mais joga ou o que você escolheu. Cada site tem a sua escala, então os ratings não são somados.' : '.'}</p>}
         <p className="small" style={{ margin: 0 }}><b>Quanto finais pesam no seu treino:</b> {STEPS[at].dose}</p>
+        </div>
       </div>
-      <details className="card">
-        <summary>Como este curso funciona</summary>
+      <Abre className="solta" head={<b>Como este curso funciona</b>}>
         <ul className="small" style={{ paddingLeft: 18, marginBottom: 0 }}>
           <li>Você estuda os finais que aparecem no seu nível, e não todos os que existem.</li>
           <li>A ordem é de baixo para cima. Uma etapa só faz sentido com as anteriores bem sabidas.</li>
@@ -106,25 +110,27 @@ export function Course() {
           <li>Fechou a etapa, pare. O tempo rende mais em tática, estratégia e nas suas partidas até o rating subir.</li>
         </ul>
         <p className="tiny muted" style={{ marginBottom: 0 }}>A divisão por rating e esse jeito de estudar seguem a proposta de Jeremy Silman no Complete Endgame Course. Os textos e as posições de treino são nossos.</p>
-      </details>
+      </Abre>
+      <ol className="trilho">
       {STEPS.map((st, n) => {
         const done = c.steps[st.id]
         const later = n > at + 1
         const body = (
           <>
-            <p className="small muted" style={{ marginTop: 0 }}>{range(st)}, em média. {st.why}{later && ' Pode abrir, mas rende pouco antes de fechar as etapas de baixo.'}</p>
-            <div className="grid g3">
+            <p className="sec-intro">{range(st)}, em média. {st.why}{later && ' Pode abrir, mas rende pouco antes de fechar as etapas de baixo.'}</p>
+            <div className="temas">
               {st.themes.map((t) => {
                 const g = stageOf(f[t.id])
                 const miss = done?.miss.includes(t.id)
                 return (
-                  <a key={t.id} className={'card click' + (f[t.id]?.passed ? ' hl' : '')} href={href(t.id)}>
-                    <div className="row" style={{ justifyContent: 'space-between' }}>
+                  <a key={t.id} className={'tema' + (f[t.id]?.passed ? ' ok' : '')} href={href(t.id)}>
+                    <Mini fen={t.ex.fen} />
+                    <span>
                       <span className="meta">{t.kind}</span>
+                      <b>{t.name}</b>
+                      <span className="small">{t.can}</span>
                       {miss ? <span className="tag">Rever</span> : g !== 'novo' ? <span className={'tag' + (f[t.id]?.passed ? ' ok' : '')}>{f[t.id]?.passed && <Icon n="check" size={14} />}{STAGE[g]}</span> : t.optional ? <span className="tag">opcional</span> : done?.passed && t.since && t.since > done.passed ? <span className="tag">novo no curso</span> : null}
-                    </div>
-                    <h3 style={{ margin: '10px 0 4px' }}>{t.name}</h3>
-                    <p className="small muted" style={{ margin: 0 }}>{t.can}</p>
+                    </span>
                   </a>
                 )
               })}
@@ -132,25 +138,31 @@ export function Course() {
             <div className="row mt"><a className="btn sm" href={`#/finais/etapa/${st.id}`}>{done?.passed ? 'Ver resumo e refazer a prova' : 'Prova da etapa'}</a>{!!done?.tries && !done.passed && <span className="small muted">melhor: {done.best} de {STEP_N}</span>}</div>
           </>
         )
-        const head = <>{n + 1}. {st.name} {done?.passed ? <span className="tag ok"><Icon n="check" size={14} />{stepStage(c, st.id, f) === 'dominada' ? 'dominada' : 'concluída'}</span> : n === at && rating > 0 ? <span className="tag">seu nível</span> : null}</>
-        return later || done?.passed
-          ? <details key={st.id} className="step"><summary><h2>{head}</h2></summary>{body}</details>
-          : <section key={st.id}><h2 style={{ marginBottom: 2 }}>{head}</h2>{body}</section>
+        const shutNow = !!done?.passed
+        const here = n === at && rating > 0
+        const head = <><h2>{st.name}</h2>{shutNow ? <span className="tag ok">{stepStage(c, st.id, f) === 'dominada' ? 'dominada' : 'concluída'}</span> : here ? <span className="tag">seu nível</span> : null}<span className="etapa-n">{st.themes.filter((t) => f[t.id]?.passed).length} de {st.themes.length}</span></>
+        return (
+          <li key={st.id} className={'etapa' + (shutNow ? ' ok' : '') + (here ? ' aqui' : '')}>
+            <span className="etapa-no" aria-hidden>{shutNow ? <Icon n="check" size={18} /> : n + 1}</span>
+            <Abre head={head} open={!later && !shutNow}>{body}</Abre>
+          </li>
+        )
       })}
+      </ol>
       <section>
-        <h2 style={{ marginBottom: 2 }}>Fluxo: do conhecido ao complexo</h2>
-        <p className="small muted" style={{ marginTop: 0 }}>Uma posição que você domina ganha um detalhe a mais. Serve a quem já fechou as etapas de torres.</p>
-        <div className="grid g3">{FLOWS.map((x) => <a key={x.id} className="card click" href={`#/finais/fluxo/${x.id}`}><h3 style={{ margin: '0 0 4px' }}>{x.name}</h3><p className="small muted" style={{ margin: 0 }}>{x.intro}</p></a>)}</div>
+        <h2 className="sec">Fluxo: do conhecido ao complexo</h2>
+        <p className="sec-intro">Uma posição que você domina ganha um detalhe a mais. Serve a quem já fechou as etapas de torres.</p>
+        <div className="linhas duas">{FLOWS.map((x) => <a key={x.id} href={`#/finais/fluxo/${x.id}`}><span><b>{x.name}</b><span>{x.intro}</span></span><Icon n="prox" size={18} /></a>)}</div>
       </section>
       <section>
-        <h2 style={{ marginBottom: 2 }}>Ideias para finais complexos</h2>
-        <p className="small muted" style={{ marginTop: 0 }}>Para a partir de 1800. Leve uma pergunta de cada vez para as suas partidas.</p>
-        <div className="grid g2">{IDEAS.map((x) => <div key={x.name} className="card col"><h3 style={{ margin: 0 }}>{x.name}</h3><p className="small" style={{ margin: 0 }}>{x.text}</p><p className="small muted" style={{ margin: 0 }}>{x.ask}</p><Decide d={x.try} /></div>)}</div>
+        <h2 className="sec">Ideias para finais complexos</h2>
+        <p className="sec-intro">Para a partir de 1800. Leve uma pergunta de cada vez para as suas partidas.</p>
+        <div className="grid dupla">{IDEAS.map((x) => <div key={x.name} className="card col"><h3 style={{ margin: 0 }}>{x.name}</h3><p className="small" style={{ margin: 0 }}>{x.text}</p><p className="small muted" style={{ margin: 0 }}>{x.ask}</p><Decide d={x.try} /></div>)}</div>
       </section>
       <section>
-        <h2 style={{ marginBottom: 2 }}>Por prazer</h2>
-        <p className="small muted" style={{ marginTop: 0 }}>Para qualquer nível, sem prova e sem cobrança.</p>
-        <div className="grid g4">{FUN.map((x) => <a key={x.id} className="card click" href={`#/finais/prazer/${x.id}`}><h3 style={{ margin: 0 }}>{x.name}</h3></a>)}</div>
+        <h2 className="sec">Por prazer</h2>
+        <p className="sec-intro">Para qualquer nível, sem prova e sem cobrança.</p>
+        <div className="linhas duas">{FUN.map((x) => <a key={x.id} href={`#/finais/prazer/${x.id}`}><span><b>{x.name}</b></span><Icon n="prox" size={18} /></a>)}</div>
       </section>
     </div>
   )

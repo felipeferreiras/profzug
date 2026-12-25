@@ -15,9 +15,9 @@ export default function Treinos() {
     <div>
       <div className="page-head"><div><h1>Treinos</h1><p>Cada curso guarda onde você parou.</p></div></div>
       <Academies />
-      <h2 style={{ marginTop: 34 }}>Outros treinos</h2>
-      <div className="grid g3">
-        {MORE.map(([href, ic, t, d]) => <a key={href} className="card click" href={href}><h3 className="trail-t"><Icon n={ic} size={18} />{t}</h3><p className="small muted" style={{ margin: 0 }}>{d}</p></a>)}
+      <h2 className="sec">Outros treinos</h2>
+      <div className="linhas duas">
+        {MORE.map(([href, ic, t, d]) => <a key={href} href={href}><Icon n={ic} size={20} /><span><b>{t}</b><span>{d}</span></span><Icon n="prox" size={18} /></a>)}
       </div>
     </div>
   )

@@ -1,4 +1,5 @@
 /** Separa os erros que a maioria do nível do aluno evitaria dos que são difíceis para todo mundo ali. */
+import { glide } from '../../lib/gestos'
 import { useEffect, useMemo, useState } from 'react'
 import Coach from '../../components/Coach'
 import { HumanGate, useHuman } from '../../components/Human'
@@ -62,7 +63,7 @@ function Body({ recs }: { recs: GameRecord[] }) {
       {err && <div className="notice err">O cálculo parou no meio. Recarregue a página para continuar.</div>}
       {busy && <p className="small muted" role="status">Comparando {done.length} de {list.length} erros recentes…</p>}
       {!busy && done.length > 0 && <Coach tone="pensar" text={groups.facil.length ? `Em ${groups.facil.length} dos seus ${done.length} erros mais recentes, a maioria dos jogadores do seu nível acharia um lance bom. Eles custaram ${pts(groups.facil)} pontos de chance de vitória: comece por eles.` : `Nenhum dos seus ${done.length} erros recentes era fácil para o seu nível. Para subir, o caminho é treinar posições mais difíceis do que as que você já resolve.`} />}
-      <div className="tabs" style={{ alignSelf: 'flex-start' }}>
+      <div className="tabs" ref={glide} style={{ alignSelf: 'flex-start' }}>
         {(['facil', 'meio', 'dificil'] as const).map((k) => <button key={k} className={tab === k ? 'on' : ''} aria-pressed={tab === k} onClick={() => setTab(k)}>{label[k]} ({groups[k].length})</button>)}
       </div>
       <p className="small muted" style={{ margin: 0 }}>{{ facil: 'Metade ou mais dos jogadores do seu nível acharia um lance bom.', meio: 'Entre um terço e metade do nível acharia um lance bom.', dificil: 'Menos de um terço do nível acharia um lance bom. Vale estudar, mas sem cobrança.' }[tab]}</p>

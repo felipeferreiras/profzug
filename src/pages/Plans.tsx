@@ -24,6 +24,7 @@ export default function Plans() {
   const sim = s.settings.plan
   const cur = planOf(s)
   const choose = (p?: PlanId) => setState((x) => { x.settings.plan = p })
+  const row = (r: (typeof ROWS)[number]) => <tr key={r.t}><th scope="row">{r.t}</th>{PLAN_IDS.map((id) => <td key={id}>{r.v(PLANS[id].limits)}</td>)}</tr>
   return (
     <div>
       <div className="page-head">
@@ -33,27 +34,23 @@ export default function Plans() {
         </div>
       </div>
       {!ENFORCE && <div className="notice">A plataforma está em teste: tudo está liberado no nível Pro, de graça, e ainda não há assinatura. Os números abaixo podem mudar até o lançamento.</div>}
-      <div className="grid g3 mt">
-        {PLAN_IDS.map((id) => (
-          <div key={id} className={'card col' + (sim === id ? ' sel' : '')}>
-            <div>
-              <h2 style={{ margin: 0 }}>{PLANS[id].name}</h2>
-              <p className="small muted" style={{ margin: '4px 0 0' }}>{PLANS[id].who}</p>
-            </div>
-            <dl className="plan-rows">
-              {ROWS.map((r) => <div key={r.t}><dt>{r.t}</dt><dd>{r.v(PLANS[id].limits)}</dd></div>)}
-            </dl>
-            <div className="later"><b className="small">Planejado, ainda não existe</b>
-              <dl className="plan-rows">{LATER.map((r) => <div key={r.t}><dt>{r.t}</dt><dd>{r.v(PLANS[id].limits)}</dd></div>)}</dl>
-            </div>
-            {!ENFORCE && <button className="btn" aria-pressed={sim === id} onClick={() => choose(sim === id ? undefined : id)}>{sim === id ? 'Parar a simulação' : `Simular o ${PLANS[id].name}`}</button>}
-          </div>
-        ))}
-      </div>
+      <table className="planos-t cheia mt">
+        <thead>
+          <tr><td />{PLAN_IDS.map((id) => <th key={id} scope="col" className={sim === id ? 'sel' : undefined}><b>{PLANS[id].name}</b><span>{PLANS[id].who}</span></th>)}</tr>
+        </thead>
+        <tbody>
+          {ROWS.map(row)}
+          {!ENFORCE && <tr className="simula"><th scope="row">Experimentar os limites</th>{PLAN_IDS.map((id) => <td key={id}><button className="btn" aria-pressed={sim === id} aria-label={sim === id ? `Parar a simulação do ${PLANS[id].name}` : `Simular o ${PLANS[id].name}`} onClick={() => choose(sim === id ? undefined : id)}>{sim === id ? 'Parar' : 'Simular'}</button></td>)}</tr>}
+        </tbody>
+        <tbody className="later">
+          <tr className="titulo"><th colSpan={4} scope="rowgroup">Planejado, ainda não existe</th></tr>
+          {LATER.map(row)}
+        </tbody>
+      </table>
       {!ENFORCE && <p className="small muted mt">Simular aplica os limites do plano só neste aparelho, para você sentir como ele seria. Nada é cobrado e dá para voltar quando quiser.</p>}
-      <div className="card mt">
-        <h3>Como os limites contam</h3>
-        <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
+      <div className="mt-g">
+        <h2 className="sec">Como os limites contam</h2>
+        <ul className="texto">
           <li>Uma rodada de finais é uma sessão inteira: um treino, uma prova ou uma rodada misturada. Quem começou termina, mesmo na última do dia. Revisar, comparar pares, jogar até o fim e executar mates não gasta.</li>
           <li>Puzzle novo é o que você nunca viu. Revisões, erros das suas partidas, a prova de entrada e as posições dos ciclos não gastam.</li>
           <li>Partida analisada só conta quando a análise termina. Falha, cancelamento e partida repetida não contam.</li>
@@ -61,8 +58,8 @@ export default function Plans() {
           <li>O dia vira à meia-noite do seu aparelho, e o mês, no dia 1º.</li>
         </ul>
       </div>
-      <div className="card mt">
-        <h3>Seu uso{sim && <> no {PLANS[cur].name}</>}</h3>
+      <div className="mt-g">
+        <h2 className="sec">Seu uso{sim && <> no {PLANS[cur].name}</>}</h2>
         <div className="grid g4">
           {ROWS.filter((r) => r.m).map((r) => <div key={r.t} className="kpi"><b>{usedOf(s, r.m!)}{PLANS[cur].limits[r.m!] !== Infinity && ` de ${n(PLANS[cur].limits[r.m!])}`}</b><span>{r.t.toLowerCase()}</span></div>)}
         </div>

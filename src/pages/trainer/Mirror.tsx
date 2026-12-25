@@ -1,3 +1,4 @@
+import { glide } from '../../lib/gestos'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Board from '../../components/Board'
 import Coach from '../../components/Coach'
@@ -23,7 +24,7 @@ export default function Mirror({ recs }: { recs: GameRecord[] }) {
   if (me) return <Play key={me} style={style} me={me} who={who === 'eu' ? 'Seu espelho' : `Jogador ${level < 1100 || level >= 2000 ? '' : 'de '}${levelName(level)}`} rating={ready ? (who === 'eu' ? mine : level) : undefined} onExit={() => setMe(null)} />
   return (
     <div className="col" style={{ maxWidth: 760, gap: 18 }}>
-      <div className="tabs" style={{ alignSelf: 'flex-start' }}>
+      <div className="tabs" ref={glide} style={{ alignSelf: 'flex-start' }}>
         <button className={who === 'eu' ? 'on' : ''} aria-pressed={who === 'eu'} onClick={() => setWho('eu')}>Contra mim</button>
         <button className={who === 'nivel' ? 'on' : ''} aria-pressed={who === 'nivel'} onClick={() => setWho('nivel')}>Contra um nível</button>
         <button className={who === 'torneio' ? 'on' : ''} aria-pressed={who === 'torneio'} onClick={() => setWho('torneio')}>Torneio</button>

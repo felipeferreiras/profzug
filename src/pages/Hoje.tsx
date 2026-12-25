@@ -2,6 +2,7 @@
 import { useMemo } from 'react'
 import Board from '../components/Board'
 import { Icon } from '../components/Icon'
+import Num from '../components/Num'
 import puzzles from '../data/puzzles.json'
 import { STUDIES } from '../data/studies'
 import { addDays, restDays } from '../lib/ciclos'
@@ -41,7 +42,7 @@ export default function Hoje() {
   const goOn = !!last && !last.done
   const side = daily.fen.split(' ')[1] as 'w' | 'b'
   return (
-    <div className="col" style={{ gap: 22 }}>
+    <div className="hoje">
       <section className="now" aria-label="Continuar">
         <a className="now-board" href={goOn ? last.href : last ? `#/analise/fen/${encodeURIComponent(last.fen)}` : `#/taticas/p/${daily.id}`} aria-label={goOn ? `Continuar: ${last.title}` : last ? 'Abrir a última posição na análise' : `Puzzle do dia: ${daily.title}`}>
           <Board fen={last?.fen ?? daily.fen} orientation={last?.side ?? side} coords={false} movable="none" />
@@ -57,7 +58,7 @@ export default function Hoje() {
             </>
           ) : (
             <>
-              <h1>{rest ? 'Hoje é dia de descanso' : next ? 'Seu próximo exercício' : last ? 'Treino de hoje aberto' : 'Comece por uma posição'}</h1>
+              <h1>{rest ? 'Hoje é dia de descanso' : !last ? 'Comece por uma posição' : next ? 'Seu próximo exercício' : last ? 'Treino de hoje aberto' : 'Comece por uma posição'}</h1>
               {rest ? <p style={{ margin: 0 }}>Entre um ciclo e outro, um dia inteiro sem xadrez. Volte amanhã.</p>
                 : next && last ? <p style={{ margin: 0 }}><b>{next.title}</b><br /><span className="small muted">{next.why} · {next.min} min</span></p>
                   : !last ? <><span>{plays(side)}</span><p style={{ margin: 0 }}><b>{daily.title}</b><br /><span className="small muted">Puzzle do dia, para aquecer.</span></p></>
@@ -68,13 +69,13 @@ export default function Hoje() {
               {last && <p className="small muted" style={{ margin: 0 }}>No tabuleiro, a última posição que você terminou: {last.title}, de {last.side === 'w' ? 'brancas' : 'pretas'}.</p>}
             </>
           )}
-          {next && !rest && (goOn || !last) && <a className="now-next" href={next.href} onClick={() => open(next)}><span className="small muted">Próximo exercício</span><b>{next.title}</b><span className="small muted">{next.why} · {next.min} min</span></a>}
+          {next && !rest && (goOn || !last) && <a className="now-next" href={next.href} onClick={() => open(next)}><span className="small muted">{last ? 'Próximo exercício' : 'Depois, no treino de hoje'}</span><b>{next.title}</b><span className="small muted">{next.why} · {next.min} min</span></a>}
         </div>
       </section>
 
       {fresh && (
-        <section className="card col" aria-label="Comece por aqui">
-          <h2 style={{ margin: 0 }}>Comece por aqui</h2>
+        <section className="comeco" aria-label="Comece por aqui">
+          <h2>Comece por aqui</h2>
           <p className="small muted" style={{ margin: 0 }}>Duas respostas bastam para montar o treino de hoje. Dá para mudar quando quiser.</p>
           <div className="row">
             <label className="small">Seu rating, mais ou menos <select className="input" value={s.finalsCourse.level ? LEVELS[levelIndex(s.finalsCourse.level)][0] : ''} onChange={(e) => setState((x) => { x.finalsCourse.level = +e.target.value || undefined })}><option value="">Não sei</option>{LEVELS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
@@ -83,55 +84,69 @@ export default function Hoje() {
           <p className="small" style={{ margin: 0 }}>Joga no Chess.com ou no Lichess? <a href="#/perfil">Faça o Raio-X</a>: o plano passa a mirar nos seus erros. Sem isso, ele segue o seu nível.</p>
         </section>
       )}
-      <div className="card"><PlanList key={s.finalsCourse.level ?? 0} recs={recs} /></div>
+      <section className="dia" aria-label="Treino de hoje"><PlanList key={s.finalsCourse.level ?? 0} recs={recs} /></section>
 
-      <div className="grid g2">
-        <div className="card flat kpi"><b>{streak}</b><span>{streak === 1 ? 'dia' : 'dias'} de ofensiva {rest ? '· descanso, a ofensiva continua' : s.streak.last === today() ? '· treinou hoje' : '· falta treinar hoje'}</span></div>
-        <a className="card flat kpi kpi-link" href={dueTac > 0 || dueRep === 0 ? '#/taticas/revisao' : '#/aberturas'}><b>{dueTac + dueRep}</b><span>{dueTac + dueRep === 0 ? 'revisões para hoje' : `para revisar hoje · ${dueTac} ${dueTac === 1 ? 'posição' : 'posições'}, ${dueRep} de repertório`}</span></a>
-      </div>
+      <section className="placar" aria-label="Seu ritmo">
+        <div>
+          <p className="placar-n"><b className={streak ? 'fogo' : ''}><Num v={streak} /></b><span>{streak === 1 ? 'dia' : 'dias'} de ofensiva<small>{rest ? 'Descanso: a ofensiva continua' : s.streak.last === today() ? 'Treinou hoje' : 'Falta treinar hoje'}</small></span></p>
+          <Semana activity={s.activity} />
+        </div>
+        <a href={dueTac > 0 || dueRep === 0 ? '#/taticas/revisao' : '#/aberturas'}>
+          <p className="placar-n"><b><Num v={dueTac + dueRep} /></b><span>{dueTac + dueRep === 1 ? 'revisão' : 'revisões'} para hoje<small>{dueTac + dueRep === 0 ? 'A memória está em dia' : `${dueTac} ${dueTac === 1 ? 'posição' : 'posições'}, ${dueRep} de repertório`}</small></span></p>
+        </a>
+      </section>
 
-      <div className="grid g2">
-        <div className="card">
-          <h3>Missões de hoje</h3>
-          <p className="small muted" style={{ margin: 0 }}>{rest ? 'Em pausa: hoje é o descanso integral entre dois ciclos. A sua ofensiva não se perde.' : 'Opcionais. O que você faz no treino do dia já conta aqui, uma vez só.'}</p>
+      <div className="hoje-duas">
+        <section>
+          <h2 className="sec">Missões de hoje</h2>
+          <p className="sec-intro">{rest ? 'Em pausa: hoje é o descanso integral entre dois ciclos. A sua ofensiva não se perde.' : 'Opcionais. O que você faz no treino do dia já conta aqui, uma vez só.'}</p>
           {!rest && s.missions.list.map((m) => (
             <a className="mission" key={m.id} href={MISSION_HREF[m.kind]}>
               <div className={'chk' + (m.progress >= m.target ? ' done' : '')}>{m.progress >= m.target ? <Icon n="check" size={14} /> : ''}</div>
               <div className="grow">
-                <div style={{ fontWeight: 500 }}>{m.label}</div>
-                <div className="bar" style={{ marginTop: 4 }}><i style={{ width: `${(m.progress / m.target) * 100}%` }} /></div>
+                <div>{m.label}</div>
+                <div className="bar"><i style={{ width: `${(m.progress / m.target) * 100}%` }} /></div>
               </div>
               <span className="meta">+{m.xp} XP</span>
             </a>
           ))}
-        </div>
+        </section>
         {report?.plan?.length ? (
-          <div className="card">
-            <h3>Focos da semana{demo ? ' (demonstração)' : ''}</h3>
-            <p className="small muted" style={{ marginTop: 0 }}>Um por dia. O foco entra nos {s.plan.minutes} minutos do treino do dia, não soma tempo.</p>
+          <section>
+            <h2 className="sec">Focos da semana{demo ? ' (demonstração)' : ''}</h2>
+            <p className="sec-intro">Um por dia. O foco entra nos {s.plan.minutes} minutos do treino do dia, não soma tempo.</p>
             <ol className="plan">
               {week.map((w, i) => (
                 <li key={w.day}>{w.focus ? <a href={w.focus.route}><span className="week-day">{i ? weekday(w.day) : 'Hoje'}</span><span className="grow"><b>{w.focus.title}</b><span className="small muted">{w.focus.why.replace(/(\d)\.(\d)/g, '$1,$2')}</span></span></a>
                   : <div className="week-off"><span className="week-day">{i ? weekday(w.day) : 'Hoje'}</span>Descanso dos ciclos, sem xadrez</div>}</li>
               ))}
             </ol>
-          </div>
+          </section>
         ) : study ? (
-          <div className="card col">
-            <h3 style={{ margin: 0 }}>Estudo do vídeo</h3>
-            <p className="small muted" style={{ margin: 0 }}>Você chegou pelo {ch!.name}. Este é o estudo que acompanha o vídeo.</p>
+          <section className="col">
+            <h2 className="sec">Estudo do vídeo</h2>
+            <p className="sec-intro">Você chegou pelo {ch!.name}. Este é o estudo que acompanha o vídeo.</p>
             <a className="feat-study" href={`#/estudos/${study.id}`}><b>{study.title}</b><span className="small muted">{study.subtitle}</span></a>
             {ch?.featuredVideo && <a className="btn ghost sm" href={ch.featuredVideo} target="_blank" rel="noreferrer"><Icon n="externo" />Ver o vídeo</a>}
-          </div>
-        ) : !fresh ? (
-          <div className="card col">
-            <h3 style={{ margin: 0 }}>Treine o que mais custa pontos</h3>
-            <p className="small muted" style={{ margin: 0 }}>Com o Raio-X, suas últimas partidas viram um plano de treino só seu.</p>
+          </section>
+        ) : (
+          <section>
+            <h2 className="sec">Treine o que mais custa pontos</h2>
+            <p className="sec-intro">Com o Raio-X, suas últimas partidas viram um plano de treino só seu.</p>
             <div><a className="btn" href="#/perfil"><Icon n="raiox" />Fazer meu Raio-X</a></div>
-          </div>
-        ) : null}
+          </section>
+        )}
       </div>
     </div>
+  )
+}
+/** A semana de segunda a domingo: cheio é dia com treino, aro dourado é hoje. */
+function Semana({ activity }: { activity: Record<string, number> }) {
+  const t = today()
+  const from = addDays(t, -((new Date(t + 'T12:00:00').getDay() + 6) % 7))
+  return (
+    <ol className="semana">{Array.from({ length: 7 }, (_, i) => { const d = addDays(from, i), did = !!activity[d]
+      return <li key={d} className={(did ? 'feito' : '') + (d === t ? ' agora' : '')} style={{ animationDelay: `${i * 45}ms` }}><i>{did && <Icon n="check" size={14} />}</i><span>{weekday(d)}</span><span className="sr-only">{did ? 'treinou' : d > t ? 'ainda não chegou' : 'sem treino'}</span></li> })}</ol>
   )
 }
 export const lastWeeks = (activity: Record<string, number>, n = 28) => Array.from({ length: n }, (_, i) => activity[addDays(today(), i - n + 1)] ?? 0)
