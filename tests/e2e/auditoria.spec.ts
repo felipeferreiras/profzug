@@ -181,6 +181,16 @@ test('backup no meio do ciclo 3: exportar, apagar e importar devolve tudo', asyn
   expect(after.srs).toEqual(before.srs)
 })
 
+test('endereço trocado enquanto o site abre: a tela acompanha', async ({ page }) => {
+  // troca o endereço logo depois do primeiro desenho, antes de os efeitos rodarem
+  await page.addInitScript(() => {
+    const o = new MutationObserver(() => { if (document.querySelector('main')) { o.disconnect(); location.hash = '#/planos' } })
+    o.observe(document, { childList: true, subtree: true })
+  })
+  await page.goto('/#/config')
+  await expect(page.locator('h1')).toHaveText('Planos')
+})
+
 test('todas as telas abrem com a política de segurança e cabem na largura', async ({ page }) => {
   const csp: string[] = []
   page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) csp.push(m.text()) })

@@ -1,17 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 
+const onHash = (f: () => void) => {
+  const g = () => { f(); window.scrollTo(0, 0) }
+  window.addEventListener('hashchange', g)
+  return () => window.removeEventListener('hashchange', g)
+}
+/** Lê o endereço de novo ao começar a escutar: uma troca durante a abertura do site não se perde. */
 export function useRoute(): string[] {
-  const parse = () => (window.location.hash.replace(/^#\/?/, '').replace(/\?.*$/, '') || 'inicio').split('/')
-  const [r, setR] = useState(parse)
-  useEffect(() => {
-    const f = () => {
-      setR(parse())
-      window.scrollTo(0, 0)
-    }
-    window.addEventListener('hashchange', f)
-    return () => window.removeEventListener('hashchange', f)
-  }, [])
-  return r
+  const hash = useSyncExternalStore(onHash, () => window.location.hash)
+  return useMemo(() => (hash.replace(/^#\/?/, '').replace(/\?.*$/, '') || 'inicio').split('/'), [hash])
 }
 export function go(path: string) {
   window.location.hash = path.startsWith('#') ? path : '#/' + path.replace(/^\//, '')
