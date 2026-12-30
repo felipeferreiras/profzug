@@ -1,0 +1,16 @@
+Silhuetas usadas para reconhecer peças em imagens (src/data/silhuetas.json)
+
+São contornos em 32 x 32 pontos, em preto e branco, tirados das peças brancas dos
+conjuntos abaixo. Servem só para comparar formas; nenhum desses desenhos aparece no site,
+fora o cburnett, que é o conjunto do tabuleiro.
+
+cburnett    Colin M.L. Burnett   GPLv2+       https://www.gnu.org/licenses/gpl-2.0.txt
+chessnut    Alexis Luengas       Apache 2.0   https://github.com/LexLuengas/chessnut-pieces
+fantasy     Maurizio Monge       MIT          https://github.com/maurimo/chess-art
+spatial     Maurizio Monge       MIT          https://github.com/maurimo/chess-art
+celtic      Maurizio Monge       MIT          https://github.com/maurimo/chess-art
+rhosgfx     RhosGFX              CC0 1.0      https://rhosgfx.itch.io/
+kiwen-suwi  neverRare            CC BY 4.0    https://github.com/neverRare
+            Alteração: reduzido a silhueta. https://creativecommons.org/licenses/by/4.0/
+
+Origem dos arquivos: https://github.com/lichess-org/lila (public/piece)

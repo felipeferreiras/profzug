@@ -7,6 +7,9 @@ import { engine, winPct } from '../../lib/engine'
 import { safeChess, playUci, formatLine, uciLineToSan, turnOf, sanPt } from '../../lib/chessutil'
 import { setState, srsReview, useStore } from '../../lib/store'
 import { sfx, sfxForSan } from '../../lib/sound'
+import { SURE } from '../../lib/calibra'
+import Calibragem from '../../components/Calibragem'
+import type { Shape } from '../../lib/pgn'
 import { shuffle, fresh, loadPositions, logLab } from './util'
 
 type Need = 'ganhar' | 'defender' | 'melhorar'
@@ -49,6 +52,7 @@ export default function Real() {
           <div className="card flat kpi"><b>{solved} de {tac.length}</b><span>lances certos nelas</span></div>
           <div className="card flat kpi"><b>{ok} de {calm.length}</b><span>posições calmas sem alarme falso{alarm && ` (no total, ${alarm.ok} de ${alarm.total})`}</span></div>
         </div>
+        <Calibragem />
         <NextSteps steps={[{ onClick: () => void load(), label: 'Outra rodada', icon: 'retry' }, { href: '#/taticas/revisao', label: 'Rever as que errou', icon: 'revisao' }, { href: '#/treinador', label: 'Plano de hoje' }]} />
       </div>
     )
@@ -66,7 +70,9 @@ function One({ item, onDone, onNext }: { item: Item; onDone: (r: Res) => void; o
   const [need, setNeed] = useState<Need | null>(null)
   const [fen, setFen] = useState(item.fen)
   const [last, setLast] = useState<[string, string] | null>(null)
-  const [st, setSt] = useState<'ask' | 'move' | 'busy' | 'done'>('ask')
+  const [st, setSt] = useState<'ask' | 'move' | 'sure' | 'busy' | 'done'>('ask')
+  const [played, setPlayed] = useState('')
+  const [arrows, setArrows] = useState<Shape[]>([])
   const [msg, setMsg] = useState<[string, Tone]>([`${me === 'w' ? 'Brancas' : 'Pretas'} jogam. O que a posição pede?`, 'pensar'])
   const live = useRef(true)
   useEffect(() => {
@@ -75,7 +81,7 @@ function One({ item, onDone, onNext }: { item: Item; onDone: (r: Res) => void; o
       live.current = false
     }
   }, [])
-  const onMove = async (a: string, b: string, promo?: string) => {
+  const onMove = (a: string, b: string, promo?: string) => {
     if (st !== 'move') return
     const uci = a + b + (promo ?? '')
     const ch = safeChess(item.fen)
@@ -84,7 +90,18 @@ function One({ item, onDone, onNext }: { item: Item; onDone: (r: Res) => void; o
     sfxForSan(m.san)
     setFen(ch.fen())
     setLast([m.from, m.to])
+    setPlayed(uci)
+    setSt('sure')
+    setMsg([`Você jogou ${sanPt(m.san)}. Antes de ver a resposta: o quanto você confia nele?`, 'pensar'])
+  }
+  const undo = () => { setFen(item.fen); setLast(null); setSt('move'); setMsg([`Você disse: ${NEEDS[need!].toLowerCase()}. Agora jogue.`, 'pensar']) }
+  const judge = async (sure: 1 | 2 | 3) => {
+    const uci = played
+    const ch = safeChess(item.fen)
+    const m = playUci(ch, uci)!
     setSt('busy')
+    /** o que o adversário responde ao lance que não serve */
+    let reply: string[] = []
     let ok = uci === item.p?.moves[0] || ch.isCheckmate()
     let line = item.p?.moves ?? []
     if (!ok || !line.length) {
@@ -93,6 +110,7 @@ function One({ item, onDone, onNext }: { item: Item; onDone: (r: Res) => void; o
         const pov = (v: number) => (me === 'w' ? v : 100 - v)
         ok = pov(winPct(x.lines[0])) - pov(winPct(y.lines[0])) <= SLACK
         if (!line.length) line = x.lines[0].pv
+        if (!ok) reply = y.lines[0]?.pv ?? []
       } catch {
         if (live.current) {
           setFen(item.fen)
@@ -107,6 +125,7 @@ function One({ item, onDone, onNext }: { item: Item; onDone: (r: Res) => void; o
     const right = need === item.need
     sfx(ok ? 'ok' : 'fail')
     logLab('real', ok && right, 10)
+    logLab('certeza-' + sure, ok, 0)
     if (item.need === 'melhorar') logLab('real-calma', need !== 'ganhar', 0)
     const p = item.p
     if (p) setState((s) => {
@@ -114,16 +133,19 @@ function One({ item, onDone, onNext }: { item: Item; onDone: (r: Res) => void; o
       if (!ok || s.srs[p.id]) s.srs[p.id] = srsReview(s.srs[p.id], ok ? 2 : 0)
     })
     const what = item.need === 'melhorar' ? 'Não havia nada forçado: vários lances serviam.' : item.need === 'ganhar' ? `Havia algo a ganhar${p ? ` (${themeNames(p.themes.filter((t) => !['meioJogo', 'abertura', 'final'].includes(t)).slice(0, 2)).toLowerCase()})` : ''}.` : 'Era hora de se defender.'
-    setMsg([`${right ? 'Leitura certa.' : 'A leitura era outra.'} ${what} ${ok ? `${sanPt(m.san)} é bom.` : `${sanPt(m.san)} não basta.`} ${item.need === 'melhorar' && ok ? '' : `Linha: ${formatLine(item.fen, uciLineToSan(item.fen, line, 5))}.`}`, ok && right ? 'certo' : 'atencao'])
+    if (reply[0]) setArrows([{ orig: reply[0].slice(0, 2), dest: reply[0].slice(2, 4), brush: 'R' }])
+    const no = reply.length ? ` A resposta: ${formatLine(ch.fen(), uciLineToSan(ch.fen(), reply, 4))}.` : ''
+    setMsg([`${right ? 'Leitura certa.' : 'A leitura era outra.'} ${what} ${ok ? `${sanPt(m.san)} é bom.` : `${sanPt(m.san)} não basta.${no}`} ${item.need === 'melhorar' && ok ? '' : `${ok ? 'Linha' : 'Melhor era'}: ${formatLine(item.fen, uciLineToSan(item.fen, line, 5))}.`}`, ok && right ? 'certo' : 'atencao'])
     setSt('done')
     onDone({ need: item.need === 'melhorar' ? need !== 'ganhar' : right, move: ok, item })
   }
   return (
     <div className="study">
-      <div className="board-col"><Board fen={fen} orientation={me} lastMove={last} movable={st === 'move' ? me : 'none'} onMove={st === 'move' ? onMove : undefined} /></div>
+      <div className="board-col"><Board fen={fen} orientation={me} lastMove={last} autoShapes={arrows} movable={st === 'move' ? me : 'none'} onMove={st === 'move' ? onMove : undefined} /></div>
       <div className="panel">
         <Coach text={msg[0]} tone={msg[1]} />
         {st === 'ask' && <div className="col" role="group" aria-label="O que a posição pede?" style={{ gap: 8 }}>{(Object.keys(NEEDS) as Need[]).map((n) => <button key={n} className="btn" onClick={() => { setNeed(n); setSt('move'); setMsg([`Você disse: ${NEEDS[n].toLowerCase()}. Agora jogue.`, 'pensar']) }}>{NEEDS[n]}</button>)}</div>}
+        {st === 'sure' && <div className="col" role="group" aria-label="O quanto você confia?" style={{ gap: 8 }}>{SURE.map(([n, t]) => <button key={n} className="btn" onClick={() => void judge(n)}>{t}</button>)}<button className="btn ghost sm" onClick={undo}>Trocar o lance</button></div>}
         {st === 'busy' && <div className="result-banner info">Conferindo com o Stockfish…</div>}
         {st === 'done' && <div className="row"><button className="btn gold" onClick={onNext}>Próxima →</button><a className="btn ghost" href={`#/analise/fen/${encodeURIComponent(item.fen)}`}>Analisar posição</a></div>}
       </div>

@@ -7,7 +7,7 @@ import Solve from './Solve'
 import { MOTIFS } from '../../data/motivos'
 import { THEMES } from '../../data/openings'
 import { useBank } from '../../lib/bank'
-import { forecast, gap, gaveUp, paceOf, isVague, parts, reasons, FAST_FROM, KEEP_N, LAST, MIN_SET, REDO_DAYS, TARGETS, TEST_N, answer, archive, buildSet, byTheme, cur, dayOf, diff, drawTest, extend, freeze, gain, isTrapTurn, itemsOf, keepSet, mixOf, nextCycle, nextId, phase, quant, limitFor, live, guard, sameDemand, stockOf, verdicts, start, stats, stubborn, targetOf, tooFast, type Campaign, type Item, type Test, type TestKind, type Trap } from '../../lib/ciclos'
+import { forecast, gap, gaveUp, paceOf, isVague, parts, reasons, FAST_FROM, KEEP_N, LAST, MIN_SET, REDO_DAYS, TARGETS, TEST_N, answer, archive, buildSet, byTheme, cur, dayOf, diff, drawTest, extend, freeze, closedTitle, placeOf, gain, isTrapTurn, itemsOf, keepSet, mixOf, nextCycle, nextId, phase, quant, limitFor, live, guard, sameDemand, stockOf, verdicts, start, stats, stubborn, targetOf, tooFast, type Campaign, type Item, type Test, type TestKind, type Trap } from '../../lib/ciclos'
 import { levelGuess } from '../../lib/finais'
 import { useLimits } from '../../lib/usage'
 import { getState, setState, useStore, useToday, gainXp } from '../../lib/store'
@@ -143,6 +143,11 @@ function Panel({ c, items }: { c: Campaign; items: Map<string, Item> }) {
   const lim = useLimits()
   const [sure, setSure] = useState(false)
   const set = (f: (c: Campaign) => Campaign) => setState((s) => { if (s.ciclos.cur) s.ciclos.cur = f(s.ciclos.cur) })
+  const shut = () => setState((s) => {
+    if (!s.ciclos.cur) return
+    s.ciclos.cur = freeze(s.ciclos.cur)
+    if (s.last?.href === B + '/treino') s.last = { ...s.last, title: closedTitle(s.ciclos.cur), done: true }
+  })
   const more = () => set((x) => extend(x, buildSet([...items.values()], x.level, Math.min(40, lim.set - x.order.length), getState().puzzle.seen, x.order)))
   const quit = () => setState((s) => { if (!s.ciclos.cur) return; if (s.ciclos.cur.frozen) s.ciclos.past = [archive(s.ciclos.cur), ...s.ciclos.past].slice(0, 20); s.ciclos.cur = undefined; s.ciclos.entry = undefined })
   const st = stats(c)
@@ -169,7 +174,7 @@ function Panel({ c, items }: { c: Campaign; items: Map<string, Item> }) {
             {fc && <p className="small muted" style={{ margin: 0 }}>No seu ritmo atual, faltam cerca de {dias(fc.days)} e {mins(fc.secs)} de treino.{fc.late ? ' Passa do prazo deste ciclo. Não há punição: o que conta é chegar ao fim com precisão.' : ''}</p>}
             {tooFast(c) && <div className="notice">Você está mais rápido, mas acerta menos que no ciclo anterior. Diminua o passo até a precisão voltar.</div>}
             <div className="row"><a className="btn pri" href={B + '/treino'}>{p.done ? 'Continuar' : 'Começar'}</a>
-              {!c.frozen && p.done >= MIN_SET && <button className="btn" onClick={() => set((x) => freeze(x))}>Fechar o conjunto com {p.done}</button>}
+              {!c.frozen && p.done >= MIN_SET && <button className="btn" onClick={() => shut()}>Fechar o conjunto com {p.done}</button>}
             </div>
             {!c.frozen && <p className="tiny muted" style={{ margin: 0 }}>{p.done < MIN_SET ? `A partir de ${MIN_SET} trabalhadas você pode fechar o conjunto antes.` : 'Se as quatro semanas acabarem antes, feche com o que já passou por você: esse é o seu conjunto.'}</p>}
           </>
@@ -179,7 +184,7 @@ function Panel({ c, items }: { c: Campaign; items: Map<string, Item> }) {
             <span className="meta">Ciclo 1 completo</span>
             <h2 style={{ margin: 0 }}>{p.done} posições trabalhadas em {dias(diff(cur(c).start, dayOf()) + 1)}</h2>
             <p style={{ margin: 0 }}>{diff(cur(c).start, dayOf()) < 21 && p.done < lim.set ? 'Você foi mais rápido que as quatro semanas. Pode acrescentar posições ou fechar o conjunto assim.' : 'Feche o conjunto. Ele fica igual até o fim.'}</p>
-            <div className="row"><button className="btn pri" onClick={() => set((x) => freeze(x))}>Fechar o conjunto</button>{p.done < lim.set && <button className="btn" onClick={more}>Acrescentar {Math.min(40, lim.set - p.done)}</button>}</div>
+            <div className="row"><button className="btn pri" onClick={() => shut()}>Fechar o conjunto</button>{p.done < lim.set && <button className="btn" onClick={more}>Acrescentar {Math.min(40, lim.set - p.done)}</button>}</div>
           </>
         )}
         {p.k === 'descanso' && (
@@ -304,12 +309,12 @@ function Session({ items }: { items: Map<string, Item> }) {
   return (
     <div className="col">
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <span className="small muted">Ciclo {at} · posição {c.order.indexOf(id!) + 1} de {c.order.length}{run.n > 0 && ` · ${run.ok} de ${run.n} nesta sessão`}</span>
+        <span className="small muted">{placeOf(c, at, id!)}{run.n > 0 && ` · ${run.ok} de ${run.n} nesta sessão`}</span>
         <a className="btn sm ghost" href={B}>Parar por agora</a>
       </div>
       {goal.current > 0 && run.n === goal.current && <div className="notice">Meta de hoje cumprida. Pode parar aqui ou adiantar.</div>}
       <Solve key={id} it={it} fast={at >= FAST_FROM} ask={(w) => setState((s) => { if (s.ciclos.cur) s.ciclos.cur.why[id!] = w })}
-        place={{ title: `Ciclo ${at}, posição ${c.order.indexOf(id!) + 1} de ${c.order.length}`, href: B + '/treino' }}
+        place={{ title: placeOf(c, at, id!), href: B + '/treino' }}
         onScore={(sc, _m, _w, o) => {
           pend.current = sc[3]
           // reenvio ou outra aba: vale a primeira resposta, sem XP repetido

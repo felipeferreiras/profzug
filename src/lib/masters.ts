@@ -65,3 +65,26 @@ export function grade(played: string, master: string, loss: number, masterLoss: 
 export const POINTS: Record<Grade, number> = { mestre: 3, igual: 3, bom: 1, fraco: 0 }
 /** Cinco faixas, para a chance estimada não parecer medida exata. */
 export const rarity = (p: number) => (p >= 60 ? 'a maioria escolheria' : p >= 30 ? 'cerca de um terço ou mais escolheria' : p >= 10 ? 'poucos escolheriam' : 'quase ninguém escolheria')
+
+/* ───────── partida modelo para a dificuldade do aluno ───────── */
+/** O que cada partida mostra, dito por um lance dela: `ply` é conferido nos testes. */
+export const MODELS: Record<string, { id: string; ply: number; san: string; see: string }> = {
+  Abertura: { id: 'morphy', ply: 26, san: 'Rd1', see: 'Repare em 14.Td1: a última peça branca entra no jogo antes do ataque decisivo, enquanto o bispo e a torre do rei das pretas nem saíram do lugar.' },
+  Tática: { id: 'kasparov99', ply: 46, san: 'Rxd4', see: 'Repare em 24.Txd4: a torre é oferecida para abrir a caçada ao rei preto.' },
+  'Meio-jogo': { id: 'karpov', ply: 46, san: 'Ba7', see: 'Repare em 24.Ba7: o bispo fecha a coluna a enquanto as torres brancas se dobram atrás dele.' },
+  'india:a': { id: 'karpov', ply: 46, san: 'Ba7', see: 'É a mesma estrutura, com o centro travado em d5 e e4. Repare em 24.Ba7, que fecha a coluna a.' },
+  'maroczy:a': { id: 'carlsen16', ply: 12, san: 'c4', see: 'É a mesma estrutura, com peões em c4 e e4. Repare em 7.c4 e em como as brancas seguram a ruptura d5 depois dele.' },
+  'maroczy:b': { id: 'kasparov85', ply: 15, san: 'd5', see: 'Repare em 8...d5: as pretas dão um peão para romper os peões de c4 e e4 e tomar a iniciativa.' },
+}
+export interface ModelPick { id: string; why: string; see: string }
+/**
+ * `weak`: estruturas em que o aluno perde mais por lance, da pior para a melhor; `skills`: notas da mais baixa para a mais alta.
+ * Sem partida que mostre aquele assunto, não recomenda nada no lugar dele.
+ */
+export function modelFor(weak: { key: string; label: string; games: number }[], skills: { k: string; v: number; low: boolean }[]): ModelPick | null {
+  const w = weak.find((x) => MODELS[x.key])
+  if (w) return { id: MODELS[w.key].id, why: `Você joga esta estrutura abaixo da sua média: ${w.label}, ${w.games} partidas.`, see: MODELS[w.key].see }
+  const s = skills.find((x) => x.v < 75)
+  if (!s || !MODELS[s.k]) return null
+  return { id: MODELS[s.k].id, why: `${s.k} é a sua nota mais baixa no Raio-X (${s.v})${s.low ? ', ainda com amostra pequena' : ''}.`, see: MODELS[s.k].see }
+}

@@ -8,7 +8,7 @@ import { openingHref } from './nav'
 import { getState } from './store'
 import { viaProxy } from './proxy'
 import { openingPt } from '../data/openings'
-import { basis, evidenceOf, ranked, type Evidence } from './evidencia'
+import { basis, evidenceOf, lack, ranked, type Evidence } from './evidencia'
 
 export type Site = 'chesscom' | 'lichess'
 export type Result = 'win' | 'draw' | 'loss'
@@ -465,6 +465,8 @@ export function buildReport(games: NGame[], users: Report['users'], ratings: Rep
 }
 
 export { openingHref }
+/** Com menos partidas que isso, um resultado é indício: três vitórias seguidas acontecem por acaso. */
+export const FIRM = 10
 /** Notas com amostra e diagnóstico em linguagem direta. */
 export function diagnose(r: Report) {
   const losses = r.wdl.l || 1
@@ -479,14 +481,15 @@ export function diagnose(r: Report) {
   const plan: Report['plan'] = []
   const bestOp = r.openings.filter((o) => o.games >= 4).sort((a, b) => b.score - a.score)[0]
   const worstOp = r.openings.filter((o) => o.games >= 4).sort((a, b) => a.score - b.score)[0]
-  if (bestOp && bestOp.score >= 55) S.push(`Sua arma: ${bestOp.family} de ${bestOp.color === 'w' ? 'brancas' : 'pretas'} (${bestOp.score}% em ${bestOp.games} partidas).`)
+  if (bestOp && bestOp.score >= 55) S.push(`${bestOp.games >= FIRM ? 'Sua arma' : 'Indício'}: ${bestOp.family} de ${bestOp.color === 'w' ? 'brancas' : 'pretas'}${bestOp.games >= FIRM ? '' : ' rendeu bem até aqui'} (${bestOp.score}% em ${bestOp.games} partidas).`)
   if (r.byColor.w.n >= 10 && r.byColor.b.n >= 10) {
     if (r.byColor.w.score - r.byColor.b.score > 8) W.push(`Você rende bem menos de pretas (${r.byColor.b.score}% contra ${r.byColor.w.score}% de brancas).`)
     else if (r.byColor.b.score - r.byColor.w.score > 8) W.push(`Curioso: de brancas você rende menos (${r.byColor.w.score}%) do que de pretas (${r.byColor.b.score}%).`)
   }
   if (worstOp && worstOp.score < 45) {
-    W.push(`${worstOp.family} de ${worstOp.color === 'w' ? 'brancas' : 'pretas'} está te custando pontos: ${worstOp.score}% em ${worstOp.games} jogos.`)
-    plan.push({ title: `Conserte: ${worstOp.family}`, why: `${worstOp.score}% em ${worstOp.games} partidas de ${worstOp.color === 'w' ? 'brancas' : 'pretas'}. Veja onde você sai do caminho.`, route: openingHref(worstOp.color, worstOp.family), minutes: 5 })
+    const firm = worstOp.games >= FIRM
+    W.push(`${firm ? '' : 'Indício: '}${worstOp.family} de ${worstOp.color === 'w' ? 'brancas' : 'pretas'} ${firm ? 'está te custando pontos' : 'rendeu pouco até aqui'}: ${worstOp.score}% em ${worstOp.games} partidas.`)
+    plan.push({ title: `${firm ? 'Conserte' : 'Confira'}: ${worstOp.family}`, why: `${worstOp.score}% em ${worstOp.games} partidas de ${worstOp.color === 'w' ? 'brancas' : 'pretas'}. Veja onde você sai do caminho.`, route: openingHref(worstOp.color, worstOp.family), minutes: 5 })
   }
   if (timeLossPct >= 20 && r.wdl.l >= 5) {
     W.push(`${timeLossPct}% das suas derrotas são no relógio.`)
@@ -497,16 +500,19 @@ export function diagnose(r: Report) {
     plan.push({ title: 'Armadilhas de abertura', why: `${r.shortLosses} derrotas em até 25 lances.`, route: '#/taticas/tema/abertura', minutes: 5 })
   }
   if (r.afterLoss.n >= 5 && r.afterLoss.score < r.score - 6) W.push(`Depois de uma derrota, seu aproveitamento cai para ${r.afterLoss.score}% (média ${r.score}%, ${r.afterLoss.n} partidas). Perdeu duas seguidas? Pare 10 minutos.`)
-  if (r.vsStrength[0].n >= 3 && r.vsStrength[0].score >= 35) S.push(`Você incomoda os mais fortes: ${r.vsStrength[0].score}% contra +150 de rating.`)
-  if (r.vsStrength[4].n >= 3 && r.vsStrength[4].score < 70) W.push(`Contra bem mais fracos você faz só ${r.vsStrength[4].score}%: falta converter vantagem.`)
-  for (const [k, e] of [...low].reverse().slice(0, 2)) if (e.v >= 60) S.push(`${k} é um ponto forte (nota ${e.v}, ${basis(e)}).`)
+  const [up, down] = [r.vsStrength[0], r.vsStrength[4]]
+  if (up.n >= 3 && up.score >= 35) S.push(`${up.n >= FIRM ? 'Você' : 'Indício: você'} incomoda os mais fortes: ${up.score}% em ${up.n} partidas contra +150 de rating.`)
+  if (down.n >= 3 && down.score < 70) W.push(`${down.n >= FIRM ? 'Contra' : 'Indício: contra'} bem mais fracos você faz só ${down.score}% em ${down.n} partidas.`)
+  // nota com pouca amostra é indício, e diz quanto falta para virar conclusão
+  const more = (k: string, e: Evidence) => { const n = lack(k, e); return n ? ` Faltam ${n} ${e.unit} para confirmar.` : e.conf === 'baixa' ? ' A análise lance a lance confirma ou desmente.' : '' }
+  for (const [k, e] of [...low].reverse().slice(0, 2)) if (e.v >= 60) S.push(e.conf === 'baixa' ? `Indício: ${k} está entre as suas notas mais altas (${e.v}, ${basis(e)}).${more(k, e)}` : `${k} é um ponto forte (nota ${e.v}, ${basis(e)}).`)
   // só entra na lista de dificuldades o que foi observado
   const routeFor: Record<string, [string, string]> = {
     Abertura: ['#/treinador/repertorio', 'Treino de abertura'], Tática: ['#/taticas/trilha', 'Treino de tática'], 'Meio-jogo': ['#/estrategia', 'Treino de meio-jogo'], Finais: ['#/finais', 'Treino de finais'],
     Relógio: ['#/taticas/corrida', 'Treino de relógio'], Resiliência: deep ? ['#/treinador/vantagens/piores', 'Resistir em posições piores'] : ['#/taticas/tema/defesa', 'Defender posições difíceis'],
   }
   for (const [k, e] of low.filter((x) => x[1].v < 75).slice(0, 2)) {
-    W.push(`${k} é ${low[0][0] === k ? 'a sua nota mais baixa' : 'uma das suas notas mais baixas'} (${e.v}, ${basis(e)}).`)
+    W.push(`${e.conf === 'baixa' ? 'Indício: ' : ''}${k} é ${low[0][0] === k ? 'a sua nota mais baixa' : 'uma das suas notas mais baixas'} (${e.v}, ${basis(e)}).${more(k, e)}`)
     plan.push({ title: routeFor[k][1], why: `${k}: nota ${e.v}, com ${basis(e)}.`, route: routeFor[k][0], minutes: 5 })
   }
   if (ev.Finais.v === undefined) plan.push({ title: 'Prova de finais básicos', why: 'Ainda sem finais suficientes nas suas partidas. A prova mostra por onde começar.', route: '#/finais/etapa/mates', minutes: 5 })

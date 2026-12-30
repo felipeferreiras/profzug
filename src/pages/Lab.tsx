@@ -7,6 +7,7 @@ import { Sacrifices, Trades } from './lab/Judge'
 import Intuition from './lab/Intuition'
 import Prophylaxis from './lab/Prophylaxis'
 import Masters from './lab/Masters'
+import Estruturas from './lab/Estruturas'
 import Skills from './lab/Skills'
 import Challenge from './lab/Challenge'
 
@@ -19,6 +20,7 @@ const LABS: { id: string; t: string; d: string; ic: IconName; keys: string[]; hr
   { id: 'sacrificios', t: 'Sacrifícios: funciona ou não?', d: 'Uns são corretos, outros só são bonitos. Decida antes de ver a resposta.', ic: 'dica', keys: ['sacrificios'] },
   { id: 'trocas', t: 'Trocar ou manter?', d: 'Uma troca possível, uma decisão. O motor mostra o que ela custa ou rende.', ic: 'estrategia', keys: ['trocas'] },
   { id: 'intuicao', t: 'Qual lance foi o erro?', d: 'Uma sequência de lances seus. Ache o que mudou a partida.', ic: 'revisar', keys: ['intuicao'] },
+  { id: 'estruturas', t: 'Estruturas de peões', d: 'Reconheça a estrutura pelos peões e escolha o plano que ela pede.', ic: 'fortaleza', keys: ['estruturas'] },
   { id: 'mestres', t: 'Jogue como os mestres', d: 'Assuma o lado do mestre numa partida histórica, ou traga a partida de um vídeo, e compare as suas escolhas.', ic: 'estudos', keys: ['mestres'] },
   { id: 'calculo', t: 'Teste de cálculo', d: 'Mede em separado: ver, escolher, prever a resposta, seguir a linha e avaliar.', ic: 'analise', keys: ['calculo'], href: '#/treinador/calculo' },
 ]
@@ -33,7 +35,7 @@ export default function Lab({ args }: { args: string[] }) {
         <h1>{cur ? cur.t : 'Laboratório'}</h1>
         <p>{cur ? cur.d : 'Treinos curtos para ver mais no tabuleiro e decidir melhor.'}</p>
       </div></div>
-      {cur?.id === 'real' ? <Real /> : cur?.id === 'visao' ? <Vision mode={args[1]} /> : cur?.id === 'sacrificios' ? <Sacrifices /> : cur?.id === 'trocas' ? <Trades /> : cur?.id === 'intuicao' ? <Intuition /> : cur?.id === 'profilaxia' ? <Prophylaxis /> : cur?.id === 'competencias' ? <Skills /> : cur?.id === 'desafio' ? <Challenge key={args.join('/')} args={args.slice(1)} /> : cur?.id === 'mestres' ? <Masters args={args.slice(1)} /> : (
+      {cur?.id === 'real' ? <Real /> : cur?.id === 'visao' ? <Vision mode={args[1]} /> : cur?.id === 'sacrificios' ? <Sacrifices /> : cur?.id === 'trocas' ? <Trades /> : cur?.id === 'estruturas' ? <Estruturas /> : cur?.id === 'intuicao' ? <Intuition /> : cur?.id === 'profilaxia' ? <Prophylaxis /> : cur?.id === 'competencias' ? <Skills /> : cur?.id === 'desafio' ? <Challenge key={args.join('/')} args={args.slice(1)} /> : cur?.id === 'mestres' ? <Masters args={args.slice(1)} /> : (
         <div className="grid g3">
           {LABS.map((l) => {
             const v = l.keys.reduce((x, k) => ({ ok: x.ok + (labs[k]?.ok ?? 0), total: x.total + (labs[k]?.total ?? 0) }), { ok: 0, total: 0 })

@@ -103,7 +103,10 @@ function One({ s, onNext, onExit }: { s: Spot; onNext: () => void; onExit: () =>
       const r = await engine.analyse(from, { depth: 13 })
       const w = winPct(r.lines[0])
       cost = await costOf(from, u, turnOf(from) === 'w' ? w : 100 - w, (f, o) => engine.analyse(f, o))
-    } catch { /* sem motor, vale só o lance registrado */ }
+    } catch {
+      setBusy(false)
+      return setSay({ t: 'O motor não respondeu e não consigo conferir esse lance. Nada foi contado: tente de novo.', e: 'atencao' })
+    }
     setBusy(false)
     if (cost < 5) return reveal(true, `${sanPt(mv.san)} também serve. `)
     if (tries >= 1) return reveal(false, `${sanPt(mv.san)} não resolve. `)

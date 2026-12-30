@@ -222,6 +222,10 @@ export function freeze(c: Campaign, day = dayOf()): Campaign {
   if (c.frozen) return c
   return close({ ...c, frozen: true, order: c.order.filter((id) => cur(c).log[id]) }, day)
 }
+/** Enquanto o conjunto está aberto o total é só a meta inicial; fechado, é o tamanho dele. */
+export const placeOf = (c: Campaign, n: number, id: string) => `Ciclo ${n}, posição ${c.order.indexOf(id) + 1}${c.frozen ? ` de ${c.order.length}` : ` (meta inicial de ${c.order.length})`}`
+/** A última posição guardada para continuar: com o conjunto fechado, ela não aponta mais para a meta antiga. */
+export const closedTitle = (c: Campaign) => `Ciclo ${c.cycles.length}, conjunto fechado com ${c.order.length} posições`
 export function extend(c: Campaign, more: string[]): Campaign {
   return c.frozen ? c : { ...c, order: [...c.order, ...more.filter((id) => !c.order.includes(id))] }
 }

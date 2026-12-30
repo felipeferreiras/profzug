@@ -118,10 +118,16 @@ export default function PuzzlePlayer({ spec, onResult, onOutcome, onNext, nextLa
     if (!correct && spec.acceptByEngine && idx === 0) {
       setStatus('checking')
       setMsg({ t: 'Conferindo esse lance com o motor…', e: 'pensar' })
-      const [best, mine] = await Promise.all([
-        engine.analyse(fen, { depth: 14 }),
-        engine.analyse(ch.fen(), { depth: 13 }),
-      ])
+      let two
+      try {
+        two = await Promise.all([engine.analyse(fen, { depth: 14 }), engine.analyse(ch.fen(), { depth: 13 })])
+      } catch {
+        // sem motor não dá para dizer se o lance serve: não conta como erro
+        setStatus('play')
+        setMsg({ t: `O motor não respondeu, então não sei dizer se ${sanPt(m.san)} também serve. Nada foi contado. Tente outro lance ou veja a solução.`, e: 'neutro' })
+        return
+      }
+      const [best, mine] = two
       const pov = (x: number) => (solverColor.current === 'w' ? x : 100 - x)
       const diff = pov(winPct(best.lines[0])) - pov(winPct(mine.lines[0]))
       correct = diff <= 4

@@ -127,6 +127,8 @@ export interface State {
   diary: DiaryEntry[]
   /** Laboratório: acertos por exercício e nível atual. */
   labs: Record<string, { ok: number; total: number; level: number }>
+  /** Por dia: segundos ativos e acertos de revisão um dia ou mais depois. */
+  time: Record<string, [secs: number, kept: number]>
   /** Conferência humana dos rótulos (partida:lance:rótulo). */
   checks: Record<string, Check>
   /** Nível de 1 a 5 por competência. */
@@ -185,6 +187,7 @@ const DEFAULT: State = {
   calc: [],
   diary: [],
   labs: {},
+  time: {},
   checks: {},
   skills: {},
   challenge: {},

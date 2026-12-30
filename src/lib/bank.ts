@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { getState, setState, srsReview, updatePuzzleRating, gainXp } from './store'
 import { spend } from './usage'
-import { THEMES } from '../data/openings'
+import { THEMES, openingPt } from '../data/openings'
 import type { PuzzleSpec } from '../components/PuzzlePlayer'
 
 export interface BankPuzzle { id: string; fen: string; moves: string[]; rating: number; themes: string[]; title?: string; hint?: string; note?: string; alt?: string[] }
@@ -37,6 +37,20 @@ export function useBank(): BankPuzzle[] | null {
   return b
 }
 
+/** Abertura da partida de onde veio cada puzzle do Lichess: id → nome em português. */
+export async function loadOrigins(): Promise<Map<string, string>> {
+  const { familias, p } = (await import('../data/puzzles-aberturas.json')).default as unknown as { familias: string[]; p: Record<string, number> }
+  const pt = familias.map(openingPt)
+  return new Map(Object.entries(p).map(([id, i]) => ['lb:' + id, pt[i]]))
+}
+/** Tema e abertura juntos: o puzzle precisa ter os dois. */
+export const both = (bank: BankPuzzle[], from: Map<string, string>, theme: string | null, opening: string | null) =>
+  bank.filter((p) => (!theme || p.themes.includes(theme)) && (!opening || from.get(p.id) === opening))
+export function openingCounts(bank: BankPuzzle[], from: Map<string, string>, theme: string | null): [string, number][] {
+  const n = new Map<string, number>()
+  for (const p of both(bank, from, theme, null)) { const o = from.get(p.id); if (o) n.set(o, (n.get(o) ?? 0) + 1) }
+  return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt'))
+}
 export const themeNames = (t: string[]) => t.map((x) => THEMES[x] ?? x).join(', ')
 /** Assunto genérico não ajuda como dica. */
 const VAGUE = new Set(['abertura', 'meioJogo', 'final', 'igualar'])

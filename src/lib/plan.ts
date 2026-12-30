@@ -20,6 +20,12 @@ export function weekFocus(plan: Focus[], day: string, c?: Campaign, n = 7): { da
 }
 /** O foco do dia entrou mesmo no treino? O cartão da semana só promete o que a agenda tem. */
 export const hasFocus = (tasks: Task[], f: Focus) => tasks.some((t) => t.href === f.route)
+/** Foco que ficou de fora: o que ocupou o dia e, se houver, com quantos minutos ele entra. */
+export function postponed(tasks: Task[], f: Focus, minutes: number, at: (min: number) => Task[]): string {
+  const fit = TIMES.find((t) => t > minutes && hasFocus(at(t), f))
+  const took = tasks.map((t) => t.title.toLowerCase()).slice(0, 3).join('; ')
+  return `Adiado: os ${minutes} minutos de hoje foram para ${took}.${fit ? ` Com ${fit} minutos, ele entra.` : ''}`
+}
 export interface Task { id: string; min: number; title: string; why: string; href: string; icon: IconName }
 export const TIMES = [15, 20, 40] as const
 

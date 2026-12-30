@@ -6,7 +6,7 @@ import Session, { type Ex } from '../components/Session'
 import CourseHead from '../components/CourseHead'
 import Hanging from './Hanging'
 import Cycles from './cycles/Cycles'
-import { useBank, bankSpec, pick, logPuzzle, type BankPuzzle } from '../lib/bank'
+import { useBank, bankSpec, pick, logPuzzle, both, loadOrigins, openingCounts, type BankPuzzle } from '../lib/bank'
 import { THEMES } from '../data/openings'
 import { useStore, setState, getState, gainXp, srsReview, dueItems, type OwnPuzzle } from '../lib/store'
 import { lichessDaily } from '../lib/lichessAuth'
@@ -34,22 +34,25 @@ export default function Tactics({ args }: { args: string[] }) {
       <CourseHead slim art="taticas" title="Táticas" sub="Mais de 2.400 puzzles por tema e nível. Os que você erra voltam na hora certa.">
         <div className="tabs" ref={glide}>
           {tabs.map(([k, t]) => (
-            <button key={k} className={mode === k || ((mode === 'p' || mode === 'tema') && k === 'trilha') ? 'on' : ''} onClick={() => (window.location.hash = '#/taticas/' + k)}>{t}</button>
+            <button key={k} className={mode === k || ((mode === 'p' || mode === 'tema' || mode === 'abertura') && k === 'trilha') ? 'on' : ''} onClick={() => (window.location.hash = '#/taticas/' + k)}>{t}</button>
           ))}
         </div>
       </CourseHead>
-      {mode === 'ciclos' ? <Cycles args={args.slice(1)} /> : mode === 'penduradas' ? <Hanging /> : mode === 'corrida' ? <Rush /> : mode === 'revisao' ? <Review /> : mode === 'erros' ? <Own id={args[1] && decodeURIComponent(args[1])} /> : mode === 'diario' ? <Daily /> : mode === 'temas' ? <ThemeStats /> : <Trail key={args[1] ?? 'trail'} initialId={mode === 'p' ? args[1] : undefined} initialTheme={mode === 'tema' ? args[1] : undefined} />}
+      {mode === 'ciclos' ? <Cycles args={args.slice(1)} /> : mode === 'penduradas' ? <Hanging /> : mode === 'corrida' ? <Rush /> : mode === 'revisao' ? <Review /> : mode === 'erros' ? <Own id={args[1] && decodeURIComponent(args[1])} /> : mode === 'diario' ? <Daily /> : mode === 'temas' ? <ThemeStats /> : <Trail key={args[1] ?? 'trail'} initialId={mode === 'p' ? args[1] : undefined} initialTheme={mode === 'tema' ? args[1] : undefined} initialOpening={mode === 'abertura' && args[1] ? decodeURIComponent(args[1]) : undefined} />}
     </div>
   )
 }
 
 /** Temas mais úteis primeiro; o resto fica em "mais temas". */
 const MAIN = ['garfo', 'cravada', 'espeto', 'pecaSolta', 'ataqueDescoberto', 'mateEm1', 'mateEm2', 'mateEm3', 'sacrificio', 'desvio', 'eliminacaoDefensor', 'defesa', 'promocao']
-function Trail({ initialId, initialTheme }: { initialId?: string; initialTheme?: string }) {
+function Trail({ initialId, initialTheme, initialOpening }: { initialId?: string; initialTheme?: string; initialOpening?: string }) {
   const bank = useBank()
-  return bank ? <TrailIn bank={bank} initialId={initialId} initialTheme={initialTheme && THEMES[initialTheme] ? initialTheme : undefined} /> : <Loading />
+  return bank ? <TrailIn bank={bank} initialId={initialId} initialTheme={initialTheme && THEMES[initialTheme] ? initialTheme : undefined} initialOpening={initialOpening} /> : <Loading />
 }
-function TrailIn({ bank, initialId, initialTheme }: { bank: BankPuzzle[]; initialId?: string; initialTheme?: string }) {
+function TrailIn({ bank, initialId, initialTheme, initialOpening }: { bank: BankPuzzle[]; initialId?: string; initialTheme?: string; initialOpening?: string }) {
+  const [opening, setOpening] = useState<string | null>(initialOpening ?? null)
+  const [from, setFrom] = useState<Map<string, string> | null>(null)
+  useEffect(() => { let live = true; void loadOrigins().then((m) => live && setFrom(m), () => {}); return () => { live = false } }, [])
   const [theme, setTheme] = useState<string | null>(initialTheme ?? null)
   const [more, setMore] = useState(!!initialTheme && !MAIN.includes(initialTheme))
   const [first] = useState(() => bank.find((p) => p.id === initialId))
@@ -58,8 +61,11 @@ function TrailIn({ bank, initialId, initialTheme }: { bank: BankPuzzle[]; initia
     const all = [...new Set(bank.flatMap((p) => p.themes))].filter((t) => THEMES[t])
     return [...MAIN, ...all.filter((t) => !MAIN.includes(t))]
   }, [bank])
+  const counts = useMemo(() => (from ? openingCounts(bank, from, theme) : []), [bank, from, theme])
+  const pool = useMemo(() => (from && opening ? both(bank, from, theme, opening) : bank), [bank, from, theme, opening])
+  const none = !!from && !!opening && !pool.length
   const next = (done: string[]): Ex | null => {
-    const p = (!done.length && !theme && first) || pick(bank, 1, { themes: theme ? [theme] : undefined, exclude: new Set(done) })[0]
+    const p = (!done.length && !theme && !opening && first) || pick(pool, 1, { themes: theme ? [theme] : undefined, exclude: new Set(done) })[0]
     return p ? {
       spec: toSpec(p), onResult: (ok, i) => logPuzzle(p, ok, i.hint),
       place: { title: p.title ? `Tática: ${p.title}` : 'Tática da trilha', href: '#/taticas/p/' + p.id },
@@ -73,7 +79,15 @@ function TrailIn({ bank, initialId, initialTheme }: { bank: BankPuzzle[]; initia
         {(more ? themes : themes.slice(0, MAIN.length)).map((t) => <button key={t} className={'theme-chip' + (theme === t ? ' on' : '')} aria-pressed={theme === t} onClick={() => setTheme(t)}>{THEMES[t]}</button>)}
         <button className="theme-chip" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Menos temas' : 'Mais temas'}</button>
       </div>
-      <Session key={theme ?? 'todos'} next={next} gate="puzzles" steps={[{ href: '#/hoje', label: 'Voltar para Hoje' }]} note="Eles também entram na revisão e voltam no dia certo." />
+      {counts.length > 0 && <label className="row small" style={{ gap: 10 }}>Abertura da partida
+        <select className="input" style={{ width: 'auto', maxWidth: '100%' }} value={opening ?? ''} onChange={(e) => setOpening(e.target.value || null)}>
+          <option value="">Qualquer uma</option>
+          {opening && !counts.some(([o]) => o === opening) && <option value={opening}>{opening} (0)</option>}
+          {counts.map(([o, n]) => <option key={o} value={o}>{o} ({n})</option>)}
+        </select>
+        {opening && !none && <span className="muted">{pool.length} {pool.length === 1 ? 'puzzle' : 'puzzles'}{theme && <> de {THEMES[theme].toLowerCase()}</>}{pool.length < 10 && '. A sessão fica mais curta'}</span>}
+      </label>}
+      {opening && !from ? <Loading /> : none ? <div className="notice">Nenhum puzzle do banco junta {theme ? `${THEMES[theme].toLowerCase()} e ` : ''}{opening}. <button className="btn sm" onClick={() => (theme ? setTheme(null) : setOpening(null))}>{theme ? 'Tirar o tema' : 'Ver todas as aberturas'}</button></div> : <Session key={(theme ?? 'todos') + (opening ?? '')} next={next} size={Math.min(10, pool.length)} gate="puzzles" steps={[{ href: '#/hoje', label: 'Voltar para Hoje' }]} note="Eles também entram na revisão e voltam no dia certo." />}
       <div className="small muted">Seu rating de puzzles: <b>{rating}</b></div>
     </div>
   )

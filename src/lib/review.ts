@@ -2,7 +2,7 @@
  * Revisão de partida: avalia cada posição com o Stockfish, classifica os lances
  * e calcula precisão (fórmulas públicas do Lichess para win% e precisão por lance).
  */
-import { engine, winPct, type Line, type AnalyseOpts, type AnalysisResult } from './engine'
+import { batch, winPct, type Line, type AnalyseOpts, type AnalysisResult } from './engine'
 import { safeChess, VALUE, phaseOf, playUci } from './chessutil'
 import type { Square } from 'chess.js'
 
@@ -84,8 +84,9 @@ export async function reviewGame(
   startFen: string,
   opts: { depth?: number; onProgress?: (done: number, total: number) => void; bookPlies?: number; analyse?: Analyse } = {},
 ): Promise<GameReview> {
+  if (!opts.analyse) return batch.session(() => reviewGame(sans, startFen, { ...opts, analyse: (f, o) => batch.analyse(f, o) }))
   const depth = opts.depth ?? 12
-  const analyse: Analyse = opts.analyse ?? ((f, o) => engine.analyse(f, o))
+  const analyse = opts.analyse
   const fens = [startFen, ...sans.map((s) => s.fenAfter)]
   const evals: (Line | null)[] = []
   const bests: (string | null)[] = []

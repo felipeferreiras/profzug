@@ -221,6 +221,7 @@ const STATE = obj<State>({
     obj<DiaryEntry>({ at: num(), key: str(200), ply: int(1, 1, 1000), fen: str(120), cands: strs, move: str(12), band: int(2, 0, 4), sure: int(2, 1, 3) as never, plan: str(600), best: str(12), loss: num(0, 0, 100), wp: num(50, 0, 100) }),
     (v) => isObj(v) && typeof v.key === 'string' && isFen(v.fen),
   ),
+  time: map((v) => { const [a, b] = nums(v); return [int(0, 0, 86400)(a), int(0, 0, 100_000)(b)] as [number, number] }, Array.isArray),
   labs: map(obj<State['labs'][string]>({ ok: num(0, 0), total: num(0, 0), level: int(1, 1, 3) })),
   checks: map(obj<State['checks'][string]>({ v: oneOf('duvida', 'certo', 'errado'), l: str(40), n: str(400), at: num() })),
   skills: map(obj<State['skills'][string]>({ level: int(1, 1, 5), at: num() })),

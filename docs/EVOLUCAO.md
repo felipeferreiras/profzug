@@ -34,4 +34,9 @@
 
 **Terceira revalidação (2026-12-25):** o descanso dos ciclos diz a data certa e vira à meia-noite com a página aberta; o foco da semana só promete o que está no treino; desistências saem dos tempos, da previsão e do tamanho do conjunto; lances corretos e posições inteiras aparecem separados; o motor reconhece mate, afogamento e empate; XP de revisão e de Raio-X não se repete (`gainOnce`); busca por método e por abertura; data da versão em Configurações.
 
+**Auditoria de 118 itens (2026-12-30):** a revisão de uma partida zera a memória do motor antes de começar e usa um motor só dela, então a mesma partida dá sempre os mesmos números (antes, 205 de 215 posições mudavam entre duas passagens). Conclusões com poucas partidas aparecem como indício, com o que falta. Entraram: leitura de imagem do tabuleiro no aparelho, montagem de posição, táticas por abertura e tema, treino de estruturas, confiança antes da resposta, falso alarme, partida modelo pela dificuldade, rendimento do tempo e modo foco. Motor fora do ar avisa e não conta erro.
+
+- *Leitura de imagem:* medida em 15 conjuntos de peças que não entraram nos modelos, em 4 tabuleiros cada (3.840 casas): 99% das casas certas, e o tabuleiro achado em todas as imagens. A tela sempre pede conferência. Não lê foto em ângulo.
+- *Fica de fora:* treinar sem conexão depois de fechar a página, radar de segurança num treino único, retirada gradual das dicas; e o que pede servidor (contas, sincronização, pagamento, professor com IA, painel do professor).
+
 **Antes do lançamento:** quando o sistema for dado como pronto, lembrar o responsável da política de privacidade (rascunho pendente).

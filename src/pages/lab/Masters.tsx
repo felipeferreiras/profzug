@@ -5,7 +5,13 @@ import Coach, { type Tone } from '../../components/Coach'
 import NextSteps from '../../components/NextSteps'
 import { engine } from '../../lib/engine'
 import { safeChess, playUci, sanPt, uciLineToSan, formatLine } from '../../lib/chessutil'
-import { loadMasters, ownGame, fill, costOf, grade, rarity, POINTS, type Grade, type MasterGame, type MasterTurn } from '../../lib/masters'
+import { ranked } from '../../lib/evidencia'
+import { FORMATIONS, formationReport } from '../../lib/formations'
+import { useRecords } from '../../lib/memory'
+import type { Report } from '../../lib/profile'
+import { recordsOf } from '../../lib/scan'
+import { useStore } from '../../lib/store'
+import { modelFor, loadMasters, ownGame, fill, costOf, grade, rarity, POINTS, type Grade, type MasterGame, type MasterTurn } from '../../lib/masters'
 import { pack, unpack, fitsLink } from '../../lib/share'
 import { toast } from '../../lib/router'
 import { sfx, sfxForSan } from '../../lib/sound'
@@ -25,6 +31,17 @@ export default function Masters({ args }: { args: string[] }) {
     if (k !== 'partida' || !z) return null
     try { return ownGame(unpack(z) || '', side === 'b' ? 'b' : 'w') } catch { return null }
   }, [args.join('/')]) // eslint-disable-line
+  const report = useStore((s) => s.profile.report) as Report | undefined
+  const all = useRecords()
+  const model = useMemo(() => {
+    if (!report) return null
+    const recs = recordsOf(report, all ?? [])
+    const my = recs.flatMap((r) => r.my)
+    const avg = my.length ? my.reduce((a, m) => a + m.loss, 0) / my.length : 0
+    const weak = formationReport(recs).filter((r) => r.games >= 5 && r.loss > avg * 1.15).sort((a, b) => b.loss - a.loss)
+      .map((r) => ({ key: r.f.id + ':' + r.side, label: FORMATIONS.find((f) => f.id === r.f.id)!.label, games: r.games }))
+    return modelFor(weak, ranked(report.evidence ?? {}).map(([k, e]) => ({ k, v: e.v, low: e.conf === 'baixa' })))
+  }, [report, all])
   if (cur) return <Game key={cur.g.id + cur.all} {...cur} onExit={() => setCur(null)} />
   if (err) return <div className="notice err">Não consegui carregar as partidas. Recarregue a página.</div>
   if (!list) return <p className="muted">Carregando partidas…</p>
@@ -37,6 +54,15 @@ export default function Masters({ args }: { args: string[] }) {
           <button className="btn pri" onClick={() => setCur({ g: shared, all: true })}>Jogar esta partida</button>
         </div>
       )}
+      {model && list.some((g) => g.id === model.id) && (() => {
+        const g = list.find((x) => x.id === model.id)!
+        return (
+          <section className="card row modelo" aria-label="Partida modelo para você">
+            <span className="grow"><b>Para a sua dificuldade: {title(g)}</b><br /><span className="small">{model.see}</span><br /><span className="small muted">{model.why}</span></span>
+            <button className="btn pri" onClick={() => setCur({ g, all: false })}>Jogar os momentos</button>
+          </section>
+        )
+      })()}
       <div className="grid g3">
         {list.map((g) => (
           <div key={g.id} className="card col">

@@ -133,10 +133,18 @@ function Trainer({ eg }: { eg: EG }) {
     return true
   }
 
+  /** sem motor não há adversário nem conferência: volta ao último lance do aluno e nada é contado */
+  const offline = () => {
+    userMoves.current = Math.max(0, userMoves.current - 1)
+    setStateL('play')
+    setHistory((h) => (safeChess(h[h.length - 1]).turn() !== eg.side && h.length > 1 ? h.slice(0, -1) : h))
+    setMsg({ t: 'O motor não respondeu. Nada foi contado. Tente o lance de novo ou recomece o final.', e: 'atencao' })
+  }
   const engineMove = async (f: string) => {
     setStateL('thinking')
     const since = Date.now()
-    const r = await engine.analyse(f, { movetime: 700 })
+    let r
+    try { r = await engine.analyse(f, { movetime: 700 }) } catch { return offline() }
     await rest(since)
     const ch = safeChess(f)
     const m = r.bestmove ? playUci(ch, r.bestmove) : null
@@ -161,8 +169,9 @@ function Trainer({ eg }: { eg: EG }) {
     const nf = ch.fen()
     setHistory((h) => [...h, nf])
     setStateL('thinking')
-    const over = await judgeAfterUser(nf)
-    if (!over) await engineMove(nf)
+    try {
+      if (!(await judgeAfterUser(nf))) await engineMove(nf)
+    } catch { offline() }
   }
   const takeback = () => {
     tries.current++

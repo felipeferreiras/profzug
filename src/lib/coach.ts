@@ -130,7 +130,7 @@ export function repertoire(games: RepGame[], color: Color, plies = 24): { root: 
   }
   return { root: root.key, nodes }
 }
-export interface Break { path: string[]; san: string; fen: string; n: number; score: number; loss: number | null; family: string; kind: 'lance' | 'resultado' | 'aposta'; url: string }
+export interface Break { path: string[]; san: string; fen: string; n: number; score: number; loss: number | null; /** partidas analisadas que entraram na média da perda; `n` conta todas */ lossN: number; family: string; kind: 'lance' | 'resultado' | 'aposta'; url: string }
 
 /** Em cada variante, o PRIMEIRO lance do aluno em que o problema começa. `inside`: partidas de uma abertura só, em que o lance único não tem com o que comparar. */
 export function breaks(rep: ReturnType<typeof repertoire>, inside = false): Break[] {
@@ -145,7 +145,7 @@ export function breaks(rep: ReturnType<typeof repertoire>, inside = false): Brea
       if (e.mine) {
         const loss = e.loss.length >= 2 ? r1(mean(e.loss)) : null
         const score = pctOf(e.pts, e.n)
-        const item = { path, san: e.san, fen: node.fen, n: e.n, score, loss, family: e.family, url: e.url }
+        const item = { path, san: e.san, fen: node.fen, n: e.n, score, loss, lossN: e.loss.length, family: e.family, url: e.url }
         if (loss !== null && loss >= 6 && e.n >= 5 && score >= 50) {
           // gambito ou aposta que rende: avisa e continua procurando mais adiante
           out.push({ ...item, kind: 'aposta' })
@@ -169,6 +169,12 @@ export function breaks(rep: ReturnType<typeof repertoire>, inside = false): Brea
   }
   walk(rep.root, [])
   return out.sort((a, b) => Number(a.kind === 'aposta') - Number(b.kind === 'aposta') || b.n * (100 - b.score) - a.n * (100 - a.score))
+}
+/** A perda vem só das partidas analisadas lance a lance; o aproveitamento, de todas. O texto não mistura as duas contas. */
+export function lossText(x: { loss: number; lossN: number; n: number; score: number }): string {
+  const all = `${x.n} ${x.n === 1 ? 'partida passou' : 'partidas passaram'} por aqui, com ${x.score}% de aproveitamento`
+  return x.lossN >= x.n ? `custa em média ${br(x.loss)} pontos de chance de vitória. ${all}, todas analisadas lance a lance.`
+    : `custa em média ${br(x.loss)} pontos de chance de vitória, medidos em ${x.lossN} ${x.lossN === 1 ? 'partida analisada' : 'partidas analisadas'} lance a lance. ${all}; nas outras ${x.n - x.lossN}, só o resultado é conhecido.${x.lossN < 5 ? ' Ainda é um indício.' : ''}`
 }
 export const lineText = (sans: string[]) => sans.map((s, i) => (i % 2 ? '' : `${i / 2 + 1}. `) + sanPt(s)).join(' ')
 

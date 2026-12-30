@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { go, useRoute } from './lib/router'
 import { enter, glide } from './lib/gestos'
 import Buscar, { openSearch } from './components/Buscar'
@@ -19,6 +19,7 @@ import Progresso from './pages/Progresso'
 import Conta from './pages/Conta'
 import { SECTIONS, whereAmI } from './lib/nav'
 import { started } from './lib/aprendizado'
+import { watchTime } from './lib/ritmo'
 import Profile from './pages/Profile'
 import Analysis from './pages/Analysis'
 import Tactics from './pages/Tactics'
@@ -66,8 +67,17 @@ export default function App() {
     const wake = () => { if (!document.hidden) ensureMissions() }
     document.addEventListener('visibilitychange', wake)
     void handleLichessCallback()
-    return () => document.removeEventListener('visibilitychange', wake)
+    const stop = watchTime()
+    return () => { document.removeEventListener('visibilitychange', wake); stop() }
   }, [])
+  // modo foco: só o conteúdo. Vale até sair, e não fica gravado
+  const [focus, setFocus] = useState(false)
+  useEffect(() => {
+    if (!focus) return
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]')) setFocus(false) }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [focus])
   const leaveDemo = () => { stopAnalysis(); setDemo(false); void refreshReport(); go('/perfil') }
 
   // endereço antigo dos estudos incorporados
@@ -105,13 +115,15 @@ export default function App() {
   const here = SECTIONS.find((x) => x.id === section)
 
   return (
-    <div className="app">
+    <div className={'app' + (focus ? ' foco' : '')}>
+      {focus && <button className="btn sm foco-sai" autoFocus onClick={() => setFocus(false)}><Icon n="x" size={14} />Sair do foco</button>}
       <aside className="side">
         <a className="brand" href="#/hoje">
           <Logo size={36} />
           <b>{BRAND.name}</b>
         </a>
         <button className="buscar-btn" onClick={openSearch}><Icon n="buscar" />Buscar<kbd>{MAC ? '⌘' : 'Ctrl'} K</kbd></button>
+        <button className="foco-btn" onClick={() => setFocus(true)}><Icon n="foco" />Modo foco</button>
         <nav aria-label="Menu" className="side-nav" ref={glide}>
           {SECTIONS.map((n) => (
             <div key={n.id}>
@@ -132,6 +144,7 @@ export default function App() {
         <div className="topbar">
           {section === 'treinos' && route[0] !== 'treinos' ? <a className="topbar-back" href="#/treinos"><Icon n="ant" size={18} />Treinos</a> : <a className="brand" href="#/hoje"><Logo size={30} /><b>{BRAND.short}</b></a>}
           <button className="topbar-me topbar-q" onClick={openSearch} aria-label="Buscar"><Icon n="buscar" size={20} /></button>
+          <button className="topbar-me topbar-f" onClick={() => setFocus(true)} aria-label="Modo foco"><Icon n="foco" size={20} /></button>
           <a className={'topbar-me' + (section === 'conta' ? ' on' : '')} href="#/conta"><PieceBadge code={lvl.icon} size={22} />Conta</a>
         </div>
         {demo && <div className="demo-bar" role="status"><span><b>Demonstração · dados fictícios.</b> O que você fizer aqui não entra no seu progresso.</span><button className="btn sm" onClick={leaveDemo}>Sair da demonstração</button></div>}

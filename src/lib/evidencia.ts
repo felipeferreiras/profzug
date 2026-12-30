@@ -61,6 +61,9 @@ export function evidenceOf(r: Pick<Report, 'deep' | 'wdl' | 'shortLosses' | 'tim
     : { n: al.n, unit: 'partidas logo após uma derrota', games: al.n, src: 'resultados', conf: 'baixa', miss: al.n ? `Só ${al.n} ${al.n === 1 ? 'partida' : 'partidas'} logo após uma derrota.` : 'Nenhuma partida logo após uma derrota.' }
   return { Abertura: ab, Tática: tat, 'Meio-jogo': phase('meio-jogo', '#/treinador/erros', 'lances de meio-jogo'), Finais: phase('final', '#/treinador/finais', 'finais'), Relógio: rel, Resiliência: res }
 }
+/** Faltam quantas observações para a nota sair da confiança baixa. Zero quando já saiu. */
+const MID: Record<string, number> = { Abertura: 100, 'Meio-jogo': 100, Finais: 100, Tática: 300, Relógio: 30, Resiliência: 20 }
+export const lack = (k: string, e: Evidence) => (e.conf !== 'baixa' || (k === 'Abertura' && e.src === 'resultados') ? 0 : Math.max(0, MID[k] - e.n))
 /** Da mais baixa para a mais alta, só o que tem nota. */
 export const ranked = (e: Record<string, Evidence>) => Object.entries(e).filter((x): x is [string, Evidence & { v: number }] => x[1].v !== undefined).sort((a, b) => a[1].v - b[1].v)
 /** "48 lances em 6 partidas, confiança baixa" */

@@ -101,7 +101,11 @@ function One({ q, head, res, onNext }: { q: Q; head: string; res: { saw: number;
       try {
         const [a, b] = await Promise.all([after(pass, uci), after(pass, q.threat)])
         ok = a - b <= 6
-      } catch { /* sem motor, vale só o lance exato */ }
+      } catch {
+        setBusy(false)
+        res.threats--
+        return setMsg({ t: 'O motor não respondeu e não consigo conferir esse lance. Nada foi contado: tente de novo.', e: 'atencao' })
+      }
       setBusy(false)
     }
     if (ok) res.saw++

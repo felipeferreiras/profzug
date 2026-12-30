@@ -2,7 +2,7 @@ import { glide } from '../../lib/gestos'
 import { useMemo, useState } from 'react'
 import Board from '../../components/Board'
 import CoverageCard from './Coverage'
-import { repertoire, breaks, br, lineText, pctOf, type RepGame } from '../../lib/coach'
+import { repertoire, breaks, br, lineText, lossText, pctOf, type RepGame } from '../../lib/coach'
 import { sanPt, safeChess, START_FEN, type Color } from '../../lib/chessutil'
 import type { GameRecord } from '../../lib/record'
 import type { Report } from '../../lib/profile'
@@ -52,8 +52,8 @@ export default function Repertory({ report, recs }: { report: Report; recs: Game
               <b>{b.family}: {Math.ceil((b.path.length + 1) / 2)}{color === 'w' ? '.' : '...'} {sanPt(b.san)}</b>
               <span className="small muted">{lineText([...b.path, b.san])}</span>
               <span className="small">
-                {b.kind === 'aposta' ? `Uma aposta que rende: o motor desconta ${br(b.loss!)} pontos, mas você pontua bem. Mantenha se gosta das posições.` : b.kind === 'lance' ? `O próprio lance custa em média ${br(b.loss!)} pontos de chance de vitória.` : 'O lance é aceitável, mas daqui em diante seus resultados caem. O problema está no plano que vem depois.'}
-                {' '}{b.n} partidas, {b.score}% de aproveitamento.
+                {b.kind === 'aposta' ? `Uma aposta que rende: o motor desconta ${br(b.loss!)} pontos, mas você pontua bem. Mantenha se gosta das posições.` : b.kind === 'lance' ? `O próprio lance ${lossText({ ...b, loss: b.loss! })}` : 'O lance é aceitável, mas daqui em diante seus resultados caem. O problema está no plano que vem depois.'}
+                {b.kind !== 'lance' && ` ${b.n} partidas, ${b.score}% de aproveitamento.`}
               </span>
             </button>
           ))}

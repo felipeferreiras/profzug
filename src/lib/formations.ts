@@ -95,3 +95,20 @@ export function formationReport(games: GameRecord[]) {
     return { f, side, games: l.length, score: l.length ? Math.round((pts / l.length) * 100) : 0, loss: all.length ? Math.round((all.reduce((x, m) => x + m.loss, 0) / all.length) * 10) / 10 : 0, moves: all.length, example: ex && { game: ex.g, move: ex.m[0] } }
   })).filter((r) => r.games).sort((a, b) => b.games - a.games)
 }
+
+export interface StructureQ { fen: string; id: string; side: 'a' | 'b'; pawns: string[] }
+/** Posições com uma só estrutura reconhecida e peças suficientes para haver plano. */
+export function structureQuiz(fens: string[]): StructureQ[] {
+  const out: StructureQ[] = []
+  for (const fen of new Set(fens)) {
+    const men = piecesFromFen(fen).filter((x) => !/[PK]$/.test(x.p)).length
+    if (men < 6) continue
+    const me = fen.split(' ')[1] as Color
+    const hit = formationsOf(fen, me)
+    if (hit.length !== 1) continue
+    const f = FORMATIONS.find((x) => x.id === hit[0].id)!
+    const v = (sq: string) => ((me === 'w') === (hit[0].side === 'a') ? sq : flip(sq))
+    out.push({ fen, ...hit[0], pawns: [...f.has, ...f.opp].map(v) })
+  }
+  return out
+}

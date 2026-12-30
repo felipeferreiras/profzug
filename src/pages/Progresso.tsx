@@ -3,6 +3,9 @@ import { glide } from '../lib/gestos'
 import { useState } from 'react'
 import Learned, { Barra } from '../components/Learned'
 import Num from '../components/Num'
+import Calibragem from '../components/Calibragem'
+import { clock, rhythm, RITMO_MIN } from '../lib/ritmo'
+import { br } from '../lib/coach'
 import { Icon, PieceBadge } from '../components/Icon'
 import { AREAS, learned, totalOf } from '../lib/aprendizado'
 import { levelOf, liveStreak, today, useStore } from '../lib/store'
@@ -23,6 +26,7 @@ export default function Progresso() {
   const all = learned(s.learn, today(), days)
   const n = totalOf(all)
   const lvl = levelOf(s.xp)
+  const r = rhythm(s.time, today(), days)
   const streak = liveStreak(s)
   return (
     <div className="col" style={{ gap: 40 }}>
@@ -37,6 +41,10 @@ export default function Progresso() {
           : <p style={{ margin: 0 }}>Ainda não há exercícios neste período. A conta começa no próximo que você fizer. <a href="#/hoje">Ir para Hoje</a></p>}
       </section>
       {n > 0 && <section><h2 className="sec">Por curso</h2><div className="areas">{AREAS.map(([a, t]) => { const c = learned(s.learn, today(), days, a), k = totalOf(c); return <section key={a} aria-label={t}><h3>{t}</h3>{k ? <><Barra c={c} /><p>{c.primeira} de {k} sozinho{c.dica + c.nova > 0 && `, ${c.dica + c.nova} com ajuda`}{c.solucao + c.erro > 0 && `, ${c.solucao + c.erro} com a solução ou sem resolver`}</p></> : <p className="muted">Nada no período.</p>}</section> })}</div></section>}
+      {r.secs > 0 && <section aria-label="Rendimento do tempo"><h2 className="sec">Rendimento do tempo</h2>
+        <p style={{ margin: 0 }}><b>{clock(r.secs)}</b> de treino ativo em {r.days} {r.days === 1 ? 'dia' : 'dias'}, com <b>{r.kept}</b> {r.kept === 1 ? 'revisão lembrada' : 'revisões lembradas'} depois de um dia ou mais.{r.perHour !== null && <> São <b>{br(r.perHour)} por hora</b>.</>}</p>
+        <p className="small muted" style={{ margin: '4px 0 0' }}>{r.perHour === null ? `A conta por hora aparece com ${RITMO_MIN.hours} horas e ${RITMO_MIN.kept} revisões lembradas no período.` : 'Compare com os seus próprios períodos: posições mais difíceis rendem menos por hora.'} O relógio para quando a página está fora da tela ou parada.</p></section>}
+      <Calibragem />
       <section className="placar tres" aria-label="Seu ritmo">
         <div><p className="placar-n"><PieceBadge code={lvl.icon} size={44} /><span>{lvl.name}<small><Num v={s.xp} /> XP{lvl.next ? ` · faltam ${lvl.next.xp - s.xp} para ${lvl.next.name}` : ''}</small></span></p></div>
         <div><p className="placar-n"><b><Num v={s.puzzle.rating} /></b><span>rating de puzzles<small>{s.puzzle.solved} de {s.puzzle.attempts} resolvidos</small></span></p></div>

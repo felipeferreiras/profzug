@@ -16,6 +16,8 @@ export interface AnalysisResult {
   depth: number
   lines: Line[]
   bestmove: string | null
+  /** o motor não abriu */
+  off?: boolean
 }
 export interface AnalyseOpts {
   depth?: number
@@ -43,7 +45,6 @@ class Engine {
   private result: AnalysisResult | null = null
   private listeners: ((l: string) => void)[] = []
   private skill = 20
-  public failed = false
 
   private boot(): Promise<void> {
     if (this.ready) return this.ready
@@ -52,7 +53,7 @@ class Engine {
         const url = new URL('engine/stockfish-18-lite-single.js', document.baseURI).href
         this.worker = new Worker(url)
       } catch (e) {
-        this.failed = true
+        this.ready = null
         reject(e)
         return
       }
@@ -63,8 +64,16 @@ class Engine {
         this.onLine(line)
       }
       w.onerror = (e) => {
-        this.failed = true
         reject(e)
+        // o próximo pedido abre outro motor: uma falha não condena a sessão inteira
+        this.close()
+        this.listeners = []
+        // caiu no meio do trabalho: quem esperava recebe o erro em vez de ficar esperando
+        const waiting = this.current ? [this.current, ...this.queue] : this.queue
+        this.queue = []
+        this.current = null
+        this.result = null
+        waiting.forEach((j) => j.reject(e))
       }
       const onUci = (l: string) => {
         if (l === 'uciok') {
@@ -156,6 +165,33 @@ class Engine {
   newGame() {
     if (this.worker) this.send('ucinewgame')
   }
+
+  private close() {
+    this.worker?.terminate()
+    this.worker = null
+    this.ready = null
+    this.skill = 20
+  }
+
+  private tail: Promise<unknown> = Promise.resolve()
+  private open = 0
+  private idle: ReturnType<typeof setTimeout> | undefined
+  /**
+   * Uma partida por vez, do começo ao fim, com a memória do motor zerada antes. Sem isso o que sobrou
+   * da análise anterior muda as avaliações, e a mesma partida ganha outra precisão a cada revisão.
+   */
+  session<T>(fn: () => Promise<T>): Promise<T> {
+    this.open++
+    clearTimeout(this.idle)
+    const run = this.tail.then(async () => {
+      await this.boot()
+      this.send('ucinewgame')
+      return fn()
+    })
+    // sem partida na fila, o segundo motor devolve a memória do aparelho
+    this.tail = run.catch(() => {}).then(() => { if (!--this.open) this.idle = setTimeout(() => this.close(), 20_000) })
+    return run
+  }
 }
 
 function parseInfo(line: string, fen: string): Line | null {
@@ -185,6 +221,10 @@ function parseInfo(line: string, fen: string): Line | null {
 }
 
 export const engine = new Engine()
+/** Só para partidas inteiras: nem o painel ao vivo nem os exercícios entram no meio e mudam o resultado. */
+export const batch = new Engine()
+/** O que produziu os números de uma revisão, para poder repetir. */
+export const ENGINE_INFO = (depth: number) => `Stockfish 18 lite, profundidade ${depth}, dois lances por posição, memória zerada no início da partida`
 
 /** Probabilidade de vitória (0–100) das brancas — fórmula do Lichess. */
 export function winPct(line: Pick<Line, 'cp' | 'mate'> | null | undefined): number {

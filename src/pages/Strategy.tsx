@@ -78,7 +78,14 @@ function LessonView({ lesson }: { lesson: Lesson }) {
     }
     setPhase('checking')
     setMsg({ t: 'Lance diferente do esperado. Consultando o motor…', e: 'pensar' })
-    const [best, mine] = await Promise.all([engine.analyse(step.fen, { depth: 14 }), engine.analyse(ch.fen(), { depth: 13 })])
+    let two
+    try {
+      two = await Promise.all([engine.analyse(step.fen, { depth: 14 }), engine.analyse(ch.fen(), { depth: 13 })])
+    } catch {
+      setPhase('ok')
+      return setMsg({ t: `O motor não respondeu, então ${sanPt(m.san)} fica sem nota. ${step.explain}`, e: 'neutro' })
+    }
+    const [best, mine] = two
     const pov = (x: number) => (turnOf(step.fen) === 'w' ? x : 100 - x)
     const loss = pov(winPct(best.lines[0])) - pov(winPct(mine.lines[0]))
     if (loss <= 4) {

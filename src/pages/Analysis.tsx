@@ -6,6 +6,7 @@ import Board from '../components/Board'
 import EvalBar from '../components/EvalBar'
 import EvalGraph from '../components/EvalGraph'
 import MoveTree from '../components/MoveTree'
+import Montar from '../components/Montar'
 import EnginePanel, { useLiveEngine } from '../components/EnginePanel'
 import Explorer from '../components/Explorer'
 import HumanPanel from '../components/Human'
@@ -18,8 +19,9 @@ import { explainMove, MOTIF_LABEL } from '../lib/explain'
 import { hash } from '../lib/ciclos'
 import { gainOnce, setState } from '../lib/store'
 import { toast } from '../lib/router'
-import { fmtEval } from '../lib/engine'
+import { ENGINE_INFO, fmtEval } from '../lib/engine'
 
+const DEPTH = 12
 function initialTree(args: string[]): GameTree {
   try {
     if (args[0] === 'fen' && args[1]) return newTree(decodeURIComponent(args[1]))
@@ -41,6 +43,9 @@ export default function Analysis({ args }: { args: string[] }) {
   const [tab, setTab] = useState<'lances' | 'explorador' | 'humano' | 'importar'>('lances')
   const [review, setReview] = useState<GameReview | null>(null)
   const [reviewMap, setReviewMap] = useState<Record<string, Klass>>({})
+  /** montando uma posição, do zero ou de uma imagem */
+  const [mount, setMount] = useState<{ file?: File; fen?: string } | null>(null)
+  const [failed, setFailed] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
   const [pgnText, setPgnText] = useState('')
   const live = useLiveEngine(t.node.fen, engineOn)
@@ -64,7 +69,14 @@ export default function Analysis({ args }: { args: string[] }) {
     engine_stop()
     setProgress(0)
     const moves = ml.slice(1).map((n, i) => ({ san: n.san!, uci: n.uci!, fenBefore: ml[i].fen, fenAfter: n.fen }))
-    const r = await reviewGame(moves, ml[0].fen, { depth: 12, onProgress: (d, total) => setProgress(Math.round((d / total) * 100)) })
+    setFailed(false)
+    let r: GameReview
+    try {
+      r = await reviewGame(moves, ml[0].fen, { depth: DEPTH, onProgress: (d, total) => setProgress(Math.round((d / total) * 100)) })
+    } catch {
+      setProgress(null)
+      return setFailed(true)
+    }
     setReview(r)
     const map: Record<string, Klass> = {}
     r.moves.forEach((m, i) => (map[ml[i + 1].id] = m.klass))
@@ -159,6 +171,21 @@ export default function Analysis({ args }: { args: string[] }) {
     a.click()
   }
   const curPath = findPath(t.tree.root, t.node.id) ?? []
+  const byImage = (f?: File | null) => {
+    if (!f) return
+    if (f.size > 20e6) return toast('Imagem grande demais. O limite é 20 MB.')
+    setEngineOn(false)
+    setMount({ file: f })
+  }
+  // colar uma captura de tela em qualquer ponto da análise
+  useEffect(() => {
+    const paste = (e: ClipboardEvent) => {
+      const f = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith('image/'))
+      if (f) { e.preventDefault(); byImage(f) }
+    }
+    window.addEventListener('paste', paste)
+    return () => window.removeEventListener('paste', paste)
+  }, []) // eslint-disable-line
 
   return (
     <div>
@@ -168,7 +195,16 @@ export default function Analysis({ args }: { args: string[] }) {
           <p>Stockfish 18 no seu navegador · setas com botão direito (Shift=vermelho, Alt=azul, Ctrl=amarelo) · ← → para navegar</p>
         </div>
       </div>
-      <div className="study">
+      {mount ? <Montar file={mount.file} fen={mount.fen} onCancel={() => { setMount(null); setEngineOn(true) }} onDone={(fen, side) => {
+        t.load(newTree(fen))
+        setReview(null)
+        setReviewMap({})
+        setOrientation(side)
+        setMount(null)
+        setEngineOn(true)
+        setTab('lances')
+        toast('Posição pronta para analisar.')
+      }} /> : <div className="study">
         <div className="board-col">
           <div className="player"><span className="clr" style={{ background: orientation === 'w' ? '#333' : '#eee' }} />{orientation === 'w' ? black : white}</div>
           <div className={'board-wrap' + (engineOn ? '' : ' nobar')}>
@@ -229,6 +265,7 @@ export default function Analysis({ args }: { args: string[] }) {
                   {review && <button className="btn" onClick={toTrainMistakes}><Icon n="alvo" />Treinar meus erros</button>}
                 </div>
               )}
+              {failed && <div className="notice err">O motor não abriu neste navegador. A partida continua aqui: tente de novo.</div>}
               {review && (
                 <div className="card flat">
                   <div className="row" style={{ justifyContent: 'space-around' }}>
@@ -248,6 +285,7 @@ export default function Analysis({ args }: { args: string[] }) {
                     ))}
                   </div>
                   <div className="small muted mt">Precisão por fase — Brancas: {Object.entries(review.phaseAcc.w).map(([k, v]) => `${k} ${v}%`).join(' · ')}<br />Pretas: {Object.entries(review.phaseAcc.b).map(([k, v]) => `${k} ${v}%`).join(' · ')}</div>
+                  <p className="tiny muted" style={{ marginBottom: 0 }}>{ENGINE_INFO(DEPTH)}. A mesma partida dá sempre os mesmos números.</p>
                 </div>
               )}
             </>
@@ -264,8 +302,14 @@ export default function Analysis({ args }: { args: string[] }) {
                   <Icon n="arquivo" />Arquivo .pgn
                   <input type="file" accept=".pgn,.txt" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) importPgn(await f.text()) }} />
                 </label>
+                <label className="btn">
+                  <Icon n="imagem" />Imagem do tabuleiro
+                  <input type="file" accept="image/*" hidden onChange={(e) => { byImage(e.target.files?.[0]); e.target.value = '' }} />
+                </label>
+                <button className="btn" onClick={() => { setEngineOn(false); setMount({ fen: t.node.fen }) }}><Icon n="editar" />Montar posição</button>
                 <button className="btn ghost" onClick={() => { t.load(newTree()); setReview(null); setReviewMap({}) }}>Novo tabuleiro</button>
               </div>
+              <p className="tiny muted" style={{ margin: 0 }}>A imagem é lida no seu aparelho e não é enviada. Também dá para colar uma captura de tela com {/Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl'} V.</p>
               <label className="lbl mt">Exportar</label>
               <div className="row">
                 <button className="btn" onClick={() => { navigator.clipboard?.writeText(toPgn(t.tree)); toast('PGN copiado') }}>Copiar PGN</button>
@@ -278,7 +322,7 @@ export default function Analysis({ args }: { args: string[] }) {
             </div>
           )}
         </div>
-      </div>
+      </div>}
     </div>
   )
 }

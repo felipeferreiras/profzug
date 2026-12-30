@@ -110,6 +110,7 @@ export default function Settings() {
               <li>Puzzles: base pública do Lichess (CC0), além de 40 selecionados à mão.</li>
               <li>Repetição espaçada: ts-fsrs (MIT), do projeto Open Spaced Repetition.</li>
               <li>Peças: set “cburnett” de Colin M.L. Burnett (GPLv2+), com ajustes de cor.</li>
+              <li>Leitura de imagem: silhuetas de cburnett, chessnut (Alexis Luengas), fantasy, spatial e celtic (Maurizio Monge), rhosgfx e kiwen-suwi (neverRare, CC BY 4.0). <a href="/licencas/silhuetas.txt">Licenças</a></li>
               <li>Peças em 3D da abertura e das capas: “A Beautiful Game”, © 2020 MaterialX Project (ASWF), convertido por Ed Mackey, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Usamos as formas das peças com materiais, tabuleiro, luz e câmera nossos.</li>
               <li>Fontes: Montserrat, Playfair Display e IBM Plex Mono (SIL Open Font License 1.1), hospedadas aqui.</li>
               <li>Regras/PGN: chess.js (BSD-2). QR: qrcode (MIT). Compressão: lz-string (MIT).</li>

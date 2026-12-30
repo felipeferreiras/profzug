@@ -3,7 +3,7 @@ import { breaks, repertoire, type RepGame } from './coach'
 import { safeChess, type Color } from './chessutil'
 import type { GameRecord } from './record'
 
-export interface Focus { kind: 'lance' | 'resultado' | 'comum'; path: string[]; fen: string; san?: string; n: number; score?: number; loss?: number; url?: string; /** melhor lance já conferido na análise das partidas */ best?: string }
+export interface Focus { kind: 'lance' | 'resultado' | 'comum'; path: string[]; fen: string; san?: string; n: number; score?: number; loss?: number; /** partidas analisadas por trás da perda média */ lossN?: number; url?: string; /** melhor lance já conferido na análise das partidas */ best?: string }
 const key = (fen: string) => fen.split(' ').slice(0, 4).join(' ')
 
 type Look = (fen: string) => Promise<{ win: number; best?: string }>
@@ -32,7 +32,7 @@ export function focusOf(games: RepGame[], recs: GameRecord[], color: Color): Foc
     const hit = recs.flatMap((r) => r.my).find((m) => m.err && key(m.err.fen) === key(f.fen))
     return hit?.err ? { ...f, best: hit.err.best } : f
   }
-  if (b) return at({ kind: b.kind as 'lance' | 'resultado', path: b.path, fen: b.fen, san: b.san, n: b.n, score: b.score, loss: b.loss ?? undefined, url: b.url })
+  if (b) return at({ kind: b.kind as 'lance' | 'resultado', path: b.path, fen: b.fen, san: b.san, n: b.n, score: b.score, loss: b.loss ?? undefined, lossN: b.lossN, url: b.url })
   // sem desvio repetido: segue a linha mais jogada até ela se dividir
   const ch = safeChess()
   const path: string[] = []

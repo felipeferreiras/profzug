@@ -4,7 +4,7 @@
  */
 import type { Square } from 'chess.js'
 import { reviewGame, type Analyse, type MoveReview } from './review'
-import { engine, winPct } from './engine'
+import { batch, winPct } from './engine'
 import { explainMove, flipped, forkAt, pinAt, materialSwing, type Motif } from './explain'
 import { safeChess, playUci, materialOf, VALUE, sanPt, uciLineToSan, type Color } from './chessutil'
 import { structureMask } from './structure'
@@ -155,7 +155,8 @@ function errorRec(m: MoveReview, prev: MoveReview | undefined): ErrorRec | undef
 }
 
 export async function recordGame(g: NGame, opts: { analyse?: Analyse; onProgress?: (part: number) => void } = {}): Promise<GameRecord | null> {
-  const analyse: Analyse = opts.analyse ?? ((f, o) => engine.analyse(f, o))
+  if (!opts.analyse) return batch.session(() => recordGame(g, { ...opts, analyse: (f, o) => batch.analyse(f, o) }))
+  const analyse = opts.analyse
   const ch = safeChess()
   const seq: { san: string; uci: string; fenBefore: string; fenAfter: string }[] = []
   for (const san of g.moves.slice(0, 200)) {

@@ -9,7 +9,7 @@ import { addDays, restDays } from '../lib/ciclos'
 import { lastChannel } from '../lib/channel'
 import { LEVELS, levelIndex } from '../lib/finais'
 import { useRecords } from '../lib/memory'
-import { TIMES, hasFocus, weekFocus } from '../lib/plan'
+import { TIMES, buildPlan, hasFocus, postponed, weekFocus } from '../lib/plan'
 import type { Report } from '../lib/profile'
 import { recordsOf } from '../lib/scan'
 import { dueItems, liveStreak, setState, today, useDemo, useStore } from '../lib/store'
@@ -114,10 +114,10 @@ export default function Hoje() {
         {report?.plan?.length ? (
           <section>
             <h2 className="sec">Focos da semana{demo ? ' (demonstração)' : ''}</h2>
-            <p className="sec-intro">Uma sugestão por dia. Ela entra no treino quando cabe no tempo que você escolheu; revisões e ciclos vêm antes.</p>
+            <p className="sec-intro">Uma sugestão por dia. Ela entra no treino quando cabe no tempo que você escolheu. Revisões e ciclos vêm antes; o que ficar de fora é adiado, sem punição.</p>
             <ol className="plan">
               {week.map((w, i) => (
-                <li key={w.day}>{w.focus ? <a href={w.focus.route}><span className="week-day">{i ? weekday(w.day) : 'Hoje'}</span><span className="grow"><b>{w.focus.title}</b>{i === 0 && <span className="small">{hasFocus(tasks, w.focus) ? 'Está no treino de hoje' : `Opcional: não coube nos ${s.plan.minutes} minutos de hoje`}</span>}<span className="small muted">{w.focus.why.replace(/(\d)\.(\d)/g, '$1,$2')}</span></span></a>
+                <li key={w.day}>{w.focus ? <a href={w.focus.route}><span className="week-day">{i ? weekday(w.day) : 'Hoje'}</span><span className="grow"><b>{w.focus.title}</b>{i === 0 && <span className="small">{hasFocus(tasks, w.focus) ? 'Está no treino de hoje' : postponed(tasks, w.focus, s.plan.minutes, (m) => buildPlan(s, recs, m))}</span>}<span className="small muted">{w.focus.why.replace(/(\d)\.(\d)/g, '$1,$2')}</span></span></a>
                   : <div className="week-off"><span className="week-day">{i ? weekday(w.day) : 'Hoje'}</span>Descanso dos ciclos, sem xadrez</div>}</li>
               ))}
             </ol>
