@@ -1,10 +1,11 @@
 /** O que não é treino: planos, preferências e dados. */
 import { Icon, PieceBadge, type IconName } from '../components/Icon'
+import ContaPainel from '../components/ContaPainel'
 import { PLANS } from '../config/plans'
 import { planOf } from '../lib/usage'
 import { levelOf, useStore } from '../lib/store'
 
-export default function Conta() {
+export default function Conta({ args = [] }: { args?: string[] }) {
   const s = useStore((x) => x)
   const lvl = levelOf(s.xp)
   const list: [string, IconName, string, string][] = [
@@ -16,7 +17,7 @@ export default function Conta() {
     <div style={{ maxWidth: 680 }}>
       <div className="page-head"><div><h1>{s.name || 'Conta'}</h1><p className="row" style={{ gap: 8 }}><PieceBadge code={lvl.icon} size={20} />{lvl.name} · {s.xp} XP</p></div></div>
       <ul className="plan">{list.map(([href, ic, t, d]) => <li key={href}><a href={href}><Icon n={ic} /><span className="grow"><b>{t}</b><span className="small muted">{d}</span></span><Icon n="prox" /></a></li>)}</ul>
-      <p className="small muted mt">Ainda não há login: tudo fica guardado só neste navegador. Para levar o progresso a outro aparelho, use o backup em Configurações.</p>
+      <ContaPainel args={args} />
     </div>
   )
 }

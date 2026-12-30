@@ -4,6 +4,7 @@ import { systemCalm } from '../lib/movimento'
 import { useStore, useDemo, setState, resetAll, exportBackup, importBackup, previewBackup } from '../lib/store'
 import { loginLichess, logoutLichess } from '../lib/lichessAuth'
 import { validProxy } from '../lib/proxy'
+import { sair, useConta } from '../lib/conta'
 import { toast } from '../lib/router'
 import Board from '../components/Board'
 import Segurar from '../components/Segurar'
@@ -47,6 +48,12 @@ export default function Settings() {
       toast((err as Error).message)
     }
   }
+  const logado = !!useConta().d?.user
+  /** Com conta: guarda o que falta, sai e só então apaga daqui. */
+  const apagar = async () => {
+    try { if (logado) await sair(true); else { void logoutLichess(); resetAll() } } catch (e) { return toast((e as Error).message) }
+    toast(logado ? 'Apagado deste navegador. Na conta continua.' : 'Tudo apagado deste navegador')
+  }
   return (
     <div>
       <div className="page-head"><div><h1>Configurações</h1><p>Preferências, contas conectadas e seus dados.</p></div></div>
@@ -83,11 +90,11 @@ export default function Settings() {
           <div className="card col">
             <h3>Seus dados</h3>
             {demo ? <p className="small" style={{ margin: 0 }}>Você está na demonstração. Saia dela para exportar, importar ou apagar o seu progresso.</p> : <>
-            <p className="small muted" style={{ margin: 0 }}>Tudo fica salvo só neste navegador, inclusive as partidas analisadas no Raio-X. Faça backup para levar para outro aparelho. O arquivo não inclui o login do Lichess.</p>
+            <p className="small muted" style={{ margin: 0 }}>{logado ? 'O progresso fica neste navegador e guardado na sua conta, inclusive as partidas analisadas no Raio-X. O backup é uma cópia extra em arquivo.' : 'Tudo fica salvo só neste navegador, inclusive as partidas analisadas no Raio-X. Faça backup para levar para outro aparelho.'} O arquivo não inclui o login do Lichess.</p>
             <div className="row">
               <button className="btn sm" onClick={async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([await exportBackup()], { type: 'application/json' })); a.download = `${BRAND.slug}-backup.json`; a.click() }}>Exportar backup</button>
               <label className="btn sm">Importar backup<input type="file" hidden accept=".json" onChange={restoreFile} /></label>
-              <Segurar ask="Apagar todo o progresso e desconectar o Lichess?" onDone={() => { logoutLichess(); resetAll(); toast('Tudo apagado deste navegador') }}>Apagar tudo</Segurar>
+              <Segurar ask={logado ? 'Sair da conta e apagar o progresso deste navegador? Na conta ele continua.' : 'Apagar todo o progresso e desconectar o Lichess?'} onDone={() => void apagar()}>Apagar tudo</Segurar>
             </div>
             {pend && (
               <div className="notice col" role="group" aria-label="Conferir o backup">

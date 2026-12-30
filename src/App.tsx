@@ -8,6 +8,7 @@ import { useStore, useDemo, setDemo, levelOf, liveStreak, ensureMissions } from 
 import { refreshReport, stopAnalysis } from './lib/scan'
 import { Logo } from './components/Logo'
 import { BRAND } from './config/brand'
+import { iniciar } from './lib/conta'
 import { captureChannel } from './lib/channel'
 import { embedUrl } from './lib/share'
 import { Icon, PieceBadge } from './components/Icon'
@@ -62,6 +63,7 @@ export default function App() {
   useEffect(() => {
     captureChannel()
     ensureMissions()
+    iniciar()
     void refreshReport()
     // página aberta de um dia para o outro: missões novas ao voltar
     const wake = () => { if (!document.hidden) ensureMissions() }
@@ -99,7 +101,7 @@ export default function App() {
       case 'aberturas': return <Repertoire args={route.slice(1)} />
       case 'planos': return <Plans />
       case 'config': return <Settings />
-      case 'conta': return <Conta />
+      case 'conta': return <Conta args={route.slice(1)} />
       case 'treinos': return <Treinos />
       case 'progresso': return <Progresso />
       case 'inicio': case 'hoje': return <Hoje />

@@ -1,19 +1,24 @@
 /** Apresentação para quem está conhecendo: a proposta, os cursos, como funciona e os planos. Sem dados do aluno. */
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Logo } from '../components/Logo'
 import Palco from '../components/Palco'
 import { BRAND } from '../config/brand'
 import { ENFORCE, PLANS, PLAN_IDS } from '../config/plans'
 import { STUDIES } from '../data/studies'
+import { carregar, useConta } from '../lib/conta'
 import { lastChannel } from '../lib/channel'
 
 export function PublicShell({ back, stage, children }: { back?: boolean; /** abertura de ponta a ponta, por baixo do cabeçalho */ stage?: ReactNode; children: ReactNode }) {
+  const { d } = useConta()
+  useEffect(() => { if (!d) void carregar() }, []) // oxlint-disable-line react-hooks/exhaustive-deps
+  const contas = d?.ativo && !d.user
   return (
     <div className={'pub' + (stage ? ' pub-over' : '')}>
       <header className="pub-head">
         <a className="brand" href="#/conhecer"><Logo size={36} /><div><b>{BRAND.name}</b></div></a>
         <nav className="row" aria-label="Apresentação" style={{ gap: 4 }}>
           <a className="btn ghost" href="#/planos">Planos</a>
+          {contas && <a className="btn ghost" href="#/conta">Entrar</a>}
           <a className="btn" href="#/hoje">{back ? 'Voltar ao treino' : 'Entrar no treino'}</a>
         </nav>
       </header>

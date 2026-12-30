@@ -84,17 +84,13 @@ Regras que mantêm os números honestos:
 | Fila | Redis + BullMQ | Para o Raio-X profundo no servidor (alunos com celular fraco), a sincronização noturna de partidas e o envio de e-mail. |
 | Workers de análise | Stockfish **nativo** em contêiner (Fly.io ou Hetzner), 1 núcleo por job | É de 10 a 20× mais rápido que o WASM. Guarde o resultado em cache por FEN+profundidade (tabela `evals`, chave = hash da FEN). |
 | Puzzles | Importar a **base de puzzles do Lichess** (CC0, ~5 milhões) | Filtrar por popularidade e número de jogadas, mapear os temas para o português e indexar por tema e rating. A trilha atual vira o "currículo da plataforma" por cima dela. |
-| Pagamentos | **Mercado Pago** (Pix + cartão recorrente) ou Stripe (já aceita Pix) | Pix é obrigatório no Brasil. Use webhooks para ativar e cancelar o plano. |
+| Pagamentos | **Abacate Pay**, feito em Modo Teste (ver [CONTAS.md](CONTAS.md)) | O cartão é digitado na página deles. O aviso só manda consultar a assinatura na API. |
 | Canais e vídeos | Tabelas `channels` (perfil, plataforma, estudo em destaque) e `videos` (URL, canal, estudo vinculado). O `?canal=` capturado no front (`src/lib/channel.ts`) vai junto no cadastro e nos eventos | Medir quantos alunos cada perfil e cada vídeo trazem e convertem. Os canais saem de `src/config/channels.ts` e passam a ser editados num painel. |
 | Observabilidade | Sentry (front e API) + PostHog (funil) | Funil: vídeo → estudo → cadastro → Raio-X → assinatura. |
 
 ### Migração do estado local
 
-O `store.ts` já tem um formato único (`State`) e funções de exportar e importar backup. No primeiro login:
-
-1. enviar o JSON local para `POST /me/import`;
-2. a partir daí, gravar no `localStorage` (offline primeiro) e sincronizar com `PATCH /me/progress` com *debounce*;
-3. em conflito, ganha o maior XP e o SRS é mesclado por item, ficando com o `due` mais recente.
+Feito: ver [CONTAS.md](CONTAS.md). O navegador continua sendo o primeiro lugar em que tudo é gravado; a conta é uma cópia que se atualiza por seções (`src/lib/nuvem.ts`), e dois aparelhos se juntam pela última versão que ambos conheciam (`src/lib/juntar.ts`).
 
 ## 3. Roadmap
 

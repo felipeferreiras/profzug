@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Cloudflare: arquivos do site em dist/ e o servidor de contas em /api.
+  // Segredos entram pelo painel (ver docs/CONTAS.md), nunca aqui.
+  "name": "fortaleza-xadrez",
+  "main": "server/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "keep_vars": true,
+  "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": ["/api/*"], "html_handling": "auto-trailing-slash" },
+  "observability": { "enabled": true }
+}

@@ -2,6 +2,8 @@
 import { ENFORCE, PLANS, PLAN_IDS, type Limits, type PlanId } from '../config/plans'
 import { planOf, usedOf, type Meter } from '../lib/usage'
 import { setState, useStore } from '../lib/store'
+import { useConta } from '../lib/conta'
+import Ofertas from '../components/Ofertas'
 
 const n = (v: number) => (v === Infinity ? 'Sem limite' : v.toLocaleString('pt-BR'))
 const ROWS: { t: string; v: (l: Limits) => string; m?: Meter }[] = [
@@ -23,6 +25,8 @@ export default function Plans() {
   const s = useStore((x) => x)
   const sim = s.settings.plan
   const cur = planOf(s)
+  const conta = useConta().d
+  const pago = !!conta?.pagamento
   const choose = (p?: PlanId) => setState((x) => { x.settings.plan = p })
   const row = (r: (typeof ROWS)[number]) => <tr key={r.t}><th scope="row">{r.t}</th>{PLAN_IDS.map((id) => <td key={id}>{r.v(PLANS[id].limits)}</td>)}</tr>
   return (
@@ -33,7 +37,7 @@ export default function Plans() {
           <p>Todas as revisões, os estudos, o tabuleiro de análise e as suas partidas ficam abertos em qualquer plano.</p>
         </div>
       </div>
-      {!ENFORCE && <div className="notice">A plataforma está em teste: tudo está liberado no nível Pro, de graça, e ainda não há assinatura. Os números abaixo podem mudar até o lançamento.</div>}
+      {!ENFORCE && <div className="notice">A plataforma está em teste: tudo está liberado no nível Pro, de graça{pago ? ', com ou sem assinatura' : ', e ainda não há assinatura'}. Os números abaixo podem mudar até o lançamento.</div>}
       <table className="planos-t cheia mt">
         <thead>
           <tr><td />{PLAN_IDS.map((id) => <th key={id} scope="col" className={sim === id ? 'sel' : undefined}><b>{PLANS[id].name}</b><span>{PLANS[id].who}</span></th>)}</tr>
@@ -44,10 +48,11 @@ export default function Plans() {
         </tbody>
         <tbody className="later">
           <tr className="titulo"><th colSpan={4} scope="rowgroup">Planejado, ainda não existe</th></tr>
-          {LATER.map(row)}
+          {LATER.filter((r) => !conta?.ativo || r.t !== 'Progresso em vários aparelhos').map(row)}
         </tbody>
       </table>
       {!ENFORCE && <p className="small muted mt">Simular aplica os limites do plano só neste aparelho, para você sentir como ele seria. Nada é cobrado e dá para voltar quando quiser.</p>}
+      <Ofertas />
       <div className="mt-g">
         <h2 className="sec">Como os limites contam</h2>
         <ul className="texto">

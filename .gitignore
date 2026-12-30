@@ -26,3 +26,7 @@ dist-ssr
 relatorio-conteudo.json
 test-results
 playwright-report
+
+# Cloudflare local
+.wrangler
+.dev.vars*

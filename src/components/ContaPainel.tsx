@@ -1,0 +1,134 @@
+/** Entrar, criar conta, guardar o progresso e cuidar da assinatura. */
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { PLANS } from '../config/plans'
+import { abrirPortal, atualizar, carregar, criar, entrar, excluir, novaSenha, pedirSenha, sair, trocarSenha, useConta } from '../lib/conta'
+import { go, toast } from '../lib/router'
+import { useDemo } from '../lib/store'
+
+const dia = (t: number) => new Date(t).toLocaleDateString('pt-BR')
+
+/** Formulário com erro embaixo e botão que não aceita dois cliques. */
+function Form({ botao, onSend, children, extra }: { botao: string; onSend: (f: FormData) => Promise<unknown>; children: ReactNode; extra?: ReactNode }) {
+  const [err, setErr] = useState('')
+  const [indo, setIndo] = useState(false)
+  const vivo = useRef(true)
+  useEffect(() => { vivo.current = true; return () => { vivo.current = false } }, [])
+  const send = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (indo) return
+    setErr(''); setIndo(true)
+    try { await onSend(new FormData(e.currentTarget)) } catch (x) { if (vivo.current) setErr((x as Error).message) }
+    if (vivo.current) setIndo(false)
+  }
+  return (
+    <form className="col" onSubmit={send}>
+      {children}
+      {err && <div className="notice err" role="alert">{err}</div>}
+      <div className="row"><button className="btn pri" disabled={indo}>{indo ? 'Um instante…' : botao}</button>{extra}</div>
+    </form>
+  )
+}
+const Campo = ({ n, t, ...p }: { n: string; t: string } & React.InputHTMLAttributes<HTMLInputElement>) => <div><label className="lbl" htmlFor={`c-${n}`}>{t}</label><input id={`c-${n}`} name={n} className="input" required {...p} /></div>
+const v = (f: FormData, k: string) => String(f.get(k) ?? '')
+
+function Entrada() {
+  const { d, aviso } = useConta()
+  const [modo, setModo] = useState<'entrar' | 'criar' | 'esqueci' | 'confirmar'>('entrar')
+  if (modo === 'confirmar') return <div className="card col"><h2>Confirme seu e-mail</h2><p style={{ margin: 0 }}>Mandamos um link. Abra-o neste aparelho para entrar direto. Se não chegar em alguns minutos, olhe o lixo eletrônico.</p><div><button className="btn" onClick={() => setModo('entrar')}>Já confirmei</button></div></div>
+  if (modo === 'esqueci') return (
+    <div className="card col">
+      <h2>Trocar a senha</h2>
+      <Form botao="Mandar o link" onSend={async (f) => { await pedirSenha(v(f, 'email')); toast('Se houver uma conta com esse e-mail, o link chega em alguns minutos.'); setModo('entrar') }} extra={<button type="button" className="btn ghost" onClick={() => setModo('entrar')}>Voltar</button>}>
+        <Campo n="email" t="E-mail da conta" type="email" autoComplete="email" />
+      </Form>
+    </div>
+  )
+  if (modo === 'criar') return (
+    <div className="card col">
+      <h2>Criar conta</h2>
+      {d!.cadastro === 'fechado' ? <><p style={{ margin: 0 }}>O cadastro ainda não está aberto.</p><div><button className="btn" onClick={() => setModo('entrar')}>Voltar</button></div></> : (
+        <Form botao="Criar conta" onSend={async (f) => { if (await criar(v(f, 'nome'), v(f, 'email'), v(f, 'senha'), v(f, 'convite'))) setModo('confirmar') }} extra={<button type="button" className="btn ghost" onClick={() => setModo('entrar')}>Já tenho conta</button>}>
+          {d!.cadastro === 'convite' && <Campo n="convite" t="Código de convite" autoComplete="off" />}
+          <Campo n="nome" t="Nome" autoComplete="name" required={false} maxLength={60} />
+          <Campo n="email" t="E-mail" type="email" autoComplete="email" />
+          <Campo n="senha" t="Senha (10 caracteres ou mais)" type="password" autoComplete="new-password" minLength={10} maxLength={128} />
+          {!d!.email && <p className="small muted" style={{ margin: 0 }}>Guarde bem a senha: ainda não há como recuperá-la por e-mail.</p>}
+        </Form>
+      )}
+    </div>
+  )
+  return (
+    <div className="card col">
+      <h2>Entrar</h2>
+      {aviso && <div className="notice">{aviso}</div>}
+      <p className="small muted" style={{ margin: 0 }}>Com uma conta, o progresso fica guardado e aparece em qualquer aparelho. Sem ela, tudo continua funcionando só neste navegador.</p>
+      <Form botao="Entrar" onSend={(f) => entrar(v(f, 'email'), v(f, 'senha'))} extra={<>{d!.cadastro !== 'fechado' && <button type="button" className="btn" onClick={() => setModo('criar')}>Criar conta</button>}{d!.email && <button type="button" className="btn ghost" onClick={() => setModo('esqueci')}>Esqueci a senha</button>}</>}>
+        <Campo n="email" t="E-mail" type="email" autoComplete="email" />
+        <Campo n="senha" t="Senha" type="password" autoComplete="current-password" />
+      </Form>
+    </div>
+  )
+}
+
+function Dentro({ pagamento }: { pagamento: boolean }) {
+  const { d, nuvem, em, aviso, outroDono } = useConta()
+  const [aba, setAba] = useState<'' | 'sair' | 'senha' | 'excluir'>('')
+  const [err, setErr] = useState('')
+  const [voltas, setVoltas] = useState(0)
+  const a = d!.assinatura
+  const espera = pagamento && a?.plano === 'gratis'
+  // o cartão pode levar alguns segundos para ser confirmado
+  useEffect(() => {
+    if (!espera || voltas >= 8) return
+    const t = window.setTimeout(() => void carregar(true).then(() => setVoltas((n) => n + 1)), voltas ? 5000 : 0)
+    return () => window.clearTimeout(t)
+  }, [espera, voltas])
+  const fazer = (f: () => Promise<unknown>) => () => { setErr(''); f().catch((e: Error) => setErr(e.message)) }
+  return (
+    <>
+      {pagamento && <div className={'notice' + (espera ? '' : ' ok')} role="status">{!espera ? `Pagamento confirmado. Seu plano é o ${PLANS[a!.plano].name}.` : voltas < 8 ? 'Conferindo o pagamento…' : 'O pagamento ainda não foi confirmado. Quando for, o plano muda sozinho; não precisa pagar de novo.'}{!espera && d!.pagamento === 'teste' && ' Foi um teste: nada foi cobrado.'}</div>}
+      {nuvem === 'escolher' && (
+        <div className="card col" role="group" aria-label="Escolher o progresso">
+          <h2>{outroDono ? 'O progresso deste navegador é de outra conta' : 'Há progresso aqui e na conta'}</h2>
+          <p style={{ margin: 0 }}>{outroDono ? 'Se este aparelho é dividido com alguém, use só o da sua conta. O que está aqui sai deste navegador.' : 'Juntar soma os treinos dos dois e, em cada posição de revisão, fica com a mais recente.'}</p>
+          <div className="row">{outroDono ? <><button className="btn pri" onClick={() => void atualizar('conta')}>Usar o da minha conta</button><button className="btn" onClick={() => void atualizar('juntar')}>Juntar os dois</button></> : <><button className="btn pri" onClick={() => void atualizar('juntar')}>Juntar os dois</button><button className="btn" onClick={() => void atualizar('conta')}>Usar só o da conta</button></>}</div>
+        </div>
+      )}
+      <div className="card col">
+        <h2>Sua conta</h2>
+        <p style={{ margin: 0 }}>{d!.user!.nome} · {d!.user!.email}</p>
+        <div className="row">
+          <span className="grow small" role="status">{nuvem === 'indo' ? 'Guardando o progresso…' : nuvem === 'ok' ? `Progresso guardado às ${new Date(em!).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.` : nuvem === 'erro' ? aviso : nuvem === 'escolher' ? 'O progresso espera a sua escolha.' : ''}</span>
+          <button className="btn sm" disabled={nuvem === 'indo' || nuvem === 'escolher'} onClick={() => void atualizar()}>Guardar agora</button>
+        </div>
+        {d!.pagamento && a && (
+          <div className="row">
+            <span className="grow">Plano {PLANS[a.plano].name}{d!.pagamento === 'teste' && a.plano !== 'gratis' && ' (teste)'}{a.ate && <span className="small muted"> · {a.renova ? `renova em ${dia(a.ate)}` : `cancelado, vale até ${dia(a.ate)}`}</span>}</span>
+            {a.plano === 'gratis' ? <a className="btn sm" href="#/planos">Ver planos</a> : <button className="btn sm" onClick={fazer(abrirPortal)}>Cartão e cancelamento</button>}
+          </div>
+        )}
+        <div className="row">{([['senha', 'Trocar a senha'], ['sair', 'Sair'], ['excluir', 'Excluir a conta']] as const).map(([k, t]) => <button key={k} className="btn sm ghost" aria-expanded={aba === k} onClick={() => { setErr(''); setAba(aba === k ? '' : k) }}>{t}</button>)}</div>
+        {aba === 'sair' && <div className="notice col"><span>O que fazer com o progresso que está neste navegador? Na conta ele continua.</span><div className="row"><button className="btn sm" onClick={fazer(() => sair())}>Sair e manter aqui</button><button className="btn sm" onClick={fazer(() => sair(true))}>Sair e apagar daqui</button></div></div>}
+        {aba === 'senha' && <Form botao="Trocar a senha" onSend={async (f) => { await trocarSenha(v(f, 'atual'), v(f, 'nova')); setAba(''); toast('Senha trocada. Os outros aparelhos saíram da conta.') }}><Campo n="atual" t="Senha atual" type="password" autoComplete="current-password" /><Campo n="nova" t="Senha nova (10 caracteres ou mais)" type="password" autoComplete="new-password" minLength={10} maxLength={128} /></Form>}
+        {aba === 'excluir' && <Form botao="Excluir para sempre" onSend={async (f) => { await excluir(v(f, 'senha')); toast('Conta excluída') }}><p style={{ margin: 0 }}>Apaga do servidor o cadastro e todo o progresso guardado{a?.renova ? ', e cancela a assinatura agora' : ''}. Não tem volta. O que está neste navegador continua aqui.</p><Campo n="senha" t="Sua senha" type="password" autoComplete="current-password" /></Form>}
+        {err && <div className="notice err" role="alert">{err}</div>}
+      </div>
+    </>
+  )
+}
+
+export default function ContaPainel({ args }: { args: string[] }) {
+  const { d, falhou } = useConta()
+  const demo = useDemo()
+  useEffect(() => { void carregar(args[0] === 'pagamento') }, [args[0]]) // oxlint-disable-line react-hooks/exhaustive-deps
+  if (demo) return <p className="small muted mt">Você está na demonstração. Saia dela para usar a sua conta.</p>
+  if (falhou && !d) return <div className="notice mt row"><span className="grow">Não consegui falar com o servidor das contas. O treino continua normal neste navegador.</span><button className="btn sm" onClick={() => void carregar()}>Tentar de novo</button></div>
+  if (!d) return null
+  if (!d.ativo) return <p className="small muted mt">Ainda não há login: tudo fica guardado só neste navegador. Para levar o progresso a outro aparelho, use o backup em Configurações.</p>
+  if (args[0] === 'senha' && args[1]) return (
+    <div className="card col mt"><h2>Escolher a senha nova</h2>
+      <Form botao="Salvar a senha" onSend={async (f) => { await novaSenha(args[1], v(f, 'nova')); toast('Senha trocada. Entre com ela.'); go('/conta') }}><Campo n="nova" t="Senha nova (10 caracteres ou mais)" type="password" autoComplete="new-password" minLength={10} maxLength={128} /></Form>
+    </div>
+  )
+  return <div className="col mt" style={{ gap: 16 }}>{d.user ? <Dentro pagamento={args[0] === 'pagamento'} /> : <Entrada />}</div>
+}

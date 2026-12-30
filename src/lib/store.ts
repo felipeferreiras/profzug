@@ -233,6 +233,8 @@ export function setState(fn: (s: State) => void) {
   clearTimeout(saveTimer)
   saveTimer = window.setTimeout(save, 200)
 }
+/** Avisa a cada mudança. Devolve como parar. */
+export const subscribe = (f: () => void) => { subs.add(f); return () => void subs.delete(f) }
 function save() {
   clearTimeout(saveTimer)
   saveTimer = 0
@@ -287,7 +289,7 @@ export function resetAll() {
   clearTimeout(saveTimer) // senão uma gravação pendente traria os dados de volta
   saveTimer = 0
   demo = false
-  for (const k of [KEY, OLD_KEY, DEMO_KEY]) localStorage.removeItem(k)
+  for (const k of [KEY, OLD_KEY, DEMO_KEY, 'fortaleza-nuvem']) localStorage.removeItem(k)
   for (const k of ['fx-analise', 'li-pkce', DEMO_FLAG]) sessionStorage.removeItem(k)
   state = structuredClone(DEFAULT)
   subs.forEach((f) => f())
