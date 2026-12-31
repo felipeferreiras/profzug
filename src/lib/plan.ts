@@ -1,5 +1,6 @@
 /** O plano do dia: junta revisões, dificuldades, repertório e finais no tempo que o aluno tem. */
 import { patterns, breaks, repertoire, PATTERNS, type RepGame } from './coach'
+import { temaDe } from './semana'
 import { masteryOf, nextAction } from './mastery'
 import { dueItems, type State } from './store'
 import { dueFinals, levelGuess, nextFinal, split, themeOf } from './finais'
@@ -29,7 +30,7 @@ export function postponed(tasks: Task[], f: Focus, minutes: number, at: (min: nu
 export interface Task { id: string; min: number; title: string; why: string; href: string; icon: IconName; /** exercícios que fecham a tarefa, quando se sabe */ n?: number }
 export const TIMES = [15, 20, 40] as const
 
-export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'puzzle' | 'labs' | 'endgames'> & Partial<Pick<State, 'finals' | 'finalsCourse' | 'ciclos' | 'skills' | 'profile'>>, recs: GameRecord[], minutes: number, now = Date.now()): Task[] {
+export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'puzzle' | 'labs' | 'endgames'> & Partial<Pick<State, 'finals' | 'finalsCourse' | 'ciclos' | 'skills' | 'profile' | 'semana'>>, recs: GameRecord[], minutes: number, now = Date.now()): Task[] {
   const out: Task[] = []
   // ciclos em curso: são a tática do dia; no modo fiel, o dia de descanso é sem xadrez
   const cic = s.ciclos?.cur
@@ -63,9 +64,12 @@ export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'pu
   // o tema do dia muda, para não repetir só o primeiro da lista
   const foco = weekFocus((s.profile?.report as Report | undefined)?.plan ?? [], dayOf(now), cic, 1)[0].focus
   const top = open.slice(0, 3)
-  const main = top.length ? top[day % top.length] : undefined
+  // o tema da semana manda; sem ele, as três maiores dificuldades se alternam
+  const tema = s.semana?.tema ?? ''
+  const main = open.find((x) => 'pad:' + x.p.id === tema) ?? (top.length ? top[day % top.length] : undefined)
+  const livre = tema && !tema.startsWith('pad:') ? temaDe(tema) : undefined
   if (main) out.push({ id: 'pad:' + main.p.id, min: 5, title: PATTERNS[main.p.id].label, why: `Aconteceu em ${main.p.games} de ${recs.length} partidas. ${main.act!.label}.`, href: main.act!.href, icon: 'alvo' })
-  else if (!cic || ph?.k === 'fim') out.push({ id: 'tat', min: tacMin, title: 'Táticas do seu nível', why: recs.length ? 'Nenhuma dificuldade recorrente pendente hoje.' : 'Analise suas partidas para o plano mirar nos seus erros.', href: '#/taticas/trilha', icon: 'taticas' })
+  else if (!cic || ph?.k === 'fim') out.push({ id: 'tat', min: tacMin, title: livre ? `Táticas: ${livre.nome.toLowerCase()}` : 'Táticas do seu nível', why: livre ? 'É o tema desta semana.' : recs.length ? 'Nenhuma dificuldade recorrente pendente hoje.' : 'Analise suas partidas para o plano mirar nos seus erros.', href: livre ? `#/taticas/tema/${tema}` : '#/taticas/trilha', icon: 'taticas' })
   if (fin) out.push(fin)
   if (foco && !out.some((t) => t.href === foco.route)) out.push({ id: 'foco:' + foco.route, min: 5, title: foco.title, why: foco.why, href: foco.route, icon: 'raiox' })
   if (dueRep) out.push({ id: 'rep', min: 5, title: `Revisar ${dueRep} ${dueRep === 1 ? 'linha' : 'linhas'} de abertura`, why: 'Linhas do seu repertório que venceram hoje.', href: '#/aberturas', icon: 'repertorio', n: Math.min(dueRep, 10) })
@@ -79,7 +83,8 @@ export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'pu
   const reps: RepGame[] = recs.map((r) => ({ color: r.color, result: r.result, moves: r.moves, url: r.url, family: r.family, losses: new Map(r.my.map((m) => [m.ply, m.loss])) }))
   const b = recs.length >= 10 ? [...breaks(repertoire(reps, 'w')), ...breaks(repertoire(reps, 'b'))].filter((x) => x.kind !== 'aposta').sort((x, y) => y.n - x.n)[0] : undefined
   if (b) alt.unshift({ id: 'abre', min: 5, title: `Abertura: ${b.family}`, why: `Você perde terreno aqui em ${b.n} partidas.`, href: '#/treinador/repertorio', icon: 'repertorio' })
-  if (top.length > 1) alt.unshift({ id: 'pad2:' + top[(day + 1) % top.length].p.id, min: 5, title: PATTERNS[top[(day + 1) % top.length].p.id].label, why: 'Sua segunda prioridade.', href: top[(day + 1) % top.length].act!.href, icon: 'alvo' })
+  const outra = top.length > 1 ? [1, 2].map((i) => top[(day + i) % top.length]).find((x) => x.p.id !== main?.p.id) : undefined
+  if (outra) alt.unshift({ id: 'pad2:' + outra.p.id, min: 5, title: PATTERNS[outra.p.id].label, why: 'Outra das suas dificuldades mais frequentes.', href: outra.act!.href, icon: 'alvo' })
   const free = alt.filter((t) => !out.some((x) => x.href === t.href))
   for (let i = 0; out.reduce((x, t) => x + t.min, 0) < minutes && i < free.length; i++) out.push(free[(i + (top.length > 1 ? 0 : day)) % free.length])
   const fit: Task[] = []

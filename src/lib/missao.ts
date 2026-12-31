@@ -3,6 +3,7 @@
  * (exercícios respondidos ou tempo ativo), não por ter sido aberto. Missão cumprida vale uma bandeira por dia.
  */
 import { PATTERNS } from './coach'
+import { patenteDe } from './patentes'
 import type { Task } from './plan'
 import { toast } from './router'
 import { gainXp, getState, setState, today, type State } from './store'
@@ -22,7 +23,7 @@ const mexido = (p: Passo) => p.feitos > 0 || p.secs > 0
 
 /** O nome vem do que mais importa no dia: a dificuldade das partidas, depois os cursos. */
 export function nomear(l: Task[]): Pick<Missao, 'nome' | 'por'> {
-  const t = ['pad:', 'cic', 'foco:', 'fin', 'tat'].map((k) => l.find((x) => x.id.startsWith(k))).find(Boolean) ?? l[0]
+  const t = ['prova', 'pad:', 'cic', 'foco:', 'fin', 'tat'].map((k) => l.find((x) => x.id.startsWith(k))).find(Boolean) ?? l[0]
   if (!t) return { nome: '', por: '' }
   const p = t.id.startsWith('pad:') ? PATTERNS[t.id.slice(4)]?.label : undefined
   const nome = !p ? t.title : p.startsWith('Não ') ? p[4].toUpperCase() + p.slice(5) : `Parar de ${p[0].toLowerCase()}${p.slice(1)}`
@@ -58,6 +59,13 @@ export function somar(m: Missao, hash: string, exercicios: number, secs: number)
   return { ...m, passos: mais(m.passos), extras: mais(m.extras) }
 }
 
+/** Avisa quando o que aconteceu dentro de `fn` subiu a patente. */
+export function comPatente(fn: () => void) {
+  const antes = patenteDe(getState()).i
+  fn()
+  const p = patenteDe(getState())
+  if (p.i > antes) toast(`Nova patente: ${p.nome}.`)
+}
 /** Conta exercícios respondidos ou tempo ativo no passo da página aberta e entrega a bandeira quando a missão fecha. */
 export function treinou(exercicios: number, secs = 0) {
   const d = today()
@@ -67,9 +75,11 @@ export function treinou(exercicios: number, secs = 0) {
   if (m === missao) return
   setState((s) => { s.missao = m })
   if (cumprida(m) && !getState().bandeiras[d]) {
-    setState((s) => { s.bandeiras = { ...s.bandeiras, [d]: m.nome } })
-    gainXp(PREMIO)
-    toast('Missão cumprida. A bandeira de hoje é sua.')
+    comPatente(() => {
+      setState((s) => { s.bandeiras = { ...s.bandeiras, [d]: m.nome } })
+      gainXp(PREMIO)
+      toast('Missão cumprida. A bandeira de hoje é sua.')
+    })
   }
 }
 export const abrir = (t: Task) => setState((s) => { s.missao = { ...s.missao, cur: t.id } })

@@ -25,6 +25,8 @@ const INTEIRO: [RegExp, (v: Obj) => number][] = [
   [/^streak$/, (v) => Date.parse(String(v.last)) / 864e5 + Number(v.days) / 1e6 || 0],
   // missão de dias diferentes: a mais nova; do mesmo dia, a que andou mais. As bandeiras se juntam à parte
   [/^missao$/, (v) => (Date.parse(String(v.day)) || 0) + (Array.isArray(v.passos) ? v.passos.reduce((a: number, p: Obj) => a + Number(p.feitos ?? 0) * 30 + Number(p.secs ?? 0), 0) : 0)],
+  // a semana mais nova; na mesma, a que respondeu mais prova. Os selos se juntam à parte
+  [/^semana$/, (v) => (Date.parse(String(v.ini)) || 0) + (Array.isArray(v.provas) ? v.provas.reduce((a: number, p: Obj) => a + 100 + (Array.isArray(p.r) ? p.r.length : 0), 0) : 0)],
   [/^(checks|skills|challenge)\.|^tour$|^last$/, (v) => Number(v.at ?? 0)],
   [/^finalsReal\./, (v) => Number(v.n ?? 0)],
   [/^profile$/, (v) => Number(v.scannedAt ?? 0)],

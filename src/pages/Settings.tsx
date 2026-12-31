@@ -3,6 +3,7 @@ import { useState, type ChangeEvent } from 'react'
 import { systemCalm } from '../lib/movimento'
 import { useStore, useDemo, setState, resetAll, exportBackup, importBackup, previewBackup } from '../lib/store'
 import { loginLichess, logoutLichess } from '../lib/lichessAuth'
+import { patenteDe, TABULEIROS, type Tabuleiro } from '../lib/patentes'
 import { validProxy } from '../lib/proxy'
 import { sair, useConta } from '../lib/conta'
 import { toast } from '../lib/router'
@@ -15,6 +16,8 @@ declare const __VERSAO__: string
 
 export default function Settings() {
   const s = useStore((x) => x)
+  const pat = patenteDe(s)
+  const proxima = Object.values(TABULEIROS).find((t) => t.patente === pat.i + 1)
   const demo = useDemo()
   const [proxy, setProxy] = useState(s.settings.proxy ?? '')
   /** arquivo lido, esperando a pessoa conferir */
@@ -63,10 +66,11 @@ export default function Settings() {
           <div><label className="lbl" htmlFor="nome">Como devemos te chamar?</label><input id="nome" className="input" value={s.name} onChange={(e) => setState((st) => (st.name = e.target.value))} /></div>
           <h3 className="mt">Tabuleiro</h3>
           <div className="row">
-            {(['verde', 'madeira', 'azul'] as const).map((t) => (
-              <button key={t} className={'theme-chip' + (s.settings.boardTheme === t ? ' on' : '')} onClick={() => setState((st) => (st.settings.boardTheme = t))}>{t === 'verde' ? 'Verde' : t === 'madeira' ? 'Madeira' : 'Azul'}</button>
+            {(Object.keys(TABULEIROS) as Tabuleiro[]).filter((t) => TABULEIROS[t].patente <= pat.i || s.settings.boardTheme === t).map((t) => (
+              <button key={t} className={'theme-chip' + (s.settings.boardTheme === t ? ' on' : '')} onClick={() => setState((st) => (st.settings.boardTheme = t))}>{TABULEIROS[t].nome}</button>
             ))}
           </div>
+          {pat.next && <p className="tiny muted" style={{ margin: 0 }}>Cada nova patente libera mais uma cor. A próxima é {proxima?.nome.toLowerCase()}, com a patente {pat.next.nome}.</p>}
           <div style={{ maxWidth: 220 }}><Board fen="r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3" /></div>
           <label className="row"><input type="checkbox" checked={s.settings.coords} onChange={(e) => setState((st) => (st.settings.coords = e.target.checked))} /> Mostrar coordenadas</label>
           <label className="row"><input type="checkbox" checked={s.settings.sound} onChange={(e) => setState((st) => (st.settings.sound = e.target.checked))} /> Sons</label>

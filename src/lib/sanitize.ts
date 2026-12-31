@@ -8,6 +8,8 @@ import type { State, SrsItem, OwnPuzzle, StudyRef, TrainLog, CalcLog, DiaryEntry
 import type { Tour } from './skills'
 import type { Last } from './aprendizado'
 import type { Missao, Passo } from './missao'
+import { PATENTES, pisoDoXp, TABULEIROS, type Tabuleiro } from './patentes'
+import type { Prova, Semana } from './semana'
 import type { IconName } from '../components/Icon'
 import type { Final, FinalsCourse } from './finais'
 import type { Campaign, Ciclos, Cycle, Past, Score, Test } from './ciclos'
@@ -184,6 +186,9 @@ const STATE = obj<State>({
   activity: numMap,
   missao: obj<Missao>({ day: str(10), nome: str(120), por: str(400), passos, extras: passos, cur: str(400) }),
   bandeiras: map(str(120), (v) => typeof v === 'string'),
+  semana: obj<Semana>({ ini: str(10), tema: str(60), provas: list(obj<Prova>({ day: str(10), ids: strs, r: list(int(0, 0, 1), (x) => typeof x === 'number') })) }),
+  selos: map(str(60), (v) => typeof v === 'string' && !!v),
+  patente: obj<State['patente']>({ piso: int(0, 0, PATENTES.length - 1), vista: int(0, 0, PATENTES.length - 1) }),
   puzzle: obj<State['puzzle']>({
     rating: num(1200, 100, 4000), attempts: num(0, 0), solved: num(0, 0),
     byTheme: map(obj<{ ok: number; total: number }>({ ok: num(0, 0), total: num(0, 0) })),
@@ -235,12 +240,17 @@ const STATE = obj<State>({
   origin: obj<State['origin']>({ first: visit, last: visit, visits: numMap }),
   settings: obj<State['settings']>({
     sound: bool(true), coords: bool(true), pieceAnim: bool(true),
-    boardTheme: oneOf('verde', 'madeira', 'azul'),
+    boardTheme: oneOf(...(Object.keys(TABULEIROS) as Tabuleiro[])),
     lichessToken: optStr(500), proxy: optStr(500), humano: bool(false), plan: maybe('gratis', 'aluno', 'pro'),
   }),
 })
 
-export const sanitizeState = (raw: unknown): State => STATE(raw)
+export function sanitizeState(raw: unknown): State {
+  const s = STATE(raw)
+  // dado de antes das patentes: entra na equivalente ao XP que já tinha
+  if (isObj(raw) && !isObj(raw.patente)) s.patente = { piso: pisoDoXp(s.xp), vista: pisoDoXp(s.xp) }
+  return s
+}
 
 /** Lê um arquivo de backup. Lança erro com mensagem para o aluno se não for um. */
 export function readBackup(json: string): { state: State; records: GameRecord[] | null } {
@@ -258,10 +268,10 @@ export function readBackup(json: string): { state: State; records: GameRecord[] 
 export interface Count { label: string; now: number; file: number }
 /** O que muda ao importar, para a pessoa conferir antes de trocar. */
 export function compareBackup(now: State, file: State, gamesNow: number, gamesFile: number): { rows: Count[]; /** o arquivo tem menos em alguma linha */ less: boolean; last: string } {
-  const of = (s: State) => ({ xp: s.xp, ban: Object.keys(s.bandeiras).length, puz: s.puzzle.attempts, rev: Object.keys(s.srs).length, fin: Object.values(s.finals).filter((f) => f.passed).length, cic: s.ciclos.past.length + (s.ciclos.cur ? 1 : 0), est: s.studies.length })
+  const of = (s: State) => ({ xp: s.xp, ban: Object.keys(s.bandeiras).length, sel: Object.keys(s.selos).length, puz: s.puzzle.attempts, rev: Object.keys(s.srs).length, fin: Object.values(s.finals).filter((f) => f.passed).length, cic: s.ciclos.past.length + (s.ciclos.cur ? 1 : 0), est: s.studies.length })
   const [a, b] = [of(now), of(file)]
   const rows: Count[] = [
-    { label: 'XP', now: a.xp, file: b.xp }, { label: 'Bandeiras', now: a.ban, file: b.ban }, { label: 'Puzzles feitos', now: a.puz, file: b.puz }, { label: 'Posições em revisão', now: a.rev, file: b.rev },
+    { label: 'XP', now: a.xp, file: b.xp }, { label: 'Bandeiras', now: a.ban, file: b.ban }, { label: 'Provas da semana vencidas', now: a.sel, file: b.sel }, { label: 'Puzzles feitos', now: a.puz, file: b.puz }, { label: 'Posições em revisão', now: a.rev, file: b.rev },
     { label: 'Temas de finais com prova', now: a.fin, file: b.fin }, { label: 'Conjuntos de táticas', now: a.cic, file: b.cic }, { label: 'Estudos seus', now: a.est, file: b.est }, { label: 'Partidas analisadas', now: gamesNow, file: gamesFile },
   ]
   return { rows, less: rows.some((r) => r.file < r.now), last: Object.keys(file.activity).sort().pop() ?? '' }

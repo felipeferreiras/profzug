@@ -6,9 +6,10 @@ import Num from '../components/Num'
 import Calibragem from '../components/Calibragem'
 import { clock, rhythm, RITMO_MIN } from '../lib/ritmo'
 import { br } from '../lib/coach'
-import { Icon, PieceBadge } from '../components/Icon'
+import { Icon } from '../components/Icon'
 import { AREAS, learned, totalOf } from '../lib/aprendizado'
-import { levelOf, liveStreak, today, useStore } from '../lib/store'
+import Patente from '../components/Patente'
+import { liveStreak, today, useStore } from '../lib/store'
 import { lastWeeks } from './Hoje'
 
 const SPAN: [number, string][] = [[7, '7 dias'], [30, '30 dias'], [366, 'Um ano']]
@@ -25,7 +26,6 @@ export default function Progresso() {
   const [days, setDays] = useState(30)
   const all = learned(s.learn, today(), days)
   const n = totalOf(all)
-  const lvl = levelOf(s.xp)
   const r = rhythm(s.time, today(), days)
   const streak = liveStreak(s)
   return (
@@ -45,10 +45,10 @@ export default function Progresso() {
         <p style={{ margin: 0 }}><b>{clock(r.secs)}</b> de treino ativo em {r.days} {r.days === 1 ? 'dia' : 'dias'}, com <b>{r.kept}</b> {r.kept === 1 ? 'revisão lembrada' : 'revisões lembradas'} depois de um dia ou mais.{r.perHour !== null && <> São <b>{br(r.perHour)} por hora</b>.</>}</p>
         <p className="small muted" style={{ margin: '4px 0 0' }}>{r.perHour === null ? `A conta por hora aparece com ${RITMO_MIN.hours} horas e ${RITMO_MIN.kept} revisões lembradas no período.` : 'Compare com os seus próprios períodos: posições mais difíceis rendem menos por hora.'} O relógio para quando a página está fora da tela ou parada.</p></section>}
       <Calibragem />
-      <section className="placar tres" aria-label="Seu ritmo">
-        <div><p className="placar-n"><PieceBadge code={lvl.icon} size={44} /><span>{lvl.name}<small><Num v={s.xp} /> XP{lvl.next ? ` · faltam ${lvl.next.xp - s.xp} para ${lvl.next.name}` : ''}</small></span></p></div>
+      <Patente />
+      <section className="placar" aria-label="Seu ritmo">
         <div><p className="placar-n"><b><Num v={s.puzzle.rating} /></b><span>rating de puzzles<small>{s.puzzle.solved} de {s.puzzle.attempts} resolvidos</small></span></p></div>
-        <div><p className="placar-n"><b className={streak ? 'fogo' : ''}><Num v={streak} /></b><span>{streak === 1 ? 'dia' : 'dias'} de ofensiva<small>Últimas quatro semanas</small></span></p><div className="heat">{lastWeeks(s.activity).map((v, i) => <i key={i} title={`${v} XP`} style={{ background: v ? `rgba(95,191,127,${Math.min(1, 0.25 + v / 150)})` : undefined }} />)}</div></div>
+        <div><p className="placar-n"><b className={streak ? 'fogo' : ''}><Num v={streak} /></b><span>{streak === 1 ? 'dia' : 'dias'} de ofensiva<small>Últimas quatro semanas</small></span></p><div className="heat">{lastWeeks(s.activity).map((v, i) => <i key={i} title={v ? 'Treinou' : 'Sem treino'} style={{ background: v ? `rgba(95,191,127,${Math.min(1, 0.25 + v / 150)})` : undefined }} />)}</div></div>
       </section>
       <section><h2 className="sec">Ver mais de perto</h2><div className="linhas duas">{LINKS.map(([href, t, d]) => <a key={href} href={href}><span><b>{t}</b><span>{d}</span></span><Icon n="prox" size={18} /></a>)}</div></section>
     </div>

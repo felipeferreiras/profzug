@@ -4,7 +4,7 @@ import { enter, glide } from './lib/gestos'
 import Buscar, { openSearch } from './components/Buscar'
 import Num from './components/Num'
 import Toasts from './components/Toasts'
-import { useStore, useDemo, setDemo, levelOf, liveStreak } from './lib/store'
+import { useStore, useDemo, setDemo, liveStreak } from './lib/store'
 import { refreshReport, stopAnalysis } from './lib/scan'
 import { Logo } from './components/Logo'
 import { BRAND } from './config/brand'
@@ -14,6 +14,8 @@ import { embedUrl } from './lib/share'
 import { Icon, PieceBadge } from './components/Icon'
 import { handleLichessCallback } from './lib/lichessAuth'
 import Hoje from './pages/Hoje'
+import Prova from './pages/Prova'
+import { patenteDe } from './lib/patentes'
 import Vitrine, { PublicShell } from './pages/Vitrine'
 import Treinos from './pages/Treinos'
 import Progresso from './pages/Progresso'
@@ -48,11 +50,11 @@ const MAC = /Mac|iPhone|iPad/.test(navigator.userAgent)
 const liveStreak0 = (s: Parameters<typeof liveStreak>[0]) => liveStreak(s)
 export default function App() {
   const route = useRoute()
-  const xp = useStore((s) => s.xp)
   const streak = useStore(liveStreak0)
   const demo = useDemo()
   const name = useStore((x) => x.name)
-  const lvl = levelOf(xp)
+  const bandeiras = useStore((s) => s.bandeiras), selos = useStore((s) => s.selos), patente = useStore((s) => s.patente)
+  const lvl = patenteDe({ bandeiras, selos, patente })
   const pageEl = useRef<HTMLDivElement>(null)
   const path = route.join('/')
   useLayoutEffect(() => enter(pageEl.current), [path])
@@ -100,7 +102,7 @@ export default function App() {
       case 'conta': return <Conta args={route.slice(1)} />
       case 'treinos': return <Treinos />
       case 'progresso': return <Progresso />
-      case 'inicio': case 'hoje': return <Hoje />
+      case 'inicio': case 'hoje': return route[1] === 'prova' ? <Prova /> : <Hoje />
       default: return <Lost />
     }
   })()
@@ -131,9 +133,9 @@ export default function App() {
           ))}
         </nav>
         <div className="lvl">
-          <a className="lvl-name" href="#/conta"><PieceBadge code={lvl.icon} />{name || lvl.name}</a>
+          <a className="lvl-name" href="#/conta"><PieceBadge code={lvl.icon} />{name || lvl.nome}</a>
           <div className="bar"><i style={{ width: `${lvl.progress * 100}%` }} /></div>
-          <div className="lvl-streak"><span><Num v={xp} /> XP</span><span className={streak ? 'fogo' : ''}><Icon n="ofensiva" size={14} /><Num v={streak} /> {streak === 1 ? 'dia' : 'dias'}</span></div>
+          <div className="lvl-streak"><span><Icon n="bandeira" size={14} /><Num v={lvl.bandeiras} /> {lvl.bandeiras === 1 ? 'bandeira' : 'bandeiras'}</span><span className={streak ? 'fogo' : ''}><Icon n="ofensiva" size={14} /><Num v={streak} /> {streak === 1 ? 'dia' : 'dias'}</span></div>
           <div className="lvl-links"><a href="#/planos" className={route[0] === 'planos' ? 'on' : ''}>Planos</a><a href="#/config" className={route[0] === 'config' ? 'on' : ''}>Configurações</a></div>
           <a className="side-foot" href="#/config">Stockfish 18 (GPLv3) e outros créditos</a>
         </div>

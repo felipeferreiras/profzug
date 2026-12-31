@@ -19,6 +19,7 @@ kbd { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(-
 @keyframes desce { from { opacity: 0; transform: translateY(-6px); } }
 .lvl { background: none; border: 0; border-radius: 0; padding: 16px 12px 0; margin: auto 0 0; gap: 10px; }
 .lvl-streak { justify-content: space-between; font-size: 13px; color: var(--sec); } .lvl-streak span { display: inline-flex; align-items: center; gap: 4px; }
+.lvl-streak .num { gap: 0; }
 .lvl-links { border: 0; padding: 0; }
 .side-foot { padding: 0; font-size: 12px; color: var(--muted); }
 .fogo, .fogo .ico { color: var(--ouro2); opacity: 1; }
@@ -52,7 +53,6 @@ h2.sec, .pagina h2.sec { font-family: var(--font); font-size: 18px; font-weight:
 /* tabuleiro pequeno */
 .mini { position: relative; display: block; flex: none; width: 100%; aspect-ratio: 1; border-radius: 6px; overflow: hidden; --l: #EBECD0; --d: #779556; }
 .mini { background: conic-gradient(var(--d) 25%, var(--l) 0 50%, var(--d) 0 75%, var(--l) 0) 0 0 / 25% 25%; }
-.mini.m-madeira { --l: #F0D9B5; --d: #B58863; } .mini.m-azul { --l: #DEE3E6; --d: #8CA2AD; }
 .mini img { position: absolute; width: 12.5%; height: 12.5%; }
 
 /* galeria de posições */
@@ -161,6 +161,24 @@ h2.sec, .pagina h2.sec { font-family: var(--font); font-size: 18px; font-weight:
 .missao-premio { display: flex; align-items: center; gap: 14px; margin: 20px 0; } .missao-premio .ico { flex: none; color: var(--ouro2); opacity: 1; }
 .missao-premio.ganha .ico { fill: currentColor; animation: sobe .35s var(--ease) both; }
 .placar.ritmo { grid-template-columns: minmax(0, 5fr) minmax(0, 3fr) minmax(0, 3fr); }
+/* semana: quatro bandeiras e a prova */
+.tema-semana { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding: 20px 24px; margin: 0 0 20px; border-radius: 14px; background: var(--card); }
+.tema-semana > .grow { flex: 1 1 260px; } .tema-semana h3 { margin: 0 0 4px; }
+.etapas { list-style: none; display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; }
+.etapas i { display: flex; align-items: center; justify-content: center; gap: 6px; font-style: normal; font-size: 13px; min-width: 32px; height: 32px; border-radius: 16px; background: var(--raised); color: var(--sec); }
+.etapas .prova i { padding: 0 14px; } .etapas .feito i { background: var(--ouro); color: #0d100f; font-weight: 600; } .etapas .feito .ico { opacity: 1; }
+.etapas .agora i { color: var(--txt); box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ouro); }
+.prova-r { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; } .prova-r li { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--raised); color: var(--sec); } .prova-r .ok { background: var(--ok); color: #0d100f; } .prova-r .ok .ico { opacity: 1; }
+/* patente */
+.subiu { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 24px; padding: 24px 28px; margin-bottom: 32px; border-radius: 20px; background: var(--verde); animation: sobe .45s var(--ease) both; } .subiu > .grow { flex: 1 1 260px; } .subiu h2 { margin: 0 0 4px; font-size: 28px; }
+.subiu .piece-badge, .escada .piece-badge { background: var(--creme); border-radius: 14px; padding: 4px; } .escada .piece-badge { border-radius: 8px; padding: 2px; }
+.patente { display: grid; gap: 24px; } .patente h3 { margin: 0 0 -12px; }
+.patente-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; } .patente-topo .placar-n > span { font-size: 24px; }
+.patente-falta { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px 32px; margin: 0; } .patente-falta > div { display: grid; grid-template-columns: 1fr auto; gap: 8px; } .patente-falta dd { margin: 0; font-weight: 600; } .patente-falta .bar { grid-column: 1 / -1; }
+.escada { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; } .escada li { display: grid; gap: 4px; align-content: start; padding-top: 14px; border-top: 2px solid var(--line2); font-size: 13px; color: var(--sec); } .escada b { font-size: 15px; color: var(--txt); }
+.escada .did, .escada .on { border-color: var(--ouro); } .escada li:not(.did, .on) .piece-badge { opacity: .45; }
+.selos { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; } .selos li { display: inline-flex; align-items: center; gap: 8px; } .selos .ico { color: var(--ouro2); opacity: 1; }
+@media (max-width: 760px) { .escada { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .sumula-dia { counter-reset: l; gap: 0; border-top: 1px solid var(--line); }
 .sumula-dia li { counter-increment: l; border-bottom: 1px solid var(--line); }
 .sumula-dia a { border: 0; border-radius: 0; padding: 16px 0; min-height: 72px; gap: 20px; }

@@ -83,8 +83,8 @@ export default function Analysis({ args }: { args: string[] }) {
     setReviewMap(map)
     setProgress(null)
     // a mesma partida, com outro cabeçalho ou outra formatação, continua sendo a mesma
-    const paid = gainOnce('rev:' + hash([ml[0].fen, ...moves.map((m) => m.uci)].join(' ')).toString(36), 1, 30)
-    toast(paid ? 'Revisão pronta · +30 XP' : 'Revisão pronta. O XP desta partida já foi contado.')
+    gainOnce('rev:' + hash([ml[0].fen, ...moves.map((m) => m.uci)].join(' ')).toString(36), 1, 30)
+    toast('Revisão pronta.')
   }
   const engine_stop = () => setEngineOn(false)
 
@@ -261,7 +261,7 @@ export default function Analysis({ args }: { args: string[] }) {
               ) : (
                 <div className="row">
                   <button className="btn gold" onClick={runReview}><Icon n="revisar" />Revisar partida</button>
-                  <span className="tiny muted">Livre: não gasta as análises do Raio-X. O XP vale uma vez por partida.</span>
+                  <span className="tiny muted">Livre: não gasta as análises do Raio-X.</span>
                   {review && <button className="btn" onClick={toTrainMistakes}><Icon n="alvo" />Treinar meus erros</button>}
                 </div>
               )}

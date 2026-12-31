@@ -9,6 +9,8 @@ import type { PlanId } from '../config/plans'
 import type { Tour } from './skills'
 import type { Last } from './aprendizado'
 import type { Missao } from './missao'
+import type { Tabuleiro } from './patentes'
+import type { Semana } from './semana'
 import { useSyncExternalStore } from 'react'
 import { compareBackup, sanitizeState, readBackup, writeBackup, restore } from './sanitize'
 import { srsReview, type SrsItem } from './srs'
@@ -94,6 +96,12 @@ export interface State {
   missao: Missao
   /** Bandeiras ganhas: AAAA-MM-DD → nome da missão. */
   bandeiras: Record<string, string>
+  /** Tema da semana e as provas feitas nele. */
+  semana: Semana
+  /** Provas da semana vencidas: dia em que a semana começou → tema. */
+  selos: Record<string, string>
+  /** piso: patente de quem veio do XP antigo; vista: a última que o aluno já viu anunciada. */
+  patente: { piso: number; vista: number }
   puzzle: { rating: number; attempts: number; solved: number; byTheme: Record<string, { ok: number; total: number }>; seen: Record<string, number>; best: { rush: number } }
   /** Treino "Penduradas": seen guarda a data, negativa se errou. */
   hang: { level: number; ok: number; total: number; best: number; seen: Record<string, number> }
@@ -140,7 +148,7 @@ export interface State {
   last?: Last
   /** De qual perfil de divulgação o aluno veio (?canal=). */
   origin: { first?: { id: string; at: string }; last?: { id: string; at: string }; visits: Record<string, number> }
-  settings: { sound: boolean; coords: boolean; boardTheme: 'verde' | 'madeira' | 'azul'; lichessToken?: string; pieceAnim: boolean; proxy?: string; /** aceitou baixar o modelo de jogadores (Maia-2) */ humano?: boolean; /** simula os limites de um plano neste aparelho */ plan?: PlanId }
+  settings: { sound: boolean; coords: boolean; boardTheme: Tabuleiro; lichessToken?: string; pieceAnim: boolean; proxy?: string; /** aceitou baixar o modelo de jogadores (Maia-2) */ humano?: boolean; /** simula os limites de um plano neste aparelho */ plan?: PlanId }
 }
 
 const KEY = 'fortaleza-v1'
@@ -164,6 +172,9 @@ const DEFAULT: State = {
   activity: {},
   missao: { day: '', nome: '', por: '', passos: [], extras: [], cur: '' },
   bandeiras: {},
+  semana: { ini: '', tema: '', provas: [] },
+  selos: {},
+  patente: { piso: 0, vista: 0 },
   puzzle: { rating: 1200, attempts: 0, solved: 0, byTheme: {}, seen: {}, best: { rush: 0 } },
   hang: { level: 1, ok: 0, total: 0, best: 0, seen: {} },
   srs: {},
@@ -310,25 +321,7 @@ export function importBackup(json: string) {
   if (file.records) void replaceRecords(file.records)
 }
 
-/* ───────────── níveis e XP ───────────── */
-export const LEVELS = [
-  { xp: 0, name: 'Potro', icon: 'wN' },
-  { xp: 150, name: 'Peão aplicado', icon: 'wP' },
-  { xp: 500, name: 'Cavaleiro', icon: 'wN' },
-  { xp: 1200, name: 'Bispo estrategista', icon: 'wB' },
-  { xp: 2500, name: 'Torre de aço', icon: 'wR' },
-  { xp: 5000, name: 'Dama tática', icon: 'wQ' },
-  { xp: 9000, name: 'Rei da Fortaleza', icon: 'wK' },
-  { xp: 15000, name: 'Lenda da Fortaleza', icon: 'wK' },
-]
-export function levelOf(xp: number) {
-  let i = 0
-  while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1].xp) i++
-  const cur = LEVELS[i]
-  const next = LEVELS[i + 1]
-  return { index: i, ...cur, next, progress: next ? (xp - cur.xp) / (next.xp - cur.xp) : 1 }
-}
-
+/* ───────────── ofensiva e XP ───────────── */
 /** A ofensiva continua se o último treino foi ontem ou se os dias no meio foram de descanso integral dos ciclos. */
 export const liveStreak = (s: Pick<State, 'streak' | 'ciclos'>, day = today()) => (s.streak.last === day || streakHolds(s.streak.last, day, s.ciclos) ? s.streak.days : 0)
 export function streakHolds(last: string, day: string, c: Ciclos): boolean {

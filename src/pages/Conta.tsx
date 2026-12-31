@@ -3,11 +3,12 @@ import { Icon, PieceBadge, type IconName } from '../components/Icon'
 import ContaPainel from '../components/ContaPainel'
 import { PLANS } from '../config/plans'
 import { planOf } from '../lib/usage'
-import { levelOf, useStore } from '../lib/store'
+import { patenteDe } from '../lib/patentes'
+import { useStore } from '../lib/store'
 
 export default function Conta({ args = [] }: { args?: string[] }) {
   const s = useStore((x) => x)
-  const lvl = levelOf(s.xp)
+  const lvl = patenteDe(s)
   const list: [string, IconName, string, string][] = [
     ['#/planos', 'planos', 'Planos', `O que cada plano inclui. Você está no nível ${PLANS[planOf(s)].name}.`],
     ['#/config', 'config', 'Configurações', 'Nome, tabuleiro, sons, movimento, login do Lichess e backup.'],
@@ -15,7 +16,7 @@ export default function Conta({ args = [] }: { args?: string[] }) {
   ]
   return (
     <div style={{ maxWidth: 680 }}>
-      <div className="page-head"><div><h1>{s.name || 'Conta'}</h1><p className="row" style={{ gap: 8 }}><PieceBadge code={lvl.icon} size={20} />{lvl.name} · {s.xp} XP</p></div></div>
+      <div className="page-head"><div><h1>{s.name || 'Conta'}</h1><p className="row" style={{ gap: 8 }}><PieceBadge code={lvl.icon} size={20} />{lvl.nome} · <a href="#/progresso">ver a patente</a></p></div></div>
       <ul className="plan">{list.map(([href, ic, t, d]) => <li key={href}><a href={href}><Icon n={ic} /><span className="grow"><b>{t}</b><span className="small muted">{d}</span></span><Icon n="prox" /></a></li>)}</ul>
       <ContaPainel args={args} />
     </div>

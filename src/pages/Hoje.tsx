@@ -14,6 +14,7 @@ import type { Report } from '../lib/profile'
 import { recordsOf } from '../lib/scan'
 import { dueItems, liveStreak, setState, today, useDemo, useStore, type State } from '../lib/store'
 import { feito, totalBandeiras } from '../lib/missao'
+import { Subiu } from '../components/Patente'
 import { PlanList, usePlan } from './trainer/Today'
 
 const weekday = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')
@@ -45,6 +46,7 @@ export default function Hoje() {
   const side = daily.fen.split(' ')[1] as 'w' | 'b'
   return (
     <div className="hoje">
+      <Subiu />
       <section className="now" aria-label="Continuar">
         <a className="now-board" href={goOn ? last.href : last ? `#/analise/fen/${encodeURIComponent(last.fen)}` : `#/taticas/p/${daily.id}`} aria-label={goOn ? `Continuar: ${last.title}` : last ? 'Abrir a última posição na análise' : `Puzzle do dia: ${daily.title}`}>
           <Board fen={last?.fen ?? daily.fen} orientation={last?.side ?? side} coords={false} movable="none" />

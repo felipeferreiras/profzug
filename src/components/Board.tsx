@@ -9,6 +9,7 @@ import { Chess } from 'chess.js'
 import { piecesFromFen, sqToXY, xyToSq, legalDests, isPromotion, kingSquare, type Color } from '../lib/chessutil'
 import type { Shape } from '../lib/pgn'
 import { useStore } from '../lib/store'
+import { TABULEIROS } from '../lib/patentes'
 import { SLIDE } from '../lib/movimento'
 
 export const BRUSH: Record<Shape['brush'], string> = {
@@ -18,11 +19,6 @@ export const BRUSH: Record<Shape['brush'], string> = {
   Y: '#E8A400',
   O: '#E07A1F',
   P: '#7A4BC2',
-}
-const THEMES = {
-  verde: ['#EBECD0', '#779556'],
-  madeira: ['#F0D9B5', '#B58863'],
-  azul: ['#DEE3E6', '#8CA2AD'],
 }
 
 export interface BoardProps {
@@ -91,7 +87,7 @@ export default function Board(props: BoardProps) {
   const { fen, orientation = 'w', onMove, lastMove, shapes = [], autoShapes = [], onShapesChange, highlights, onSquare } = props
   const settings = useStore((s) => s.settings)
   const coords = props.coords ?? settings.coords
-  const [light, dark] = THEMES[settings.boardTheme] ?? THEMES.verde
+  const [light, dark] = (TABULEIROS[settings.boardTheme] ?? TABULEIROS.verde).cores
   const ref = useRef<HTMLDivElement>(null)
   const prevPieces = useRef<PieceInst[]>([])
   const pieces = useMemo(() => {

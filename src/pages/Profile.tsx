@@ -66,7 +66,7 @@ export default function Profile({ section }: { section?: string }) {
       const games = (getState().profile.report as Report | undefined)?.games ?? []
       const who = demo ? 'demo' : `${cc.trim()}|${li.trim()}`.toLowerCase()
       const paid = gainOnce('rx:' + who, demo ? 1 : Math.max(0, ...games.map((g) => g.date)), 40)
-      toast(paid ? 'Raio-X pronto · +40 XP' : 'Raio-X pronto. Sem partidas novas, sem XP novo.')
+      toast(paid ? 'Raio-X pronto.' : 'Raio-X pronto. Não havia partidas novas.')
     } catch (e) {
       setErr((e as Error).message)
     } finally {
