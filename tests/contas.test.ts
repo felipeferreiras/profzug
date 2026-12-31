@@ -121,6 +121,20 @@ test('fim do ciclo: usa o da API e, sem ele, conta os meses certos', () => {
   assert.equal(fimDoCiclo({ createdAt: '2026-01-31T10:00:00Z' }, 'ANNUALLY', t('2026-03-01T00:00:00Z')), t('2027-01-31T10:00:00Z'))
 })
 
+test('no Modo Teste, a recusa do Abacate Pay aparece com o motivo, sem chave nem e-mail', async () => {
+  const c = await criar('recusa@exemplo.com')
+  ab.st.recusa = { rota: '/customers/create', status: 401, erro: 'Insufficient permissions' }
+  const a = await c.pedir('assinar', { oferta: 'aluno-mensal' })
+  assert.equal(a.status, 502)
+  assert.match(a.d.erro, /falta na chave a permissão CUSTOMER:CREATE/)
+  ab.st.recusa = { rota: '/subscriptions/create', status: 400, erro: 'Bad customer recusa@exemplo.com abc_dev_falsa' }
+  const b = await c.pedir('assinar', { oferta: 'aluno-mensal' })
+  ab.st.recusa = null
+  assert.match(b.d.erro, /subscriptions\/create, código 400/)
+  assert.doesNotMatch(b.d.erro, /recusa@|abc_dev/)
+  assert.equal((await c.pedir('assinar', { oferta: 'aluno-mensal' })).status, 200)
+})
+
 test('assinar em teste: aviso libera o plano, repetido não muda nada, e cancelar respeita o prazo', async () => {
   esquecerOfertas()
   const c = await criar('paga@exemplo.com')

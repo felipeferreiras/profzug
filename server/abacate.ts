@@ -21,6 +21,18 @@ export function modo(env: Env): 'teste' | 'real' | null {
 }
 const ehTeste = (env: Env) => modo(env) === 'teste'
 
+const PERMISSAO: Record<string, string> = {
+  '/products/get': 'PRODUCT:READ', '/products/create': 'PRODUCT:CREATE', '/customers/create': 'CUSTOMER:CREATE', '/customer-portal/create': 'CUSTOMER:CREATE',
+  '/subscriptions/create': 'SUBSCRIPTION:CREATE', '/subscriptions/get': 'SUBSCRIPTION:READ', '/subscriptions/cancel': 'SUBSCRIPTION:DELETE',
+}
+/** Só no Modo Teste: diz a quem está configurando o que o Abacate Pay recusou. Sem chave e sem e-mail. */
+function motivo(rota: string, status: number, erro: string): string {
+  const r = rota.split('?')[0]
+  if (/insufficient permission/i.test(erro)) return ` [Modo Teste: falta na chave a permissão ${PERMISSAO[r] ?? r}]`
+  const limpo = erro.replace(/\S+@\S+/g, '(e-mail)').replace(/abc_\w+/g, '(chave)').slice(0, 160)
+  return ` [Modo Teste: ${r}, código ${status}${limpo ? `, ${limpo}` : ''}]`
+}
+
 async function api<T>(env: Env, rota: string, corpo?: unknown): Promise<T | null> {
   const r = await fetch(`${env.ABACATE_API ?? API}${rota}`, {
     method: corpo ? 'POST' : 'GET',
@@ -33,7 +45,7 @@ async function api<T>(env: Env, rota: string, corpo?: unknown): Promise<T | null
   if (r.status === 404 || /not found/i.test(j?.error ?? '')) return null
   // a mensagem deles vai para o registro do servidor, sem dados do aluno
   console.error('abacate', rota.split('?')[0], r.status, String(j?.error ?? '').slice(0, 120))
-  throw new Aviso(502, 'O Abacate Pay não respondeu como esperado. Tente de novo em alguns minutos.')
+  throw new Aviso(502, 'O Abacate Pay não respondeu como esperado. Tente de novo em alguns minutos.' + (ehTeste(env) ? motivo(rota, r.status, String(j?.error ?? '')) : ''))
 }
 
 /* ───────────── ofertas ───────────── */

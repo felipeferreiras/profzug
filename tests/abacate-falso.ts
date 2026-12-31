@@ -12,7 +12,7 @@ export async function abacateFalso(porta: number, aviso: { url: string; segredo:
   const checkouts = new Map<string, Checkout>()
   const subs = new Map<string, Sub>()
   const chamadas: string[] = []
-  const st = { fora: false, avisar: true }
+  const st = { fora: false, avisar: true, recusa: null as null | { rota: string; status: number; erro: string } }
   let n = 0
   const base = `http://127.0.0.1:${porta}`
   const mandar = async (event: string, c: Checkout, extra: { id?: string; policy?: string | null; segredo?: string; estragar?: boolean; devMode?: boolean } = {}) => {
@@ -44,6 +44,7 @@ export async function abacateFalso(porta: number, aviso: { url: string; segredo:
       chamadas.push(`${q.method} ${u.pathname}`)
       if (st.fora) return nao(503, 'fora do ar')
       if (q.headers.authorization !== 'Bearer abc_dev_falsa') return nao(401, 'Invalid key')
+      if (st.recusa?.rota === u.pathname) return nao(st.recusa.status, st.recusa.erro)
       switch (u.pathname) {
         case '/products/get': { const p = produtos.get(u.searchParams.get('externalId')!); return p ? ok(p) : nao(404, 'Product not found') }
         case '/products/create': { const p = { ...b, id: `prod_${++n}`, status: 'ACTIVE', devMode: true }; produtos.set(b.externalId, p); return ok(p) }
