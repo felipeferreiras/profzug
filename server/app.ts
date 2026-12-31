@@ -33,7 +33,11 @@ async function corpoDe(req: Request, max = MAX): Promise<ArrayBuffer> {
 }
 const lerJson = async (req: Request) => { try { return JSON.parse(new TextDecoder().decode(await corpoDe(req))) as Record<string, unknown> } catch (e) { throw e instanceof Aviso ? e : new Aviso(400, 'Pedido inválido.') } }
 
-export async function responder(req: Request, env: Env, abrir: () => Contexto): Promise<Response> {
+/** Chave colada no painel costuma vir com espaço ou quebra de linha na ponta. */
+const semSobras = (env: Env) => Object.fromEntries(Object.entries(env).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v])) as Env
+
+export async function responder(req: Request, cru: Env, abrir: () => Contexto): Promise<Response> {
+  const env = semSobras(cru)
   const url = new URL(req.url)
   const rota = url.pathname.replace(/^\/api\//, '')
   const site = (env.SITE_URL ?? url.origin).replace(/\/+$/, '')

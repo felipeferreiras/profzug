@@ -12,7 +12,7 @@ export default {
     try {
       return await responder(req, env, () => {
         // uma conexão por visita: na Cloudflare ela não pode passar de uma visita para outra
-        pool = new pg.Pool({ connectionString: env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL, max: 3, connectionTimeoutMillis: 10_000 })
+        pool = new pg.Pool({ connectionString: env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL?.trim(), max: 3, connectionTimeoutMillis: 10_000 })
         pool.on('error', () => {})
         return { pool, depois: (p) => void tarefas.push(p) }
       })

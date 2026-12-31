@@ -105,6 +105,14 @@ test('só a chave de teste vale; a de produção precisa de liberação explíci
   assert.equal(modo({}), null)
 })
 
+test('chave colada com espaço ou quebra de linha funciona igual', async () => {
+  const c = cliente({ ...env, ABACATE_CHAVE: ' abc_dev_falsa\n', CONVITE: 'convite-teste ' }, pool, undefined, '10.4.0.1')
+  const { d } = await c.pedir('conta')
+  assert.equal(d.pagamento, 'teste')
+  assert.equal(d.cadastro, 'convite')
+  assert.equal((await c.pedir('ofertas')).d.ofertas.length, 4)
+})
+
 test('fim do ciclo: usa o da API e, sem ele, conta os meses certos', () => {
   const t = (s: string) => Date.parse(s)
   assert.equal(fimDoCiclo({ createdAt: '2026-01-01T00:00:00Z', currentPeriodEnd: '2026-05-05T00:00:00Z' }, 'MONTHLY'), t('2026-05-05T00:00:00Z'))
