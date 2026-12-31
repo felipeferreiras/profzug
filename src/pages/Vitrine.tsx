@@ -73,7 +73,7 @@ export default function Vitrine({ back }: { back?: boolean }) {
       <section aria-labelledby="como" className="como">
         <h2 id="como">Uma partida em quatro lances</h2>
         <table className="sumula">
-          <thead><tr><th scope="col"><span className="sr-only">Lance</span></th><th scope="col">Você</th><th scope="col">A Fortaleza</th></tr></thead>
+          <thead><tr><th scope="col"><span className="sr-only">Lance</span></th><th scope="col">Você</th><th scope="col">{BRAND.short}</th></tr></thead>
           <tbody>{HOW.map(([a, b], i) => <tr key={a} className="surge"><th scope="row">{i + 1}.</th><td>{a}</td><td>{b}</td></tr>)}</tbody>
         </table>
       </section>

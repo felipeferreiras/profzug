@@ -17,7 +17,7 @@ export default function Embed({ args }: { args: string[] }) {
         <Logo size={28} />
         <b>{s.t}</b>
         <div className="spacer" />
-        <a className="small" href={open} target="_blank" rel="noreferrer">Abrir na {BRAND.name} ↗</a>
+        <a className="small" href={open} target="_blank" rel="noreferrer">Abrir no {BRAND.name} ↗</a>
       </div>
       <StudyBoard pgn={s.c[0]?.p ?? ''} compact />
     </div>

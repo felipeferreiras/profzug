@@ -5,9 +5,9 @@
  */
 export const BRAND = {
   /** Nome completo, usado no menu, no título da aba e nos embeds. */
-  name: 'Fortaleza do Xadrez',
+  name: 'Chess Fort',
   /** Nome curto, para o menu do celular e frases curtas. */
-  short: 'Fortaleza',
+  short: 'Chess Fort',
   /** Linha abaixo do nome no menu. */
   tagline: 'Análise e treino de xadrez',
   /** Descrição para buscadores e prévias de link. */

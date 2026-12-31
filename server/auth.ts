@@ -30,7 +30,7 @@ export function criarAuth(env: Env, pool: Pool, site: string, depois: (p: Promis
       revokeSessionsOnPasswordReset: true,
       ...(email && {
         // o código vai depois do #, que o navegador não manda a servidor nenhum
-        sendResetPassword: async ({ user, token }: { user: { email: string }; token: string }) => enviar(user.email, `Trocar a senha da ${BRAND.name}`, `Para escolher uma senha nova, abra:\n\n${site}/#/conta/senha/${token}\n\nO link vale por 1 hora. Se não foi você que pediu, ignore este e-mail: a senha continua a mesma.`),
+        sendResetPassword: async ({ user, token }: { user: { email: string }; token: string }) => enviar(user.email, `Trocar a senha do ${BRAND.name}`, `Para escolher uma senha nova, abra:\n\n${site}/#/conta/senha/${token}\n\nO link vale por 1 hora. Se não foi você que pediu, ignore este e-mail: a senha continua a mesma.`),
       }),
     },
     ...(email && {
@@ -42,7 +42,7 @@ export function criarAuth(env: Env, pool: Pool, site: string, depois: (p: Promis
           // confirmado, o aluno cai direto na conta
           const u = new URL(url)
           u.searchParams.set('callbackURL', `${site}/#/conta`)
-          enviar(user.email, `Confirme seu e-mail na ${BRAND.name}`, `Para confirmar a conta, abra:\n\n${u}\n\nSe não foi você que criou, ignore este e-mail.`)
+          enviar(user.email, `Confirme seu e-mail no ${BRAND.name}`, `Para confirmar a conta, abra:\n\n${u}\n\nSe não foi você que criou, ignore este e-mail.`)
         },
       },
     }),
