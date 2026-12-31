@@ -1,4 +1,4 @@
-# Chess Fort
+# Chess Mission
 
 Plataforma web de **análise e treino de xadrez** independente de canal ou professor: serve para qualquer perfil de divulgação (Instagram, YouTube, TikTok). É um MVP completo que roda 100% no navegador: o Stockfish 18 em WebAssembly fica no computador do aluno, então o MVP não precisa de servidor de análise.
 

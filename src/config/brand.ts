@@ -5,9 +5,9 @@
  */
 export const BRAND = {
   /** Nome completo, usado no menu, no título da aba e nos embeds. */
-  name: 'Chess Fort',
+  name: 'Chess Mission',
   /** Nome curto, para o menu do celular e frases curtas. */
-  short: 'Chess Fort',
+  short: 'Chess Mission',
   /** Linha abaixo do nome no menu. */
   tagline: 'Análise e treino de xadrez',
   /** Descrição para buscadores e prévias de link. */

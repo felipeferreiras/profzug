@@ -177,7 +177,7 @@ test('estado novo passa pela conferência do backup', () => {
   assert.equal(s.plan.minutes, 40)
   assert.deepEqual(s.training.map((l) => l.k), ['new', undefined])
   assert.equal(s.srs.a.kept, 2)
-  assert.deepEqual(sanitizeState({}).plan.done, [])
+  assert.deepEqual(sanitizeState({}).missao.passos, [])
 })
 
 test('dados: todo puzzle e toda posição são legais e usam temas conhecidos', () => {

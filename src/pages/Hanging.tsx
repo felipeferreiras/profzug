@@ -8,6 +8,7 @@ import positions from '../data/hanging.json'
 import { inspect, hangingOf, type PieceInfo } from '../lib/hanging'
 import { withArt } from '../lib/explain'
 import { turnOf, VALUE } from '../lib/chessutil'
+import { treinou } from '../lib/missao'
 import { useStore, setState, getState, gainXp } from '../lib/store'
 import { sfx } from '../lib/sound'
 import type { Shape } from '../lib/pgn'
@@ -98,6 +99,7 @@ export default function Hanging() {
       if (right) s.hang.ok++
       s.hang.seen[item.fen] = right ? Date.now() : -Date.now()
     })
+    treinou(1)
     if (right) {
       setScore((n) => n + 1)
       gainXp(5)

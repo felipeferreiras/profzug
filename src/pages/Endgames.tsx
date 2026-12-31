@@ -121,7 +121,7 @@ function Trainer({ eg }: { eg: EG }) {
     sfx('win')
     const first = !getState().endgames[eg.id]?.done
     setState((s) => (s.endgames[eg.id] = { done: true, tries: (s.endgames[eg.id]?.tries ?? 0) + 1 }))
-    gainXp(first ? 50 : 15, 'endgame')
+    gainXp(first ? 50 : 15)
     return true
   }
   const lose = (t: string) => {

@@ -87,7 +87,7 @@ export default function OpeningFocus({ color, family }: { color: Color; family: 
           <div className="col">
             <PuzzlePlayer key={round} spec={spec} onResult={(ok, r) => {
               setState((s) => { s.srs['own:' + id] = srsReview(s.srs['own:' + id], ok ? (r.hint ? 1 : 2) : 0) })
-              if (ok) gainXp(15, 'puzzles')
+              if (ok) gainXp(15)
               setDone(ok)
             }} />
             {done !== null && <><p className="small muted" style={{ margin: 0 }}>A posição entrou na sua revisão e volta no dia certo.</p><NextSteps steps={[{ onClick: () => void start(), label: 'Repetir a posição', icon: 'retry' }, { href: '#/taticas/revisao', label: 'Abrir a revisão' }, { href: '#/treinador/repertorio', label: 'Ver a árvore do repertório' }]} /></>}

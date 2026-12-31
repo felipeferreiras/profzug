@@ -167,7 +167,7 @@ function Viewer({ study, chapter = 0, ply = 0, shareCode }: { study: Study; chap
     if (!seen.current) {
       seen.current = true
       setState((s) => (s.studyProgress[study.id] = Math.max(s.studyProgress[study.id] ?? 0, ch + 1)))
-      gainXp(10, 'study')
+      gainXp(10)
     }
   }, [study.id, ch])
   const saveCopy = () => {

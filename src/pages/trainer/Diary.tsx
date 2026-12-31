@@ -78,7 +78,7 @@ function Form({ s, onSkip, onDone }: { s: Spot; onSkip: () => void; onDone: (d: 
       }
       const d: DiaryEntry = { at: Date.now(), key: s.g.key, ply: s.m.ply, fen, cands: cands.map((c) => c.san), move: move.san, band, sure, plan: plan.trim().slice(0, 600), best: uciLineToSan(fen, [root.pv[0]])[0] ?? '', loss: Math.round(Math.max(0, wp - got) * 10) / 10, wp: Math.round(wp) }
       setState((x) => (x.diary = [...x.diary, d].slice(-300)))
-      gainXp(15, 'review')
+      gainXp(15)
       onDone(d)
     } catch {
       setErr('O motor não abriu neste navegador. Suas respostas continuam aqui; tente de novo.')

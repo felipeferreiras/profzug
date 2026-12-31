@@ -183,7 +183,7 @@ export async function analyseNew(n: number): Promise<{ done: number; saved: bool
   } catch (e) {
     error = (e as Error)?.message || 'o motor não abriu neste navegador'
   }
-  if (done) gainXp(Math.min(60, done * 6), 'review')
+  if (done) gainXp(Math.min(60, done * 6))
   setJob(null)
   return { done, saved, error }
 }

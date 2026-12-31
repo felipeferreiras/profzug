@@ -129,7 +129,7 @@ function Drill({ line, next, from, was }: { line: Line; next?: Line; from: numbe
     if (l) closeLast(nodes[l.at].fen)
     const n = bad.current
     setState((s) => (s.repertoire[line.id] = srsReview(s.repertoire[line.id], n === 0 ? 2 : n <= 1 ? 1 : 0)))
-    gainXp(n === 0 ? 25 : 10, 'study')
+    gainXp(n === 0 ? 25 : 10)
     setMsg(n === 0 ? 'Linha perfeita. Ela volta em alguns dias.' : `Fim da linha. ${n === 1 ? 'Um lance precisou' : `${n} lances precisaram`} de ajuda. Ela volta logo para revisão.`)
   }
   const restart = (list: number[] | null) => {

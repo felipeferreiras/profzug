@@ -52,7 +52,7 @@ function One({ p, n, of, rules, onNext }: { p: Pair; n: number; of: number; rule
   const check = () => {
     setShown(true)
     sfx(good ? 'win' : 'fail')
-    if (good) gainXp(6, 'endgame')
+    if (good) gainXp(6)
   }
   const col = (x: Pair['a'], v: R | null, set: (r: R) => void, name: string) => (
     <div className="col" style={{ gap: 10 }}>

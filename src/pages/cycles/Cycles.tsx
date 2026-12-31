@@ -326,7 +326,7 @@ function Session({ items }: { items: Map<string, Item> }) {
           })
           setRun((r) => ({ n: r.n + 1, ok: r.ok + sc[0], secs: r.secs + sc[3] }))
           if (o && !again) logOutcome('taticas', o)
-          if (sc[0] && !again) gainXp(at === 1 ? 5 : 2, 'puzzles')
+          if (sc[0] && !again) gainXp(at === 1 ? 5 : 2)
         }}
         onNext={(all) => {
           // o tempo de conferir entra no total do dia, não no da posição
@@ -367,7 +367,7 @@ function Exam({ kind, items }: { kind: TestKind; items: Map<string, Item> }) {
     const wh = l.filter((x) => x.whole !== undefined)
     if (wh.length) t.whole = [wh.filter((x) => x.whole).length, wh.length]
     setState((s) => { if (kind === 'entrada') s.ciclos.entry = t; else s.ciclos.cur?.tests.push(t) })
-    gainXp(20, 'puzzles')
+    gainXp(20)
     setOut(t)
   }
   if (out) return (

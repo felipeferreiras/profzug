@@ -63,7 +63,7 @@ export default function Train({ pattern }: { pattern: Pattern }) {
             // sem isto a revisão espaçada não acharia a posição depois
             if (!s.own.some((o) => o.id === p.id)) s.own = [p, ...s.own].slice(0, 120)
           })
-          if (good) gainXp(15, 'puzzles')
+          if (good) gainXp(15)
         }}
         onNext={next}
       />

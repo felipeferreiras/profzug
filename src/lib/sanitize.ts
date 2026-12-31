@@ -4,9 +4,11 @@
  * está aqui não passa, então todo campo novo de State precisa entrar em `STATE`
  * (o TypeScript acusa se faltar).
  */
-import type { State, SrsItem, OwnPuzzle, StudyRef, Mission, TrainLog, CalcLog, DiaryEntry } from './store'
+import type { State, SrsItem, OwnPuzzle, StudyRef, TrainLog, CalcLog, DiaryEntry } from './store'
 import type { Tour } from './skills'
 import type { Last } from './aprendizado'
+import type { Missao, Passo } from './missao'
+import type { IconName } from '../components/Icon'
 import type { Final, FinalsCourse } from './finais'
 import type { Campaign, Ciclos, Cycle, Past, Score, Test } from './ciclos'
 import type { GameRecord, MyMove, ErrorRec, Threat } from './record'
@@ -59,7 +61,6 @@ export function webUrl(v: unknown): string | undefined {
 const isFen = (v: unknown) => typeof v === 'string' && v.length < 100 && /^([pnbrqkPNBRQK1-8]{1,8}\/){7}[pnbrqkPNBRQK1-8]{1,8} [wb] /.test(v)
 const srsItem = obj<SrsItem>({ ease: num(2.5, 1.3, 20), interval: num(0, 0, 36500), due: num(), reps: num(0, 0), lapses: num(0, 0), s: optNum, d: optNum, last: optNum, kept: optNum })
 const srs = map(srsItem)
-const MISSION_KINDS = ['puzzles', 'review', 'endgame', 'lesson', 'study'] as const
 
 const wdl = { w: num(0, 0), d: num(0, 0), l: num(0, 0) }
 const side = obj<Report['byColor']['w']>({ ...wdl, score: num(), n: num() })
@@ -169,19 +170,20 @@ const campaign: Fix<Campaign | undefined> = (v) => {
 const lastShape = obj<Last>({ fen: str(100), side: oneOf('w', 'b'), title: str(160), href: str(400), at: num(), done: bool(false), note: optStr(200) })
 const last: Fix<Last | undefined> = (v) => (isObj(v) && isFen(v.fen) && typeof v.href === 'string' && v.href.startsWith('#/') ? lastShape(v) : undefined)
 
+const PASSO_ICONS: IconName[] = ['alvo', 'taticas', 'finais', 'revisao', 'repertorio', 'raiox', 'dica', 'alerta', 'revisar']
+const passos = list(
+  obj<Passo>({ id: str(400), min: int(5, 1, 120), title: str(), why: str(1000), href: str(400), icon: oneOf(...PASSO_ICONS), n: optNum, alvo: int(10, 1, 1000), feitos: int(0, 0, 1e5), secs: num(0, 0) }),
+  (v) => isObj(v) && typeof v.id === 'string' && typeof v.href === 'string' && v.href.startsWith('#/'),
+)
+
 const STATE = obj<State>({
   version: () => 1,
   name: str(),
   xp: num(0, 0),
   streak: obj<State['streak']>({ days: num(0, 0), last: str() }),
   activity: numMap,
-  missions: obj<State['missions']>({
-    day: str(),
-    list: list(
-      obj<Mission>({ id: str(), label: str(), target: num(1, 1), progress: num(0, 0), xp: num(0, 0, 1000), kind: oneOf(...MISSION_KINDS) }),
-      (v) => isObj(v) && MISSION_KINDS.includes(v.kind as Mission['kind']),
-    ),
-  }),
+  missao: obj<Missao>({ day: str(10), nome: str(120), por: str(400), passos, extras: passos, cur: str(400) }),
+  bandeiras: map(str(120), (v) => typeof v === 'string'),
   puzzle: obj<State['puzzle']>({
     rating: num(1200, 100, 4000), attempts: num(0, 0), solved: num(0, 0),
     byTheme: map(obj<{ ok: number; total: number }>({ ok: num(0, 0), total: num(0, 0) })),
@@ -227,7 +229,7 @@ const STATE = obj<State>({
   skills: map(obj<State['skills'][string]>({ level: int(1, 1, 5), at: num() })),
   challenge: map(obj<State['challenge'][string]>({ ok: int(0, 0, 10), secs: num(0, 0), at: num() })),
   tour: opt(obj<Tour>({ at: num(), level: num(1500), games: list(obj<Tour['games'][0]>({ opp: num(1500), r: oneOf('draw', 'win', 'loss'), color: oneOf('w', 'b') })) })),
-  plan: obj<State['plan']>({ minutes: int(20, 5, 120), day: str(10), done: strs }),
+  plan: obj<State['plan']>({ minutes: int(20, 5, 120) }),
   learn: map(map((v) => Array.from({ length: 5 }, (_, i) => int(0, 0, 1e6)((v as unknown[])[i])), Array.isArray)),
   last,
   origin: obj<State['origin']>({ first: visit, last: visit, visits: numMap }),
@@ -256,10 +258,10 @@ export function readBackup(json: string): { state: State; records: GameRecord[] 
 export interface Count { label: string; now: number; file: number }
 /** O que muda ao importar, para a pessoa conferir antes de trocar. */
 export function compareBackup(now: State, file: State, gamesNow: number, gamesFile: number): { rows: Count[]; /** o arquivo tem menos em alguma linha */ less: boolean; last: string } {
-  const of = (s: State) => ({ xp: s.xp, puz: s.puzzle.attempts, rev: Object.keys(s.srs).length, fin: Object.values(s.finals).filter((f) => f.passed).length, cic: s.ciclos.past.length + (s.ciclos.cur ? 1 : 0), est: s.studies.length })
+  const of = (s: State) => ({ xp: s.xp, ban: Object.keys(s.bandeiras).length, puz: s.puzzle.attempts, rev: Object.keys(s.srs).length, fin: Object.values(s.finals).filter((f) => f.passed).length, cic: s.ciclos.past.length + (s.ciclos.cur ? 1 : 0), est: s.studies.length })
   const [a, b] = [of(now), of(file)]
   const rows: Count[] = [
-    { label: 'XP', now: a.xp, file: b.xp }, { label: 'Puzzles feitos', now: a.puz, file: b.puz }, { label: 'Posições em revisão', now: a.rev, file: b.rev },
+    { label: 'XP', now: a.xp, file: b.xp }, { label: 'Bandeiras', now: a.ban, file: b.ban }, { label: 'Puzzles feitos', now: a.puz, file: b.puz }, { label: 'Posições em revisão', now: a.rev, file: b.rev },
     { label: 'Temas de finais com prova', now: a.fin, file: b.fin }, { label: 'Conjuntos de táticas', now: a.cic, file: b.cic }, { label: 'Estudos seus', now: a.est, file: b.est }, { label: 'Partidas analisadas', now: gamesNow, file: gamesFile },
   ]
   return { rows, less: rows.some((r) => r.file < r.now), last: Object.keys(file.activity).sort().pop() ?? '' }

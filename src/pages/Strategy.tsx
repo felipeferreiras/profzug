@@ -6,6 +6,7 @@ import data from '../data/lessons.json'
 import { engine, winPct } from '../lib/engine'
 import { safeChess, playUci, sanPt, turnOf } from '../lib/chessutil'
 import { sfx, sfxForSan } from '../lib/sound'
+import { treinou } from '../lib/missao'
 import { useStore, setState, gainXp } from '../lib/store'
 import type { Shape } from '../lib/pgn'
 import NextSteps from '../components/NextSteps'
@@ -109,7 +110,8 @@ function LessonView({ lesson }: { lesson: Lesson }) {
     } else {
       const final = Math.round(score)
       setState((s) => (s.lessons[lesson.id] = { done: true, score: Math.max(final, s.lessons[lesson.id]?.score ?? 0) }))
-      gainXp(30 + final * 10, 'lesson')
+      treinou(lesson.steps.length * 2)
+      gainXp(30 + final * 10)
       sfx('win')
       setPhase('intro')
       setFinished(true)

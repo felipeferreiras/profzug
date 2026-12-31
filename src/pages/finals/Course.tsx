@@ -289,7 +289,7 @@ function Work({ id, d, mode }: { id: string; d: Drills; mode: 'treino' | 'prova'
       if (exam && ok >= (mode === 'prova' ? EXAM_NEED : REVIEW_NEED)) s.finalsCourse = clearMiss(s.finalsCourse, id)
     })
     if (mode !== 'revisao') spend('finals')
-    gainXp(mode === 'prova' && ok >= EXAM_NEED && !was ? 50 : ok * 3, 'endgame')
+    gainXp(mode === 'prova' && ok >= EXAM_NEED && !was ? 50 : ok * 3)
     setMarks(null)
     setRes({ ok, was, marks: r })
   }} />
@@ -327,7 +327,7 @@ function Play({ id, d }: { id: string; d: Drills }) {
       <TablePlay key={i} place={{ title: `Jogar até o fim: ${t.name}`, href: href(id, 'jogar') }} fen={list[i].fen} known={list[i].v} mate={t.kind === 'Mates'} onFirst={(ok) => setState((s) => { s.finals[id] = addRun(s.finals[id], list[i].fen, ok) })} onDone={(clean) => {
         setDone((x) => ({ ...x, [i]: true }))
         if (clean) setState((s) => { s.finals[id] = { ...(s.finals[id] ?? blank()), played: Date.now() } })
-        gainXp(clean ? 20 : 5, 'endgame')
+        gainXp(clean ? 20 : 5)
       }} />
       {done[i] && <NextSteps steps={[i + 1 < list.length && { onClick: () => setI(i + 1), label: 'Próxima posição' }, { href: href(id, 'prova'), label: 'Fazer a prova' }, { href: href(id), label: 'Voltar ao tema' }]} />}
     </div>
@@ -361,7 +361,7 @@ function MixedRound({ d }: { d: Drills }) {
   if (!res) return <Round items={items} place={{ title: 'Rodada misturada de finais', href: '#/finais/misturado', note: 'A rodada recomeça, com posições sorteadas de novo.' }} title="Rodada misturada" hide onStop={() => setStop(true)} onEnd={(r) => {
     setState((s) => { for (const x of r) s.finals[x.theme] = record(s.finals[x.theme], [x]) })
     spend('finals')
-    gainXp(r.filter((x) => x.ok).length * 3, 'endgame')
+    gainXp(r.filter((x) => x.ok).length * 3)
     setMarks(null)
     setRes([...r])
   }} />

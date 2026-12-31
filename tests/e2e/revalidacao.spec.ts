@@ -61,8 +61,8 @@ test('foco do dia: o cartão só diz que está no treino quando está', async ({
   for (const min of [15, 20, 40]) {
     await page.getByRole('group', { name: 'Tempo disponível' }).getByRole('button', { name: `${min} min` }).click()
     const href = await card.locator('a').first().getAttribute('href')
-    const inPlan = await page.locator(`.sumula-dia a[href="${href}"]`).count()
-    await expect(card.getByText(inPlan ? 'Está no treino de hoje' : `Opcional: não coube nos ${min} minutos de hoje`)).toBeVisible()
+    const [na, extra] = [await page.locator(`.dia > .sumula-dia a[href="${href}"]`).count(), await page.locator(`.abre .sumula-dia a[href="${href}"]`).count()]
+    await expect(card.getByText(na ? 'Está na missão de hoje' : extra ? 'Está nos treinos extras de hoje' : `Adiado: os ${min} minutos de hoje`)).toBeVisible()
   }
 })
 

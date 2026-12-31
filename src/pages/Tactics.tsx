@@ -111,7 +111,7 @@ function Rush() {
     if (phase === 'end') {
       sfx('win')
       if (score > best) setState((s) => (s.puzzle.best.rush = score))
-      gainXp(score * 4, 'puzzles')
+      gainXp(score * 4)
     }
   }, [phase]) // eslint-disable-line
   const start = () => {
@@ -210,7 +210,7 @@ function ReviewRun({ bank, due, repDue }: { bank: BankPuzzle[]; due: number; rep
 }
 const logOwn = (id: string, ok: boolean, hint: boolean) => {
   setState((s) => (s.srs['own:' + id] = srsReview(s.srs['own:' + id], ok ? (hint ? 1 : 2) : 0)))
-  if (ok) gainXp(15, 'puzzles')
+  if (ok) gainXp(15)
 }
 
 function Own({ id }: { id?: string }) {
@@ -263,7 +263,7 @@ function Daily() {
           <a href={`https://lichess.org/training/${info.id}`} target="_blank" rel="noreferrer">abrir no Lichess ↗</a>
         </div>
       )}
-      <PuzzlePlayer spec={spec} place={{ title: 'Puzzle diário do Lichess', href: '#/taticas/diario' }} onResult={(ok) => { if (ok) { gainXp(15, 'puzzles'); toast('+15 XP') } }} />
+      <PuzzlePlayer spec={spec} place={{ title: 'Puzzle diário do Lichess', href: '#/taticas/diario' }} onResult={(ok) => { if (ok) { gainXp(15); toast('+15 XP') } }} />
     </div>
   )
 }

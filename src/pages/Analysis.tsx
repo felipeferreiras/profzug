@@ -83,7 +83,7 @@ export default function Analysis({ args }: { args: string[] }) {
     setReviewMap(map)
     setProgress(null)
     // a mesma partida, com outro cabeçalho ou outra formatação, continua sendo a mesma
-    const paid = gainOnce('rev:' + hash([ml[0].fen, ...moves.map((m) => m.uci)].join(' ')).toString(36), 1, 30, 'review')
+    const paid = gainOnce('rev:' + hash([ml[0].fen, ...moves.map((m) => m.uci)].join(' ')).toString(36), 1, 30)
     toast(paid ? 'Revisão pronta · +30 XP' : 'Revisão pronta. O XP desta partida já foi contado.')
   }
   const engine_stop = () => setEngineOn(false)

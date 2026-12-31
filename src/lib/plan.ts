@@ -26,7 +26,7 @@ export function postponed(tasks: Task[], f: Focus, minutes: number, at: (min: nu
   const took = tasks.map((t) => t.title.toLowerCase()).slice(0, 3).join('; ')
   return `Adiado: os ${minutes} minutos de hoje foram para ${took}.${fit ? ` Com ${fit} minutos, ele entra.` : ''}`
 }
-export interface Task { id: string; min: number; title: string; why: string; href: string; icon: IconName }
+export interface Task { id: string; min: number; title: string; why: string; href: string; icon: IconName; /** exercícios que fecham a tarefa, quando se sabe */ n?: number }
 export const TIMES = [15, 20, 40] as const
 
 export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'puzzle' | 'labs' | 'endgames'> & Partial<Pick<State, 'finals' | 'finalsCourse' | 'ciclos' | 'skills' | 'profile'>>, recs: GameRecord[], minutes: number, now = Date.now()): Task[] {
@@ -36,7 +36,7 @@ export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'pu
   const ph = cic && phase(cic, dayOf(now))
   if (cic && restDays(cic).includes(dayOf(now))) return [{ id: 'desc', min: 5, title: 'Dia de descanso', why: 'Entre um ciclo e outro, um dia inteiro sem xadrez. Nada obrigatório hoje, e a ofensiva continua. Retome amanhã.', href: '#/taticas/ciclos', icon: 'check' }]
   const cycle: Task | null = !cic || !ph || ph.k === 'descanso' ? null
-    : ph.k === 'ativo' ? (ph.doneToday >= ph.today ? null : { id: 'cic', min: 10, title: `Ciclo ${ph.n}: ${ph.today - ph.doneToday} posições`, why: `${ph.done} de ${ph.total} feitas. Mesmo conjunto, mesma ordem.`, href: '#/taticas/ciclos/treino', icon: 'taticas' })
+    : ph.k === 'ativo' ? (ph.doneToday >= ph.today ? null : { id: 'cic', min: 10, title: `Ciclo ${ph.n}: ${ph.today - ph.doneToday} posições`, why: `${ph.done} de ${ph.total} feitas. Mesmo conjunto, mesma ordem.`, href: '#/taticas/ciclos/treino', icon: 'taticas', n: ph.today - ph.doneToday })
       : ph.k === 'fim' && !ph.test && !ph.redo ? null : { id: 'cic', min: 10, title: ph.k === 'pronto' ? `Começar o ciclo ${ph.n}` : 'Próximo passo dos ciclos', why: 'O descanso acabou.', href: '#/taticas/ciclos', icon: 'taticas' }
   if (cycle?.why === 'O descanso acabou.' && ph?.k !== 'pronto') cycle.why = 'Há uma prova ou uma escolha esperando você.'
   // táticas e finais dividem o tempo dos dois cursos conforme o nível; sem final hoje, o tempo fica com a tática
@@ -56,7 +56,7 @@ export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'pu
   if (cycle) out.push({ ...cycle, min: tacMin })
   const due = dueItems(s.srs).length
   const dueRep = dueItems(s.repertoire).length
-  if (due) out.push({ id: 'rev', min: 5, title: `Revisar ${Math.min(due, 10)} ${due === 1 ? 'posição' : 'posições'}`, why: 'Está na hora de provar que você lembra.', href: '#/taticas/revisao', icon: 'revisao' })
+  if (due) out.push({ id: 'rev', min: 5, title: `Revisar ${Math.min(due, 10)} ${due === 1 ? 'posição' : 'posições'}`, why: 'Está na hora de provar que você lembra.', href: '#/taticas/revisao', icon: 'revisao', n: Math.min(due, 10) })
   const pats = patterns(recs).map((p) => ({ p, m: masteryOf(p, recs, s.training, s.srs, now) }))
   // impacto = frequência x custo; o que está em observação ou consolidado não ocupa o dia
   const open = pats.map((x) => ({ ...x, act: nextAction(x.p, x.m) })).filter((x) => x.act)
@@ -68,7 +68,7 @@ export function buildPlan(s: Pick<State, 'srs' | 'repertoire' | 'training' | 'pu
   else if (!cic || ph?.k === 'fim') out.push({ id: 'tat', min: tacMin, title: 'Táticas do seu nível', why: recs.length ? 'Nenhuma dificuldade recorrente pendente hoje.' : 'Analise suas partidas para o plano mirar nos seus erros.', href: '#/taticas/trilha', icon: 'taticas' })
   if (fin) out.push(fin)
   if (foco && !out.some((t) => t.href === foco.route)) out.push({ id: 'foco:' + foco.route, min: 5, title: foco.title, why: foco.why, href: foco.route, icon: 'raiox' })
-  if (dueRep) out.push({ id: 'rep', min: 5, title: `Revisar ${dueRep} ${dueRep === 1 ? 'linha' : 'linhas'} de abertura`, why: 'Linhas do seu repertório que venceram hoje.', href: '#/aberturas', icon: 'repertorio' })
+  if (dueRep) out.push({ id: 'rep', min: 5, title: `Revisar ${dueRep} ${dueRep === 1 ? 'linha' : 'linhas'} de abertura`, why: 'Linhas do seu repertório que venceram hoje.', href: '#/aberturas', icon: 'repertorio', n: Math.min(dueRep, 10) })
   out.push({ id: 'real', min: 5, title: 'Partida real', why: 'Posições misturadas, sem dizer o tema: é assim que a tática aparece no jogo.', href: '#/laboratorio/real', icon: 'taticas' })
   const alt: Task[] = [
     { id: 'visao', min: 5, title: 'Laboratório de visão', why: 'Xeques, capturas e casas de fuga em posições novas.', href: '#/laboratorio/visao', icon: 'raiox' },

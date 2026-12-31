@@ -88,5 +88,5 @@ export function logPuzzle(p: BankPuzzle, ok: boolean, hint: boolean, counts = tr
     }
     if (!p.id.startsWith('lb:') || !ok || hint || st.srs[p.id]) st.srs[p.id] = srsReview(st.srs[p.id], ok ? (hint ? 1 : 2) : 0)
   })
-  if (ok) gainXp(hint ? 5 : 10, 'puzzles')
+  if (ok) gainXp(hint ? 5 : 10)
 }

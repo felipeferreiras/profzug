@@ -4,7 +4,7 @@ import { enter, glide } from './lib/gestos'
 import Buscar, { openSearch } from './components/Buscar'
 import Num from './components/Num'
 import Toasts from './components/Toasts'
-import { useStore, useDemo, setDemo, levelOf, liveStreak, ensureMissions } from './lib/store'
+import { useStore, useDemo, setDemo, levelOf, liveStreak } from './lib/store'
 import { refreshReport, stopAnalysis } from './lib/scan'
 import { Logo } from './components/Logo'
 import { BRAND } from './config/brand'
@@ -62,15 +62,11 @@ export default function App() {
   useEffect(() => { document.documentElement.classList.toggle('calm', !anim) }, [anim])
   useEffect(() => {
     captureChannel()
-    ensureMissions()
     iniciar()
     void refreshReport()
-    // página aberta de um dia para o outro: missões novas ao voltar
-    const wake = () => { if (!document.hidden) ensureMissions() }
-    document.addEventListener('visibilitychange', wake)
     void handleLichessCallback()
     const stop = watchTime()
-    return () => { document.removeEventListener('visibilitychange', wake); stop() }
+    return stop
   }, [])
   // modo foco: só o conteúdo. Vale até sair, e não fica gravado
   const [focus, setFocus] = useState(false)

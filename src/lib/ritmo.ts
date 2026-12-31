@@ -1,5 +1,6 @@
 /** Tempo ativo e o que ficou na memória: quanto rende cada hora de treino. */
 import { addDays } from './ciclos'
+import { treinou } from './missao'
 import { getState, setState, today, type State } from './store'
 
 const TICK = 15
@@ -39,6 +40,7 @@ export function watchTime(): () => void {
     kept = k
     const on = !document.hidden && performance.now() - last < AWAY * 1000
     if (on || gain > 0) setState((s) => { s.time = addTime(s.time, today(), on ? TICK : 0, gain) })
+    if (on) treinou(0, TICK)
   }, TICK * 1000)
   return () => { clearInterval(t); EV.forEach((e) => window.removeEventListener(e, touch)) }
 }

@@ -8,6 +8,7 @@ import { buildItem, verdict, bandOf, bandsOk, BANDS, STEPS, STEP_IDS, SAME, type
 import { engine, winPct } from '../../lib/engine'
 import { loadBank } from '../../lib/bank'
 import { safeChess, playUci, sanPt, formatLine } from '../../lib/chessutil'
+import { treinou } from '../../lib/missao'
 import { useStore, setState, getState, gainXp, type CalcLog } from '../../lib/store'
 import type { GameRecord } from '../../lib/record'
 
@@ -117,7 +118,8 @@ function Quiz({ recs, level, blind, onEnd }: { recs: GameRecord[]; level: number
       v.total += asked
       v.level += d
     })
-    gainXp(40, 'puzzles')
+    treinou(N * 2)
+    gainXp(40)
     const list = (Object.keys(CAUSES) as Cause[]).filter((c) => causes.current[c]).map((c) => `em ${causes.current[c]} você ${CAUSES[c]}`)
     setEnd(`${right} de ${asked} perguntas certas. ${list.length ? `Nas ${N} posições: ${list.join('; ')}.` : 'Nenhuma etapa falhou.'}${d > 0 ? ` Você subiu para o nível ${level + 1}.` : d < 0 ? ` O próximo teste volta ao nível ${level - 1}.` : ''}`)
   }

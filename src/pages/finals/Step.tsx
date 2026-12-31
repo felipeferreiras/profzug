@@ -85,7 +85,7 @@ function Exec({ d, id }: { d: Drills; id: ExecId }) {
   const best = useStore((s) => s.finalsCourse.steps.mates?.best ?? 0)
   return (
     <div className="col">
-      <TablePlay key={fen} fen={fen} known="vitória" mate strict onDone={() => gainXp(20, 'endgame')} onFirst={(ok, why) => {
+      <TablePlay key={fen} fen={fen} known="vitória" mate strict onDone={() => gainXp(20)} onFirst={(ok, why) => {
         setState((s) => { s.finalsCourse = closeExec(s.finalsCourse, id, ok, why); s.finals[id] = addRun(s.finals[id], fen, ok) })
         setOut({ ok, why })
       }} />
@@ -123,7 +123,7 @@ function Test({ d, id, onExit }: { d: Drills; id: string; onExit: () => void }) 
       s.finalsCourse = closeStep(s.finalsCourse, id, r)
     })
     spend('finals')
-    gainXp(first && good >= STEP_NEED ? 80 : good * 3, 'endgame')
+    gainXp(first && good >= STEP_NEED ? 80 : good * 3)
     setRes([...r])
   }} />
   const good = res.filter((x) => x.ok).length

@@ -8,6 +8,7 @@ import type { Meter } from './usage'
 import type { PlanId } from '../config/plans'
 import type { Tour } from './skills'
 import type { Last } from './aprendizado'
+import type { Missao } from './missao'
 import { useSyncExternalStore } from 'react'
 import { compareBackup, sanitizeState, readBackup, writeBackup, restore } from './sanitize'
 import { srsReview, type SrsItem } from './srs'
@@ -74,14 +75,6 @@ export interface DiaryEntry {
   loss: number
   wp: number
 }
-export interface Mission {
-  id: string
-  label: string
-  target: number
-  progress: number
-  xp: number
-  kind: 'puzzles' | 'review' | 'endgame' | 'lesson' | 'study'
-}
 export interface StudyRef {
   id: string
   title: string
@@ -97,7 +90,10 @@ export interface State {
   xp: number
   streak: { days: number; last: string }
   activity: Record<string, number> // AAAA-MM-DD → xp do dia
-  missions: { day: string; list: Mission[] }
+  /** A missão do dia, com o que já foi treinado em cada passo. */
+  missao: Missao
+  /** Bandeiras ganhas: AAAA-MM-DD → nome da missão. */
+  bandeiras: Record<string, string>
   puzzle: { rating: number; attempts: number; solved: number; byTheme: Record<string, { ok: number; total: number }>; seen: Record<string, number>; best: { rush: number } }
   /** Treino "Penduradas": seen guarda a data, negativa se errou. */
   hang: { level: number; ok: number; total: number; best: number; seen: Record<string, number> }
@@ -136,8 +132,8 @@ export interface State {
   /** Desafio da semana: semana + divisão. */
   challenge: Record<string, { ok: number; secs: number; at: number }>
   tour?: Tour
-  /** Plano do dia: tempo escolhido e tarefas abertas hoje. */
-  plan: { minutes: number; day: string; done: string[] }
+  /** Tempo de treino por dia. */
+  plan: { minutes: number }
   /** Desfechos por dia e área, na ordem de OUTCOMES. */
   learn: Record<string, Record<string, number[]>>
   /** Última posição aberta num treino, para continuar de onde parou. */
@@ -166,7 +162,8 @@ const DEFAULT: State = {
   xp: 0,
   streak: { days: 0, last: '' },
   activity: {},
-  missions: { day: '', list: [] },
+  missao: { day: '', nome: '', por: '', passos: [], extras: [], cur: '' },
+  bandeiras: {},
   puzzle: { rating: 1200, attempts: 0, solved: 0, byTheme: {}, seen: {}, best: { rush: 0 } },
   hang: { level: 1, ok: 0, total: 0, best: 0, seen: {} },
   srs: {},
@@ -191,7 +188,7 @@ const DEFAULT: State = {
   checks: {},
   skills: {},
   challenge: {},
-  plan: { minutes: 20, day: '', done: [] },
+  plan: { minutes: 20 },
   learn: {},
   origin: { visits: {} },
   settings: { sound: true, coords: true, boardTheme: 'verde', pieceAnim: true },
@@ -272,7 +269,6 @@ export function setDemo(on: boolean) {
     void _p
     state = { ...state, settings: prefs, origin: keep.origin }
   }
-  ensureMissions()
   subs.forEach((f) => f())
 }
 export function useStore<T>(sel: (s: State) => T): T {
@@ -341,7 +337,7 @@ export function streakHolds(last: string, day: string, c: Ciclos): boolean {
   for (let d = addDays(last, 1); d < day; d = addDays(d, 1)) if (!rest.has(d)) return false
   return true
 }
-export function gainXp(amount: number, kind?: Mission['kind']) {
+export function gainXp(amount: number) {
   setState((s) => {
     s.xp += amount
     const d = today()
@@ -351,19 +347,13 @@ export function gainXp(amount: number, kind?: Mission['kind']) {
       s.streak.days = streakHolds(s.streak.last, d, s.ciclos) ? s.streak.days + 1 : 1
       s.streak.last = d
     }
-    if (kind && s.missions.day === d) {
-      for (const m of s.missions.list) if (m.kind === kind && m.progress < m.target) {
-        m.progress++
-        if (m.progress === m.target) s.xp += m.xp
-      }
-    }
   })
 }
 /** XP que não se repete: paga só se `mark` passar do que já foi pago nessa chave. Diz se pagou. */
-export function gainOnce(key: string, mark: number, amount: number, kind?: Mission['kind']): boolean {
+export function gainOnce(key: string, mark: number, amount: number): boolean {
   if (mark <= (state.paid[key] ?? 0)) return false
   setState((s) => { s.paid = { ...s.paid, [key]: mark } })
-  gainXp(amount, kind)
+  gainXp(amount)
   return true
 }
 /** O dia de hoje, que vira sozinho à meia-noite mesmo com a página aberta. */
@@ -373,25 +363,6 @@ export function useToday(): string {
     document.addEventListener('visibilitychange', cb)
     return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', cb) }
   }, today)
-}
-
-export function ensureMissions() {
-  const d = today()
-  if (state.missions.day === d) return
-  const pool: Omit<Mission, 'progress'>[] = [
-    { id: 'p5', label: 'Resolva 5 puzzles', target: 5, xp: 40, kind: 'puzzles' },
-    { id: 'p10', label: 'Resolva 10 puzzles', target: 10, xp: 70, kind: 'puzzles' },
-    { id: 'rv', label: 'Revise 1 partida com o motor', target: 1, xp: 50, kind: 'review' },
-    { id: 'eg', label: 'Complete 1 final teórico', target: 1, xp: 50, kind: 'endgame' },
-    { id: 'ls', label: 'Faça 1 lição de estratégia', target: 1, xp: 40, kind: 'lesson' },
-    { id: 'st', label: 'Estude 1 capítulo', target: 1, xp: 30, kind: 'study' },
-  ]
-  // sorteio determinístico pelo dia
-  const seed = [...d].reduce((a, c) => a * 31 + c.charCodeAt(0), 7)
-  const pick = [pool[seed % 2], pool[2 + (seed % 2)], pool[4 + ((seed >> 2) % 2)]]
-  setState((s) => {
-    s.missions = { day: d, list: pick.map((m) => ({ ...m, progress: 0 })) }
-  })
 }
 
 /* ───────────── revisões ───────────── */

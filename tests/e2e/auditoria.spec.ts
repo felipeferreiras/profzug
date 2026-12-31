@@ -92,7 +92,7 @@ test('W2: ciclo fechado na segunda às 22h: terça de descanso, ciclo 2 na quart
   await page.clock.setFixedTime(new Date('2026-12-08T12:00:00-03:00'))
   await page.goto('/#/inicio')
   await page.reload()
-  await expect(page.getByText(/Em pausa: hoje é o descanso integral/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sem missão hoje' })).toBeVisible()
   await page.goto('/#/taticas/ciclos')
   await expect(page.getByRole('button', { name: 'Começar o ciclo 2' })).toHaveCount(0)
   await page.clock.setFixedTime(new Date('2026-12-08T23:59:30-03:00'))

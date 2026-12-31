@@ -23,8 +23,8 @@ const DATA_SINAL = /\.seen\.[^.]*$/
 const INTEIRO: [RegExp, (v: Obj) => number][] = [
   [/^(srs|repertoire)\.|^finals\.[^.]*\.srs$/, (v) => Number(v.last ?? 0) || Number(v.reps ?? 0)],
   [/^streak$/, (v) => Date.parse(String(v.last)) / 864e5 + Number(v.days) / 1e6 || 0],
-  [/^missions$/, (v) => (Date.parse(String(v.day)) || 0) + (Array.isArray(v.list) ? v.list.reduce((a: number, m: Obj) => a + Number(m.progress ?? 0), 0) : 0)],
-  [/^plan$/, (v) => (Date.parse(String(v.day)) || 0) + (Array.isArray(v.done) ? v.done.length : 0)],
+  // missão de dias diferentes: a mais nova; do mesmo dia, a que andou mais. As bandeiras se juntam à parte
+  [/^missao$/, (v) => (Date.parse(String(v.day)) || 0) + (Array.isArray(v.passos) ? v.passos.reduce((a: number, p: Obj) => a + Number(p.feitos ?? 0) * 30 + Number(p.secs ?? 0), 0) : 0)],
   [/^(checks|skills|challenge)\.|^tour$|^last$/, (v) => Number(v.at ?? 0)],
   [/^finalsReal\./, (v) => Number(v.n ?? 0)],
   [/^profile$/, (v) => Number(v.scannedAt ?? 0)],
@@ -48,7 +48,7 @@ export function juntar(base: unknown, meu: unknown, dele: unknown, caminho = '',
     if (caminho === 'puzzle.rating') return semBase ? Math.max(meu, dele) : Math.max(100, Math.round(meu + dele - b))
     if (SOMA.test(caminho)) return Math.max(meu, dele, meu + dele - b)
     if (DATA_SINAL.test(caminho)) return Math.abs(meu) >= Math.abs(dele) ? meu : dele
-    return caminho.startsWith('settings.') || caminho === 'finalsCourse.level' ? meu : Math.max(meu, dele)
+    return caminho.startsWith('settings.') || caminho === 'finalsCourse.level' || caminho === 'plan.minutes' ? meu : Math.max(meu, dele)
   }
   if (Array.isArray(meu) && Array.isArray(dele)) {
     const b = Array.isArray(base) ? base : []

@@ -3,5 +3,5 @@ const box = () => { const m = new Map<string, string>(); return { getItem: (k: s
 const g = globalThis as Record<string, unknown>
 g.localStorage = box()
 g.sessionStorage = box()
-g.window = { setTimeout, clearTimeout, addEventListener: () => {} }
+g.window = { location: { hash: '' }, setTimeout, clearTimeout, addEventListener: () => {} }
 g.document = { hidden: false, addEventListener: () => {} }

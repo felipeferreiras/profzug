@@ -68,7 +68,7 @@ export function Replay({ recs, args }: { recs: GameRecord[]; args: string[] }) {
           v.total++
           if (ok) v.ok++
         })
-        if (ok) gainXp(20, 'endgame')
+        if (ok) gainXp(20)
       }} />
     </div>
   )

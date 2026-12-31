@@ -1,5 +1,6 @@
 /** O que o aluno resolveu sozinho e onde precisou de ajuda. Conta uma vez por exercício, no desfecho. */
 import { addDays } from './ciclos'
+import { treinou } from './missao'
 import { getState, setState, today, type State } from './store'
 
 export const OUTCOMES = ['primeira', 'dica', 'nova', 'solucao', 'erro'] as const
@@ -29,7 +30,11 @@ export function addOutcome(learn: State['learn'], area: Area, o: Outcome, day: s
   out[day] = { ...out[day], [area]: row }
   return out
 }
-export const logOutcome = (area: Area, o: Outcome) => setState((s) => { s.learn = addOutcome(s.learn, area, o, today()) })
+export function logOutcome(area: Area, o: Outcome) {
+  setState((s) => { s.learn = addOutcome(s.learn, area, o, today()) })
+  // olhar a solução não é treinar: não fecha passo da missão
+  if (o !== 'solucao') treinou(1)
+}
 
 /** Soma dos últimos `days` dias, de uma área ou de todas. */
 export function learned(learn: State['learn'], day: string, days: number, area?: Area): Counts {
