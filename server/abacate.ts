@@ -88,8 +88,8 @@ export function fimDoCiclo(r: Pick<Remota, 'currentPeriodEnd' | 'trialEndsAt' | 
   return agora
 }
 
-/** Consulta a assinatura de um pedido e grava o que vale. `corte` diz se um cancelamento vale já. */
-export async function conferir(env: Env, pool: Pool, pedidoId: string, corte?: 'NOW' | 'NEXT_CYCLE' | null): Promise<void> {
+/** Consulta a assinatura de um pedido e grava o que vale. `corte` diz se um cancelamento vale já; `devolvido`, que o dinheiro voltou. */
+export async function conferir(env: Env, pool: Pool, pedidoId: string, corte?: 'NOW' | 'NEXT_CYCLE' | null, devolvido = false): Promise<void> {
   const ped = (await pool.query<{ user_id: string; oferta: string; teste: boolean }>('update pedido set conferido = now() where id = $1 returning user_id, oferta, teste', [pedidoId])).rows[0]
   const of = OFERTAS.find((o) => o.id === ped?.oferta)
   if (!ped || !of || ped.teste !== ehTeste(env)) return
@@ -97,15 +97,16 @@ export async function conferir(env: Env, pool: Pool, pedidoId: string, corte?: '
   if (!r || r.status === 'PENDING' || r.devMode !== ped.teste) return
   const fim = fimDoCiclo(r, of.ciclo)
   const viva = r.status === 'ACTIVE'
-  const ate = viva ? fim + FOLGA : (corte ?? r.cancelPolicy) === 'NOW' ? Date.now() : fim
-  // uma assinatura cancelada não volta: aviso atrasado pode encurtar o prazo, nunca esticar
+  const ate = viva ? fim + FOLGA : devolvido || (corte ?? r.cancelPolicy) === 'NOW' ? Date.now() : fim
+  // uma assinatura cancelada não volta: aviso atrasado pode encurtar o prazo, nunca esticar.
+  // cancelada pelo site (fica): para eles vale na hora, mas o aluno mantém o que já pagou, salvo reembolso
   await pool.query(
     `insert into assinatura (id, pedido_id, user_id, teste, plano, status, ate, renova) values ($1, $2, $3, $4, $5, $6, to_timestamp($7::double precision / 1000), $8)
      on conflict (id) do update set atualizada = now(),
-       ate = case when assinatura.status = 'CANCELLED' then least(assinatura.ate, excluded.ate) else excluded.ate end,
+       ate = case when assinatura.fica is not null and excluded.status = 'CANCELLED' and not $9 then least(assinatura.ate, assinatura.fica) when assinatura.status = 'CANCELLED' then least(assinatura.ate, excluded.ate) else excluded.ate end,
        status = case when assinatura.status = 'CANCELLED' then assinatura.status else excluded.status end,
        renova = assinatura.status <> 'CANCELLED' and excluded.renova`,
-    [r.id, pedidoId, ped.user_id, ped.teste, of.plano, r.status, ate, viva])
+    [r.id, pedidoId, ped.user_id, ped.teste, of.plano, r.status, ate, viva, devolvido])
 }
 
 export interface Situacao { plano: 'gratis' | 'aluno' | 'pro'; ate?: number; renova?: boolean; oferta?: string }
@@ -170,6 +171,32 @@ export async function portal(env: Env, pool: Pool, user: string): Promise<{ url:
   return { url: p.url }
 }
 
+/** Cancela pelo site: não há cobrança nova, e o plano segue até o fim do que já foi pago. */
+export async function cancelar(env: Env, pool: Pool, user: string): Promise<{ ok: true }> {
+  const { rows } = modo(env) ? await pool.query<{ id: string; oferta: string }>(`select a.id, p.oferta from assinatura a join pedido p on p.id = a.pedido_id where a.user_id = $1 and a.teste = $2 and a.renova`, [user, ehTeste(env)]) : { rows: [] }
+  if (!rows.length) throw new Aviso(404, 'Não há assinatura para cancelar.')
+  for (const a of rows) {
+    const ver = () => api<Remota>(env, `/subscriptions/get?id=${encodeURIComponent(a.id)}`)
+    const r = await ver()
+    const ciclo = OFERTAS.find((o) => o.id === a.oferta)?.ciclo
+    if (!r || !ciclo) throw new Aviso(502, 'O Abacate Pay não encontrou a assinatura. Nada foi cancelado.')
+    // guarda o prazo antes: o aviso deles pode chegar antes da resposta
+    await pool.query('update assinatura set fica = to_timestamp($2::double precision / 1000) where id = $1', [a.id, fimDoCiclo(r, ciclo)])
+    if (r.status !== 'CANCELLED') {
+      const feito = await api<Remota>(env, '/subscriptions/cancel', { id: a.id }).catch(async (e: unknown) => {
+        // a resposta pode ter se perdido depois de cancelar: pergunta antes de dizer que falhou
+        const s = await ver().catch(() => undefined)
+        if (s?.status === 'CANCELLED') return s
+        if (s) await pool.query('update assinatura set fica = null where id = $1 and renova', [a.id])
+        throw e
+      })
+      if (feito?.status !== 'CANCELLED') throw new Aviso(502, 'O Abacate Pay ainda não confirmou o cancelamento. Atualize a página em alguns minutos para conferir.')
+    }
+    await pool.query(`update assinatura set status = 'CANCELLED', renova = false, ate = least(ate, fica), atualizada = now() where id = $1`, [a.id])
+  }
+  return { ok: true }
+}
+
 /** Antes de apagar a conta: encerra as cobranças. Se não der, a conta não é apagada, para ninguém seguir pagando sem conta. */
 export async function encerrar(env: Env, pool: Pool, user: string) {
   // pagou agora há pouco e o aviso ainda não chegou
@@ -205,7 +232,7 @@ export async function receberAviso(env: Env, pool: Pool, req: Request, corpo: Ar
     const pol = ev.data?.subscription?.cancelPolicy
     // se a consulta falhar, o erro sobe, eles recebem 5xx e mandam de novo
     if (!ped) console.error('aviso de pedido que não está aqui; se a conta foi excluída, confira no painel do Abacate Pay', ev.event)
-    else await conferir(env, pool, ped.id, ev.event === 'subscription.cancelled' && (pol === 'NOW' || pol === 'NEXT_CYCLE') ? pol : null)
+    else await conferir(env, pool, ped.id, ev.event === 'subscription.cancelled' && (pol === 'NOW' || pol === 'NEXT_CYCLE') ? pol : null, ev.event === 'checkout.refunded')
   }
   // só depois de dar certo
   await pool.query('insert into aviso (id, evento) values ($1, $2) on conflict do nothing', [ev.id.slice(0, 200), ev.event.slice(0, 80)])

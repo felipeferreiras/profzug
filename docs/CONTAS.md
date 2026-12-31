@@ -48,6 +48,7 @@ Os produtos de teste são criados sozinhos, com nome "TESTE" e valor fictício. 
 
 - Assinatura de teste não vale quando o pagamento real é ligado.
 - O aviso precisa do segredo e da assinatura do corpo. Mesmo assim, só faz o servidor perguntar à API.
+- Cancelar em *Conta* para a cobrança e mantém o plano até o fim do período pago. Cancelar pelo painel do Abacate Pay, ou reembolsar, corta na hora.
 - Excluir a conta cancela a assinatura antes. Se o cancelamento falhar, a conta não é excluída.
 - Login do Lichess, proxy e simulação de plano nunca saem do aparelho.
 - Os testes (`tests/contas.test.ts`, `tests/juntar.test.ts`, `tests/e2e/contas.spec.ts`) e o Abacate Pay de mentira (`tests/abacate-falso.ts`) não usam chave nenhuma.

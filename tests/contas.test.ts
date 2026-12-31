@@ -192,6 +192,40 @@ test('assinar em teste: aviso libera o plano, repetido não muda nada, e cancela
   assert.equal((await c.pedir('conta')).d.assinatura.plano, 'gratis', 'aviso atrasado não devolve o prazo')
 })
 
+test('cancelar pelo site: para a cobrança, mantém o que foi pago, e só reembolso corta antes', async () => {
+  const c = await criar('cancela@exemplo.com')
+  assert.equal((await c.pedir('cancelar', {})).status, 404)
+  assert.equal((await cliente(env, pool).pedir('cancelar', {})).status, 401)
+  const assina = async () => { const b = (await c.pedir('assinar', { oferta: 'aluno-mensal' })).d.url.split('/pay/')[1]; await ab.pagar(b); return ab.checkouts.get(b)! }
+  const ck = await assina()
+  const antes = (await c.pedir('conta')).d.assinatura
+  // recusou: continua ativa, e um cancelamento posterior pelo painel deles vale na hora
+  ab.st.recusa = { rota: '/subscriptions/cancel', status: 500, erro: 'x' }
+  assert.equal((await c.pedir('cancelar', {})).status, 502)
+  ab.st.recusa = null
+  assert.equal((await c.pedir('conta')).d.assinatura.renova, true)
+  assert.equal((await pool.query('select fica from assinatura where id = $1', [ck.sub])).rows[0].fica, null)
+  // o aviso com "vale já" chega antes da resposta, e a resposta ainda se perde
+  ab.st.perder = true
+  assert.equal((await c.pedir('cancelar', {})).status, 200)
+  ab.st.perder = false
+  assert.equal(ab.subs.get(ck.sub!)!.status, 'CANCELLED')
+  const s = (await c.pedir('conta')).d.assinatura
+  assert.equal(s.plano, 'aluno')
+  assert.equal(s.renova, false)
+  assert.equal(s.ate, antes.ate)
+  await ab.mandar('subscription.cancelled', ck, { policy: 'NOW' })
+  assert.equal((await c.pedir('conta')).d.assinatura.ate, antes.ate, 'aviso repetido não encurta')
+  assert.equal((await c.pedir('cancelar', {})).status, 404)
+  await ab.mandar('checkout.refunded', ck)
+  assert.equal((await c.pedir('conta')).d.assinatura.plano, 'gratis')
+  // assinou de novo e o dono cancelou pelo painel: vale na hora
+  const ck2 = await assina()
+  Object.assign(ab.subs.get(ck2.sub!)!, { status: 'CANCELLED', cancelPolicy: 'NOW' })
+  await ab.mandar('subscription.cancelled', ck2, { policy: 'NOW' })
+  assert.equal((await c.pedir('conta')).d.assinatura.plano, 'gratis')
+})
+
 test('aviso perdido: a volta do pagamento confere na hora', async () => {
   const c = await criar('perdido@exemplo.com')
   const bill = (await c.pedir('assinar', { oferta: 'pro-anual' })).d.url.split('/pay/')[1]

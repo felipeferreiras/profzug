@@ -12,7 +12,7 @@ export async function abacateFalso(porta: number, aviso: { url: string; segredo:
   const checkouts = new Map<string, Checkout>()
   const subs = new Map<string, Sub>()
   const chamadas: string[] = []
-  const st = { fora: false, avisar: true, recusa: null as null | { rota: string; status: number; erro: string } }
+  const st = { fora: false, avisar: true, perder: false, recusa: null as null | { rota: string; status: number; erro: string } }
   let n = 0
   const base = `http://127.0.0.1:${porta}`
   const mandar = async (event: string, c: Checkout, extra: { id?: string; policy?: string | null; segredo?: string; estragar?: boolean; devMode?: boolean } = {}) => {
@@ -56,7 +56,7 @@ export async function abacateFalso(porta: number, aviso: { url: string; segredo:
           return ok({ id: c.id, url: `${base}/pay/${c.id}`, status: 'PENDING' })
         }
         case '/subscriptions/get': { const c = [...checkouts.values()].find((x) => x.externalId === u.searchParams.get('externalId')); const s = subs.get(u.searchParams.get('id') ?? c?.sub ?? ''); return s ? ok(s) : nao(404, 'Subscription not found') }
-        case '/subscriptions/cancel': { const s = subs.get(b.id); if (!s) return nao(404, 'Subscription not found'); s.status = 'CANCELLED'; return ok(s) }
+        case '/subscriptions/cancel': { const s = subs.get(b.id); if (!s) return nao(404, 'Subscription not found'); s.status = 'CANCELLED'; s.cancelPolicy = 'NOW'; if (st.avisar) await mandar('subscription.cancelled', checkouts.get(s.checkoutId)!, { policy: 'NOW' }); return st.perder ? nao(500, 'caiu') : ok(s) }
         case '/customer-portal/create': if (![...subs.values()].some((x) => x.checkoutId === b.checkoutId && x.customerId === b.customerId)) return nao(400, 'Customer has no payment for this checkout'); return ok({ url: `${base}/portal/${b.checkoutId}` })
         default: return nao(404, 'rota')
       }

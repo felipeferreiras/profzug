@@ -22,6 +22,8 @@ create table assinatura (id text primary key, pedido_id text not null references
 create index assinatura_user_idx on assinatura (user_id);
 create table aviso (id text primary key, evento text not null, recebido timestamptz not null default now());
 `,
+  // cancelou pelo site: até quando fica com o plano que já pagou
+  `alter table assinatura add column fica timestamptz`,
 ]
 
 export async function transacao<T>(pool: Pool, fn: (c: PoolClient) => Promise<T>): Promise<T> {

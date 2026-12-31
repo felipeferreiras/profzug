@@ -107,4 +107,5 @@ export async function excluir(password: string) {
 }
 export const buscarOfertas = () => pedir<{ teste: boolean; ofertas: Oferta[] }>('ofertas')
 export const assinar = async (oferta: string) => { location.href = (await pedir<{ url: string }>('assinar', { oferta })).url }
+export const cancelar = async () => { await pedir('cancelar', { cancelar: true }); await carregar() }
 export const abrirPortal = async () => { location.href = (await pedir<{ url: string }>('portal', { abrir: true })).url }
