@@ -135,6 +135,16 @@ test('no Modo Teste, a recusa do Abacate Pay aparece com o motivo, sem chave nem
   assert.equal((await c.pedir('assinar', { oferta: 'aluno-mensal' })).status, 200)
 })
 
+test('quem paga com outro e-mail ou CPF ainda abre a página de cancelamento', async () => {
+  const c = await criar('outro@exemplo.com')
+  const bill = (await c.pedir('assinar', { oferta: 'aluno-mensal' })).d.url.split('/pay/')[1]
+  await ab.pagar(bill, 'cust_de_outro_cpf')
+  assert.equal((await c.pedir('conta')).d.assinatura.plano, 'aluno')
+  const p = await c.pedir('portal', { abrir: true })
+  assert.equal(p.status, 200)
+  assert.match(p.d.url, new RegExp(`/portal/${bill}$`))
+})
+
 test('assinar em teste: aviso libera o plano, repetido não muda nada, e cancelar respeita o prazo', async () => {
   esquecerOfertas()
   const c = await criar('paga@exemplo.com')

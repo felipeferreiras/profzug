@@ -69,7 +69,7 @@ export async function ofertas(env: Env): Promise<OfertaPronta[]> {
 }
 
 /* ───────────── assinatura ───────────── */
-interface Remota { id: string; status: 'PENDING' | 'ACTIVE' | 'CANCELLED'; createdAt: string; devMode: boolean; currentPeriodEnd?: string | null; trialEndsAt?: string | null; cancelPolicy?: string | null }
+interface Remota { id: string; customerId?: string; checkoutId?: string | null; status: 'PENDING' | 'ACTIVE' | 'CANCELLED'; createdAt: string; devMode: boolean; currentPeriodEnd?: string | null; trialEndsAt?: string | null; cancelPolicy?: string | null }
 
 /** Fim do ciclo pago. Se a API não disser, conta os ciclos a partir da contratação. */
 export function fimDoCiclo(r: Pick<Remota, 'currentPeriodEnd' | 'trialEndsAt' | 'createdAt'>, ciclo: Oferta['ciclo'], agora = Date.now()): number {
@@ -160,10 +160,12 @@ const paginaDeles = (env: Env, url: string) => { try { const u = new URL(url); r
 
 /** Página do Abacate Pay em que o aluno troca o cartão, cancela e vê os pagamentos. */
 export async function portal(env: Env, pool: Pool, user: string): Promise<{ url: string }> {
-  const r = (await pool.query<{ checkout_id: string; cliente_id: string }>(
-    `select p.checkout_id, c.cliente_id from assinatura a join pedido p on p.id = a.pedido_id join cliente c on c.user_id = a.user_id and c.teste = a.teste where a.user_id = $1 and a.teste = $2 order by a.renova desc, a.ate desc limit 1`, [user, ehTeste(env)])).rows[0]
+  const r = (await pool.query<{ id: string; checkout_id: string; cliente_id: string }>(
+    `select a.id, p.checkout_id, c.cliente_id from assinatura a join pedido p on p.id = a.pedido_id join cliente c on c.user_id = a.user_id and c.teste = a.teste where a.user_id = $1 and a.teste = $2 order by a.renova desc, a.ate desc limit 1`, [user, ehTeste(env)])).rows[0]
   if (!r || !modo(env)) throw new Aviso(404, 'Não há assinatura nesta conta.')
-  const p = await api<{ url: string }>(env, '/customer-portal/create', { customerId: r.cliente_id, checkoutId: r.checkout_id })
+  // quem digita outro e-mail ou CPF na página de pagamento vira outro cliente lá: vale o que consta na assinatura
+  const s = await api<Remota>(env, `/subscriptions/get?id=${encodeURIComponent(r.id)}`)
+  const p = await api<{ url: string }>(env, '/customer-portal/create', { customerId: s?.customerId ?? r.cliente_id, checkoutId: s?.checkoutId ?? r.checkout_id })
   if (!p?.url || !paginaDeles(env, p.url)) throw new Aviso(502, 'O Abacate Pay não devolveu a página da assinatura.')
   return { url: p.url }
 }

@@ -21,8 +21,9 @@ export async function abacateFalso(porta: number, aviso: { url: string; segredo:
     const sig = createHmac('sha256', PUBLICA).update(corpo).digest('base64')
     return (await fetch(aviso.url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-webhook-secret': extra.segredo ?? aviso.segredo, 'x-webhook-signature': sig }, body: extra.estragar ? corpo.replace('"devMode":true', '"devMode":true ') : corpo })).status
   }
-  const pagar = async (id: string) => {
+  const pagar = async (id: string, outro?: string) => {
     const c = checkouts.get(id)!
+    if (outro) c.customerId = outro
     c.sub = `subs_${++n}`
     subs.set(c.sub, { id: c.sub, checkoutId: c.id, customerId: c.customerId, status: 'ACTIVE', createdAt: new Date().toISOString(), devMode: true, currentPeriodEnd: new Date(Date.now() + 30 * 864e5).toISOString() })
     return st.avisar ? mandar('subscription.completed', c) : 0
@@ -54,9 +55,9 @@ export async function abacateFalso(porta: number, aviso: { url: string; segredo:
           checkouts.set(c.id, c)
           return ok({ id: c.id, url: `${base}/pay/${c.id}`, status: 'PENDING' })
         }
-        case '/subscriptions/get': { const c = [...checkouts.values()].find((x) => x.externalId === u.searchParams.get('externalId')); const s = c?.sub && subs.get(c.sub); return s ? ok(s) : nao(404, 'Subscription not found') }
+        case '/subscriptions/get': { const c = [...checkouts.values()].find((x) => x.externalId === u.searchParams.get('externalId')); const s = subs.get(u.searchParams.get('id') ?? c?.sub ?? ''); return s ? ok(s) : nao(404, 'Subscription not found') }
         case '/subscriptions/cancel': { const s = subs.get(b.id); if (!s) return nao(404, 'Subscription not found'); s.status = 'CANCELLED'; return ok(s) }
-        case '/customer-portal/create': return ok({ url: `${base}/portal/${b.checkoutId}` })
+        case '/customer-portal/create': if (![...subs.values()].some((x) => x.checkoutId === b.checkoutId && x.customerId === b.customerId)) return nao(400, 'Customer has no payment for this checkout'); return ok({ url: `${base}/portal/${b.checkoutId}` })
         default: return nao(404, 'rota')
       }
     })().catch((e) => r.writeHead(500).end(String(e)))
