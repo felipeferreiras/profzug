@@ -24,6 +24,12 @@ create table aviso (id text primary key, evento text not null, recebido timestam
 `,
   // cancelou pelo site: até quando fica com o plano que já pagou
   `alter table assinatura add column fica timestamptz`,
+  // a Stripe entra no lugar do Abacate Pay; o que veio de lá (só testes) fica guardado e não conta. `fica` e a tabela `aviso` não são mais usadas
+  `
+alter table pedido add column casa text not null default 'abacate';
+alter table assinatura add column casa text not null default 'abacate';
+create table cliente_stripe (user_id text not null references "user" ("id") on delete cascade, teste boolean not null, cliente_id text not null, primary key (user_id, teste));
+`,
 ]
 
 export async function transacao<T>(pool: Pool, fn: (c: PoolClient) => Promise<T>): Promise<T> {

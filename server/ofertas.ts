@@ -1,4 +1,4 @@
-/** O que pode ser assinado. O preço não fica aqui: quem manda é o produto cadastrado no painel do Abacate Pay. */
+/** O que pode ser assinado. O preço não fica aqui: quem manda é o preço cadastrado no painel da Stripe. */
 import type { PlanId } from '../src/config/plans.ts'
 
 export interface Oferta { id: string; plano: PlanId; ciclo: 'MONTHLY' | 'ANNUALLY'; nome: string; /** centavos: valor de mentira, só para o Modo Teste */ ficticio: number }

@@ -12,7 +12,7 @@ export interface Dados {
   email?: boolean
   pagamento?: 'teste' | 'real' | null
   user?: { id: string; nome: string; email: string } | null
-  assinatura?: { plano: PlanId; ate?: number; renova?: boolean; oferta?: string }
+  assinatura?: { plano: PlanId; ate?: number; renova?: boolean; atraso?: boolean; oferta?: string }
 }
 export interface Oferta { id: string; plano: PlanId; ciclo: 'MONTHLY' | 'ANNUALLY'; centavos: number }
 interface Est { d: Dados | null; falhou: boolean; nuvem: 'parada' | 'indo' | 'ok' | 'erro' | 'escolher'; em?: number; aviso?: string; outroDono?: boolean }
@@ -108,4 +108,5 @@ export async function excluir(password: string) {
 export const buscarOfertas = () => pedir<{ teste: boolean; ofertas: Oferta[] }>('ofertas')
 export const assinar = async (oferta: string) => { location.href = (await pedir<{ url: string }>('assinar', { oferta })).url }
 export const cancelar = async () => { await pedir('cancelar', { cancelar: true }); await carregar() }
+export const retomar = async () => { await pedir('retomar', { retomar: true }); await carregar() }
 export const abrirPortal = async () => { location.href = (await pedir<{ url: string }>('portal', { abrir: true })).url }

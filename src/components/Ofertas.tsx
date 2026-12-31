@@ -21,7 +21,7 @@ export default function Ofertas() {
   return (
     <section className="mt-g" aria-labelledby="assinar">
       <h2 className="sec" id="assinar">Assinar</h2>
-      {l?.teste && <div className="notice"><b>Modo Teste.</b> Os valores são fictícios e ninguém é cobrado. Na página do Abacate Pay, use um cartão de teste, nunca o seu.</div>}
+      {l?.teste && <div className="notice"><b>Modo Teste.</b> Os valores são fictícios e ninguém é cobrado. Na página da Stripe, use um cartão de teste, nunca o seu.</div>}
       {err && <div className="notice err mt" role="alert">{err}</div>}
       {l && !l.ofertas.length && <p>Ainda não há plano à venda.</p>}
       {a?.renova && <p>Você já assina o {PLANS[a.plano].name}. Para trocar, cancele em <a href="#/conta">Conta</a> e assine o outro.</p>}
@@ -29,7 +29,7 @@ export default function Ofertas() {
         <div className="card col mt">
           <h3 ref={titulo} tabIndex={-1}>Confira antes de pagar</h3>
           <p style={{ margin: 0 }}><b>Plano {PLANS[escolha.plano].name}</b>, {reais(escolha.centavos)} por {escolha.ciclo === 'MONTHLY' ? 'mês' : 'ano'}. Renova sozinho todo {escolha.ciclo === 'MONTHLY' ? 'mês' : 'ano'}, até você cancelar em Conta.</p>
-          <p style={{ margin: 0 }}>Na página de pagamento, use o mesmo e-mail da sua conta e confira se está escrito certo: <b style={{ overflowWrap: 'anywhere' }}>{d!.user.email}</b></p>
+          <p style={{ margin: 0 }}>O e-mail da assinatura é o da sua conta: <b style={{ overflowWrap: 'anywhere' }}>{d!.user.email}</b></p>
           <div className="row"><button className="btn pri" disabled={!!indo} onClick={() => ir(escolha.id)}>{indo ? 'Abrindo…' : 'Ir para o pagamento'}</button><button className="btn" disabled={!!indo} onClick={() => { setErr(''); setEscolha(null) }}>Voltar</button></div>
         </div>
       ) : <div className="grid g2 mt">
@@ -47,7 +47,7 @@ export default function Ofertas() {
           )
         })}
       </div>}
-      <p className="small muted mt">O pagamento é feito na página do Abacate Pay. Os dados do cartão não passam por aqui. Renova sozinho até você cancelar.</p>
+      <p className="small muted mt">O pagamento é feito na página da Stripe. Os dados do cartão não passam por aqui. Renova sozinho até você cancelar.</p>
     </section>
   )
 }

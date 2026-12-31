@@ -11,7 +11,7 @@ export default defineConfig({
   use: { baseURL: 'http://127.0.0.1:4187', locale: 'pt-BR', timezoneId: 'America/Fortaleza', trace: 'on-first-retry' },
   webServer: [
     { command: 'node tests/e2e/servidor.mjs', url: 'http://127.0.0.1:4187', reuseExistingServer: !process.env.CI },
-    // o mesmo site com contas, banco em memória e um Abacate Pay de mentira
+    // o mesmo site com contas, banco em memória e uma Stripe de mentira
     { command: 'npx tsx tests/e2e/contas-servidor.ts', url: 'http://127.0.0.1:4188/api/conta', reuseExistingServer: !process.env.CI },
   ],
   projects: [

@@ -1,7 +1,7 @@
 /** Entrar, criar conta, guardar o progresso e cuidar da assinatura. */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { PLANS } from '../config/plans'
-import { abrirPortal, atualizar, cancelar, carregar, criar, entrar, excluir, novaSenha, pedirSenha, sair, trocarSenha, useConta } from '../lib/conta'
+import { abrirPortal, atualizar, cancelar, carregar, criar, entrar, excluir, novaSenha, pedirSenha, retomar, sair, trocarSenha, useConta } from '../lib/conta'
 import { go, toast } from '../lib/router'
 import { useDemo } from '../lib/store'
 
@@ -103,13 +103,14 @@ function Dentro({ pagamento }: { pagamento: boolean }) {
         </div>
         {d!.pagamento && a && (
           <div className="row">
-            <span className="grow">Plano {PLANS[a.plano].name}{d!.pagamento === 'teste' && a.plano !== 'gratis' && ' (teste)'}{a.ate && <span className="small muted"> · {a.renova ? `renova em ${dia(a.ate)}` : `cancelado, vale até ${dia(a.ate)}`}</span>}</span>
-            {a.plano === 'gratis' ? <a className="btn sm" href="#/planos">Ver planos</a> : <button className="btn sm" onClick={fazer(abrirPortal)}>Cartão e pagamentos</button>}
+            <span className="grow">Plano {PLANS[a.plano].name}{d!.pagamento === 'teste' && a.plano !== 'gratis' && ' (teste)'}{a.ate && <span className="small muted"> · {a.atraso ? `renovação recusada, vale até ${dia(a.ate)}` : a.renova ? `renova em ${dia(a.ate)}` : `cancelado, vale até ${dia(a.ate)}`}</span>}</span>
+            {a.plano === 'gratis' ? <a className="btn sm" href="#/planos">Ver planos</a> : <button className="btn sm" onClick={fazer(abrirPortal)}>Cartão e recibos</button>}
+            {a.plano !== 'gratis' && !a.renova && <button className="btn sm" onClick={fazer(async () => { await retomar(); toast('Assinatura retomada.') })}>Retomar assinatura</button>}
             {a.renova && <button className="btn sm ghost" aria-expanded={aba === 'cancelar'} onClick={() => { setErr(''); setAba(aba === 'cancelar' ? '' : 'cancelar') }}>Cancelar assinatura</button>}
           </div>
         )}
-        {a && a.plano !== 'gratis' && d!.pagamento && <p className="small muted" style={{ margin: 0 }}>Em Cartão e pagamentos, o Abacate Pay manda um código para o e-mail que você usou ao pagar.</p>}
-        {aba === 'cancelar' && a?.renova && <div className="notice"><Form botao="Confirmar cancelamento" extra={<button type="button" className="btn" onClick={() => setAba('')}>Manter plano</button>} onSend={async () => { await cancelar(); setAba(''); toast('Assinatura cancelada. Não haverá novas cobranças.') }}><b>Cancelar o plano {PLANS[a.plano].name}?</b><p style={{ margin: 0 }}>Não haverá novas cobranças.{a.ate && ` Você continua com o plano até ${dia(a.ate)}.`} Se mudar de ideia, é só assinar de novo.</p></Form></div>}
+        {a?.atraso && d!.pagamento && <div className="notice err" role="status">O cartão recusou a renovação. Troque-o em Cartão e recibos para não perder o plano.</div>}
+        {aba === 'cancelar' && a?.renova && <div className="notice"><Form botao="Confirmar cancelamento" extra={<button type="button" className="btn" onClick={() => setAba('')}>Manter plano</button>} onSend={async () => { await cancelar(); setAba(''); toast('Assinatura cancelada. Não haverá novas cobranças.') }}><b>Cancelar o plano {PLANS[a.plano].name}?</b><p style={{ margin: 0 }}>Não haverá novas cobranças.{a.atraso ? ' Como a última renovação não foi paga, o plano termina agora.' : a.ate && ` Você continua com o plano até ${dia(a.ate)}. Até lá, dá para retomar sem pagar de novo.`}</p></Form></div>}
         <div className="row">{([['senha', 'Trocar a senha'], ['sair', 'Sair'], ['excluir', 'Excluir a conta']] as const).map(([k, t]) => <button key={k} className="btn sm ghost" aria-expanded={aba === k} onClick={() => { setErr(''); setAba(aba === k ? '' : k) }}>{t}</button>)}</div>
         {aba === 'sair' && <div className="notice col"><span>O que fazer com o progresso que está neste navegador? Na conta ele continua.</span><div className="row"><button className="btn sm" onClick={fazer(() => sair())}>Sair e manter aqui</button><button className="btn sm" onClick={fazer(() => sair(true))}>Sair e apagar daqui</button></div></div>}
         {aba === 'senha' && <Form botao="Trocar a senha" onSend={async (f) => { await trocarSenha(v(f, 'atual'), v(f, 'nova')); setAba(''); toast('Senha trocada. Os outros aparelhos saíram da conta.') }}><Campo n="atual" t="Senha atual" type="password" autoComplete="current-password" /><Campo n="nova" t="Senha nova (10 caracteres ou mais)" type="password" autoComplete="new-password" minLength={10} maxLength={128} /></Form>}

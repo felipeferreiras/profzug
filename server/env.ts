@@ -14,15 +14,14 @@ export interface Env {
   /** envio de e-mail da Cloudflare */
   EMAIL?: { send(m: { to: string; from: string; subject: string; text: string }): Promise<unknown> }
   EMAIL_DE?: string
-  ABACATE_CHAVE?: string
-  /** segredo combinado com o Abacate Pay ao cadastrar o aviso: 32 caracteres ou mais */
-  ABACATE_AVISO?: string
+  /** chave secreta da Stripe: sk_test_… no Modo Teste */
+  STRIPE_CHAVE?: string
+  /** segredo do aviso (webhook), que a Stripe mostra ao cadastrá-lo: whsec_… */
+  STRIPE_AVISO?: string
   /** 'sim' aceita chave de produção. Sem isso, só a de teste funciona */
   PAGAMENTO_REAL?: string
-  /** 'sim' quando o Pix Automático for liberado na conta do Abacate Pay */
-  ABACATE_PIX?: string
-  /** só nos testes: endereço que imita o Abacate Pay */
-  ABACATE_API?: string
+  /** só nos testes: endereço que imita a Stripe */
+  STRIPE_API?: string
 }
 export const temEmail = (e: Env) => !!(e.EMAIL && e.EMAIL_DE)
 /** Sem convite e sem abertura explícita, ninguém se cadastra. */

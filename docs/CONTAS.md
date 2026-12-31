@@ -4,7 +4,7 @@ Tudo fica desligado até as chaves existirem. Sem elas (é o caso da Vercel), `/
 
 - **Cloudflare**: entrega o site e roda o servidor (`server/worker.ts`).
 - **Neon**: banco Postgres. As tabelas são criadas sozinhas na primeira visita.
-- **Abacate Pay**: página de pagamento, assinaturas e portal do cliente.
+- **Stripe**: página de pagamento, assinaturas e portal do cliente. Aceita pessoa física (CPF).
 
 Nenhuma chave entra no repositório nem em conversa: só no painel da Cloudflare, como *Secret*.
 
@@ -21,10 +21,10 @@ Nenhuma chave entra no repositório nem em conversa: só no painel da Cloudflare
    | `CONVITE` | código que você dá a quem pode criar conta (8 caracteres ou mais) |
 
    Aqui as contas já funcionam.
-4. **Abacate Pay**, com o Modo Teste ligado: em *Integração → Chaves de API*, crie uma chave **v2** (pede verificação em duas etapas) com `SUBSCRIPTION:CREATE`, `SUBSCRIPTION:READ`, `SUBSCRIPTION:DELETE`, `CUSTOMER:CREATE`, `PRODUCT:CREATE` e `PRODUCT:READ`. Salve como `ABACATE_CHAVE`.
-5. Em *Integração → Webhooks*, crie um **v2** para `https://ENDERECO/api/abacate/aviso`, com um segredo aleatório de 32 caracteres ou mais, e marque os eventos `subscription.*` e `checkout.refunded`/`checkout.disputed`. Salve o mesmo segredo como `ABACATE_AVISO`.
+4. **Stripe**, na área de teste (*sandbox*): em *Developers → API keys*, copie a **chave secreta** (`sk_test_…`) e salve como `STRIPE_CHAVE`.
+5. Em *Developers → Webhooks*, crie um destino para `https://ENDERECO/api/stripe/aviso` com os eventos `checkout.session.completed`, `customer.subscription.updated` e `customer.subscription.deleted`. Salve o segredo que ela mostra (`whsec_…`) como `STRIPE_AVISO`.
 
-Os produtos de teste são criados sozinhos, com nome "TESTE" e valor fictício. Pague com os cartões de teste da documentação deles.
+Os preços de teste são criados sozinhos, com nome "TESTE" e valor fictício. Pague com o cartão de teste `4242 4242 4242 4242`.
 
 ## Outras opções
 
@@ -33,22 +33,23 @@ Os produtos de teste são criados sozinhos, com nome "TESTE" e valor fictício. 
 | `SITE_URL` | endereço público, se não for o da visita (use com domínio próprio) |
 | `EMAIL` (binding *send_email*) e `EMAIL_DE` | envio de e-mail; exige domínio próprio. Liga a confirmação do e-mail e a troca de senha esquecida |
 | `CADASTRO=aberto` | cadastro sem convite; só vale com e-mail funcionando |
-| `ABACATE_PIX=sim` | oferece Pix Automático, depois de liberado por eles |
-| `PAGAMENTO_REAL=sim` | aceita chave `abc_prod_`. Sem isso, chave de produção fica desligada |
+| `PAGAMENTO_REAL=sim` | aceita chave `sk_live_`. Sem isso, chave de produção fica desligada |
 
 ## Antes de cobrar de verdade
 
 - Política de privacidade e termos publicados.
-- CNPJ e conta verificada no Abacate Pay.
-- Produtos de produção com `externalId` `fortaleza-aluno-mensal`, `fortaleza-aluno-anual`, `fortaleza-pro-mensal` e `fortaleza-pro-anual`: o preço vem de lá.
+- Conta verificada na Stripe. O CPF ou CNPJ não pode ser trocado depois: mudar de um para o outro exige conta nova.
+- Preços de produção em reais, com *lookup key* `fortaleza-aluno-mensal`, `fortaleza-aluno-anual`, `fortaleza-pro-mensal` e `fortaleza-pro-anual`: o preço vem de lá.
 - `ENFORCE` em `src/config/plans.ts` ligado ao plano da conta. Hoje todos usam o nível Pro e a assinatura não muda o acesso.
 - Limites conferidos no servidor, não só no navegador.
 
 ## Regras que o código segue
 
 - Assinatura de teste não vale quando o pagamento real é ligado.
-- O aviso precisa do segredo e da assinatura do corpo. Mesmo assim, só faz o servidor perguntar à API.
-- Cancelar em *Conta* para a cobrança e mantém o plano até o fim do período pago. Cancelar pelo painel do Abacate Pay, ou reembolsar, corta na hora.
+- O aviso precisa da assinatura feita com o segredo. Mesmo assim, só faz o servidor perguntar à API.
+- Cancelar em *Conta* para a cobrança e mantém o plano até o fim do período pago; até lá, dá para retomar. Com a renovação em atraso, cancelar encerra na hora.
+- Renovação recusada mantém o plano por 7 dias, enquanto a Stripe tenta de novo.
+- Reembolsar no painel da Stripe **não** encerra a assinatura: para cortar o acesso, cancele-a também, com efeito imediato.
 - Excluir a conta cancela a assinatura antes. Se o cancelamento falhar, a conta não é excluída.
 - Login do Lichess, proxy e simulação de plano nunca saem do aparelho.
-- Os testes (`tests/contas.test.ts`, `tests/juntar.test.ts`, `tests/e2e/contas.spec.ts`) e o Abacate Pay de mentira (`tests/abacate-falso.ts`) não usam chave nenhuma.
+- Os testes (`tests/contas.test.ts`, `tests/juntar.test.ts`, `tests/e2e/contas.spec.ts`) e a Stripe de mentira (`tests/stripe-falsa.ts`) não usam chave nenhuma.

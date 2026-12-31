@@ -1,26 +1,26 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import type { Pool } from 'pg'
-import { conferir, encerrar, esquecerOfertas, fimDoCiclo, modo } from '../server/abacate.ts'
+import { encerrar, esquecerOfertas, formulario, modo, vale, type Remota } from '../server/stripe.ts'
 import type { Env } from '../server/env.ts'
 import { responder } from '../server/app.ts'
-import { abacateFalso } from './abacate-falso.ts'
+import { stripeFalsa } from './stripe-falsa.ts'
 import { bancoFalso, cliente } from './servidor-contas.ts'
 
 const SENHA = 'uma senha comprida'
-const SEGREDO = 'a'.repeat(40)
-const env: Env = { DATABASE_URL: 'x', BETTER_AUTH_SECRET: 'k3J9x2Lq8Vb5Nw7Rt4Yp6Zs1Dc0Fg2Hm', CONVITE: 'convite-teste', ABACATE_CHAVE: 'abc_dev_falsa', ABACATE_AVISO: SEGREDO, ABACATE_API: 'http://127.0.0.1:4391' }
+const SEGREDO = 'whsec_' + 'a'.repeat(32)
+const env: Env = { DATABASE_URL: 'x', BETTER_AUTH_SECRET: 'k3J9x2Lq8Vb5Nw7Rt4Yp6Zs1Dc0Fg2Hm', CONVITE: 'convite-teste', STRIPE_CHAVE: 'sk_test_falsa', STRIPE_AVISO: SEGREDO, STRIPE_API: 'http://127.0.0.1:4391' }
 let pool: Pool
-let ab: Awaited<ReturnType<typeof abacateFalso>>
+let st: Awaited<ReturnType<typeof stripeFalsa>>
 let ponte: import('node:http').Server
 before(async () => {
   pool = await bancoFalso()
-  ab = await abacateFalso(4391, { url: 'http://127.0.0.1:4392/api/abacate/aviso', segredo: SEGREDO })
+  st = await stripeFalsa(4391, { url: 'http://127.0.0.1:4392/api/stripe/aviso', segredo: SEGREDO })
   const { createServer } = await import('node:http')
   ponte = createServer((q, r) => { void (async () => { const p: Buffer[] = []; for await (const x of q) p.push(x as Buffer); const res = await responder(new Request(`http://127.0.0.1:4392${q.url}`, { method: q.method, headers: q.headers as Record<string, string>, body: Buffer.concat(p) }), env, () => ({ pool, depois: () => {} })); r.writeHead(res.status).end(await res.text()) })() })
   await new Promise<void>((ok) => ponte.listen(4392, '127.0.0.1', ok))
 })
-after(async () => { await ab.fechar(); ponte.closeAllConnections(); ponte.close() })
+after(async () => { await st.fechar(); ponte.closeAllConnections(); ponte.close() })
 
 let ips = 10
 const criar = async (email: string, e: Env = env) => {
@@ -99,174 +99,190 @@ test('progresso grande chega em páginas, sem perder nem repetir', async () => {
 })
 
 test('só a chave de teste vale; a de produção precisa de liberação explícita', () => {
-  assert.equal(modo({ ABACATE_CHAVE: 'abc_dev_1' }), 'teste')
-  assert.equal(modo({ ABACATE_CHAVE: 'abc_prod_1' }), null)
-  assert.equal(modo({ ABACATE_CHAVE: 'abc_prod_1', PAGAMENTO_REAL: 'sim' }), 'real')
+  assert.equal(modo({ STRIPE_CHAVE: 'sk_test_1' }), 'teste')
+  assert.equal(modo({ STRIPE_CHAVE: 'rk_test_1' }), 'teste')
+  assert.equal(modo({ STRIPE_CHAVE: 'sk_live_1' }), null)
+  assert.equal(modo({ STRIPE_CHAVE: 'sk_live_1', PAGAMENTO_REAL: 'sim' }), 'real')
+  assert.equal(modo({ STRIPE_CHAVE: 'pk_test_1' }), null, 'a chave publicável não serve')
   assert.equal(modo({}), null)
 })
 
-test('chave colada com espaço ou quebra de linha funciona igual', async () => {
-  const c = cliente({ ...env, ABACATE_CHAVE: ' abc_dev_falsa\n', CONVITE: 'convite-teste ' }, pool, undefined, '10.4.0.1')
+test('chave colada com espaço ou quebra de linha funciona igual; preços de teste nascem uma vez só', async () => {
+  const c = cliente({ ...env, STRIPE_CHAVE: ' sk_test_falsa\n', CONVITE: 'convite-teste ' }, pool, undefined, '10.4.0.1')
   const { d } = await c.pedir('conta')
   assert.equal(d.pagamento, 'teste')
   assert.equal(d.cadastro, 'convite')
-  assert.equal((await c.pedir('ofertas')).d.ofertas.length, 4)
+  const l = await Promise.all([c.pedir('ofertas'), c.pedir('ofertas')])
+  for (const x of l) assert.equal(x.d.ofertas.length, 4)
+  assert.equal(st.precos.length, 4)
 })
 
-test('fim do ciclo: usa o da API e, sem ele, conta os meses certos', () => {
-  const t = (s: string) => Date.parse(s)
-  assert.equal(fimDoCiclo({ createdAt: '2026-01-01T00:00:00Z', currentPeriodEnd: '2026-05-05T00:00:00Z' }, 'MONTHLY'), t('2026-05-05T00:00:00Z'))
-  assert.equal(fimDoCiclo({ createdAt: '2026-01-31T10:00:00Z' }, 'MONTHLY', t('2026-02-10T00:00:00Z')), t('2026-02-28T10:00:00Z'))
-  assert.equal(fimDoCiclo({ createdAt: '2026-01-31T10:00:00Z' }, 'MONTHLY', t('2026-03-01T00:00:00Z')), t('2026-03-31T10:00:00Z'))
-  assert.equal(fimDoCiclo({ createdAt: '2026-01-31T10:00:00Z' }, 'ANNUALLY', t('2026-03-01T00:00:00Z')), t('2027-01-31T10:00:00Z'))
+test('o formulário e o prazo seguem o formato da Stripe', () => {
+  assert.equal(decodeURIComponent(formulario({ a: [{ b: 1 }], c: { d: true }, e: undefined, f: '' }).toString()), 'a[0][b]=1&c[d]=true&f=')
+  const DIA = 864e5
+  const s = (x: Partial<Remota>): Remota => ({ id: 'sub_1', status: 'active', livemode: false, metadata: {}, cancel_at: null, cancel_at_period_end: false, ended_at: null, items: { data: [{ current_period_start: 1000, current_period_end: 2000 }] }, ...x })
+  assert.deepEqual(vale(s({})), { ate: 2_000_000 + 7 * DIA, renova: true })
+  assert.deepEqual(vale(s({ cancel_at_period_end: true })), { ate: 2_000_000, renova: false })
+  assert.deepEqual(vale(s({ cancel_at: 1500 })), { ate: 1_500_000, renova: false })
+  assert.deepEqual(vale(s({ status: 'past_due' })), { ate: 1_000_000 + 7 * DIA, renova: true }, 'recusado: conta da virada, não do ciclo que não foi pago')
+  assert.deepEqual(vale(s({ status: 'canceled', ended_at: 1200 })), { ate: 1_200_000, renova: false })
+  assert.deepEqual(vale(s({ status: 'unpaid' }), 5), { ate: 5, renova: false })
 })
 
-test('no Modo Teste, a recusa do Abacate Pay aparece com o motivo, sem chave nem e-mail', async () => {
+const assina = async (c: Awaited<ReturnType<typeof criar>>, oferta = 'aluno-mensal') => {
+  const { url } = (await c.pedir('assinar', { oferta })).d
+  const cs = st.sessoes.get(url.split('/pay/')[1])!
+  assert.ok([0, 200].includes(await st.pagar(cs.id)))
+  return st.subs.get(cs.subscription)!
+}
+const plano = async (c: Awaited<ReturnType<typeof criar>>) => (await c.pedir('conta')).d.assinatura
+
+test('no Modo Teste, a recusa da Stripe aparece com o motivo, sem chave nem e-mail', async () => {
   const c = await criar('recusa@exemplo.com')
-  ab.st.recusa = { rota: '/customers/create', status: 401, erro: 'Insufficient permissions' }
+  st.st.recusa = { rota: '/checkout/sessions', status: 400, error: { message: 'Bad recusa@exemplo.com sk_test_falsa: set a business name' } }
   const a = await c.pedir('assinar', { oferta: 'aluno-mensal' })
+  st.st.recusa = null
   assert.equal(a.status, 502)
-  assert.match(a.d.erro, /falta na chave a permissão CUSTOMER:CREATE/)
-  ab.st.recusa = { rota: '/subscriptions/create', status: 400, erro: 'Bad customer recusa@exemplo.com abc_dev_falsa' }
-  const b = await c.pedir('assinar', { oferta: 'aluno-mensal' })
-  ab.st.recusa = null
-  assert.match(b.d.erro, /subscriptions\/create, código 400/)
-  assert.doesNotMatch(b.d.erro, /recusa@|abc_dev/)
+  assert.match(a.d.erro, /checkout\/sessions, código 400.*business name/)
+  assert.doesNotMatch(a.d.erro, /recusa@|sk_test/)
   assert.equal((await c.pedir('assinar', { oferta: 'aluno-mensal' })).status, 200)
 })
 
-test('quem paga com outro e-mail ou CPF ainda abre a página de cancelamento', async () => {
-  const c = await criar('outro@exemplo.com')
-  const bill = (await c.pedir('assinar', { oferta: 'aluno-mensal' })).d.url.split('/pay/')[1]
-  await ab.pagar(bill, 'cust_de_outro_cpf')
-  assert.equal((await c.pedir('conta')).d.assinatura.plano, 'aluno')
-  const p = await c.pedir('portal', { abrir: true })
-  assert.equal(p.status, 200)
-  assert.match(p.d.url, new RegExp(`/portal/${bill}$`))
+test('cliente que sumiu da Stripe (outra conta de teste) é criado de novo', async () => {
+  const c = await criar('sumiu@exemplo.com')
+  await pool.query('insert into cliente_stripe (user_id, teste, cliente_id) values ($1, true, $2)', [c.id, 'cus_de_outra_conta'])
+  assert.equal((await c.pedir('assinar', { oferta: 'aluno-mensal' })).status, 200)
+  assert.notEqual((await pool.query('select cliente_id from cliente_stripe where user_id = $1', [c.id])).rows[0].cliente_id, 'cus_de_outra_conta')
 })
 
-test('assinar em teste: aviso libera o plano, repetido não muda nada, e cancelar respeita o prazo', async () => {
+test('assinar em teste: só o pagamento conferido libera, e aviso falso não entra', async () => {
   esquecerOfertas()
   const c = await criar('paga@exemplo.com')
   const of = (await c.pedir('ofertas')).d
   assert.equal(of.teste, true)
-  assert.equal(of.ofertas.length, 4)
-  assert.ok(!('produto' in of.ofertas[0]))
+  assert.ok(!('preco' in of.ofertas[0]))
   assert.equal((await c.pedir('assinar', { oferta: 'inventada' })).status, 400)
   const { url } = (await c.pedir('assinar', { oferta: 'aluno-mensal' })).d
   assert.equal((await c.pedir('assinar', { oferta: 'aluno-mensal' })).d.url, url, 'clicar de novo volta para a mesma página')
-  assert.equal((await c.pedir('conta')).d.assinatura.plano, 'gratis', 'abrir a página não libera nada')
-  const bill = url.split('/pay/')[1]
-  const ck = ab.checkouts.get(bill)!
-  // avisos falsos ou estragados
-  assert.equal(await ab.mandar('subscription.completed', ck, { segredo: 'b'.repeat(40) }), 401)
-  assert.equal(await ab.mandar('subscription.completed', ck, { estragar: true }), 401)
-  // aviso verdadeiro na forma, mas sem pagamento do outro lado: a API é quem manda
-  assert.equal(await ab.mandar('subscription.completed', ck), 200)
-  assert.equal((await c.pedir('conta')).d.assinatura.plano, 'gratis')
-  assert.equal(await ab.pagar(bill), 200)
-  const s = (await c.pedir('conta')).d.assinatura
+  const cs = st.sessoes.get(url.split('/pay/')[1])!
+  assert.equal(st.clientes.get(cs.customer)!.email, 'paga@exemplo.com', 'o e-mail vai preenchido')
+  const ev = 'checkout.session.completed'
+  assert.equal(await st.mandar(ev, cs, { segredo: 'whsec_' + 'b'.repeat(32) }), 400)
+  assert.equal(await st.mandar(ev, cs, { estragar: true }), 400)
+  assert.equal(await st.mandar(ev, cs, { t: Math.floor(Date.now() / 1000) - 600 }), 400, 'aviso velho não vale')
+  assert.equal(await st.mandar(ev, cs), 200)
+  assert.equal((await plano(c)).plano, 'gratis', 'sem pagamento do outro lado, o aviso não libera')
+  assert.equal(await st.pagar(cs.id), 200)
+  const s = await plano(c)
   assert.equal(s.plano, 'aluno')
   assert.equal(s.renova, true)
   assert.ok(Math.abs(s.ate - Date.now() - 30 * 864e5) < 60_000, 'mostra o fim do ciclo, sem a folga')
   assert.equal((await c.pedir('assinar', { oferta: 'pro-mensal' })).status, 409)
   assert.match((await c.pedir('portal', {})).d.url, /portal/)
-  // API fora: responde erro para eles mandarem de novo, e o reenvio funciona
-  const sub = ab.subs.get(ck.sub!)!
-  sub.status = 'CANCELLED'
-  ab.st.fora = true
-  assert.equal(await ab.mandar('subscription.cancelled', ck, { id: 'log_c', policy: 'NEXT_CYCLE' }), 502)
-  ab.st.fora = false
-  assert.equal(await ab.mandar('subscription.cancelled', ck, { id: 'log_c', policy: 'NEXT_CYCLE' }), 200)
-  const s2 = (await c.pedir('conta')).d.assinatura
-  assert.equal(s2.plano, 'aluno', 'cancelou, mas o mês pago continua')
-  assert.equal(s2.renova, false)
-  // renovação atrasada não ressuscita; reembolso corta na hora
-  sub.status = 'ACTIVE'
-  await ab.mandar('subscription.renewed', ck)
-  assert.equal((await c.pedir('conta')).d.assinatura.renova, false)
-  sub.status = 'CANCELLED'
-  await ab.mandar('subscription.cancelled', ck, { policy: 'NOW' })
-  assert.equal((await c.pedir('conta')).d.assinatura.plano, 'gratis')
-  await ab.mandar('checkout.refunded', ck)
-  assert.equal((await c.pedir('conta')).d.assinatura.plano, 'gratis', 'aviso atrasado não devolve o prazo')
+  await c.pedir('portal', {})
+  assert.equal(st.configs.length, 1)
+  const outro = await criar('outro@exemplo.com')
+  for (const r of ['portal', 'cancelar', 'retomar']) assert.equal((await outro.pedir(r, {})).status, 404, r)
+  for (const r of ['portal', 'cancelar', 'retomar', 'assinar']) assert.equal((await cliente(env, pool).pedir(r, {})).status, 401, r)
 })
 
-test('cancelar pelo site: para a cobrança, mantém o que foi pago, e só reembolso corta antes', async () => {
+test('cancelar e retomar: para a cobrança, mantém o que foi pago e não cobra duas vezes', async () => {
   const c = await criar('cancela@exemplo.com')
-  assert.equal((await c.pedir('cancelar', {})).status, 404)
-  assert.equal((await cliente(env, pool).pedir('cancelar', {})).status, 401)
-  const assina = async () => { const b = (await c.pedir('assinar', { oferta: 'aluno-mensal' })).d.url.split('/pay/')[1]; await ab.pagar(b); return ab.checkouts.get(b)! }
-  const ck = await assina()
-  const antes = (await c.pedir('conta')).d.assinatura
-  // recusou: continua ativa, e um cancelamento posterior pelo painel deles vale na hora
-  ab.st.recusa = { rota: '/subscriptions/cancel', status: 500, erro: 'x' }
+  const s = await assina(c)
+  const antes = await plano(c)
+  st.st.recusa = { rota: `/subscriptions/${s.id}`, status: 500, error: {} }
   assert.equal((await c.pedir('cancelar', {})).status, 502)
-  ab.st.recusa = null
-  assert.equal((await c.pedir('conta')).d.assinatura.renova, true)
-  assert.equal((await pool.query('select fica from assinatura where id = $1', [ck.sub])).rows[0].fica, null)
-  // o aviso com "vale já" chega antes da resposta, e a resposta ainda se perde
-  ab.st.perder = true
+  st.st.recusa = null
+  assert.equal((await plano(c)).renova, true, 'falhou: continua como estava')
   assert.equal((await c.pedir('cancelar', {})).status, 200)
-  ab.st.perder = false
-  assert.equal(ab.subs.get(ck.sub!)!.status, 'CANCELLED')
-  const s = (await c.pedir('conta')).d.assinatura
-  assert.equal(s.plano, 'aluno')
-  assert.equal(s.renova, false)
-  assert.equal(s.ate, antes.ate)
-  await ab.mandar('subscription.cancelled', ck, { policy: 'NOW' })
-  assert.equal((await c.pedir('conta')).d.assinatura.ate, antes.ate, 'aviso repetido não encurta')
-  assert.equal((await c.pedir('cancelar', {})).status, 404)
-  await ab.mandar('checkout.refunded', ck)
-  assert.equal((await c.pedir('conta')).d.assinatura.plano, 'gratis')
-  // assinou de novo e o dono cancelou pelo painel: vale na hora
-  const ck2 = await assina()
-  Object.assign(ab.subs.get(ck2.sub!)!, { status: 'CANCELLED', cancelPolicy: 'NOW' })
-  await ab.mandar('subscription.cancelled', ck2, { policy: 'NOW' })
-  assert.equal((await c.pedir('conta')).d.assinatura.plano, 'gratis')
+  assert.equal(s.cancel_at_period_end, true)
+  assert.equal(s.status, 'active')
+  let p = await plano(c)
+  assert.deepEqual([p.plano, p.renova, p.ate], ['aluno', false, antes.ate])
+  assert.equal((await c.pedir('assinar', { oferta: 'aluno-mensal' })).status, 409, 'o mesmo plano se retoma, não se paga de novo')
+  assert.equal((await c.pedir('retomar', {})).status, 200)
+  p = await plano(c)
+  assert.deepEqual([p.renova, p.ate, s.cancel_at], [true, antes.ate, null])
+  // cancelou no portal, que pode marcar só a data; os dois formatos de aviso valem
+  s.cancel_at = s.items.data[0].current_period_end
+  assert.equal(await st.mandar('v1.customer.subscription.updated', s, { fino: true }), 200)
+  assert.equal((await plano(c)).renova, false)
+  assert.equal((await c.pedir('retomar', {})).status, 200)
+  assert.equal(s.cancel_at, null)
+  // encerrada pelo painel: vale na hora e não volta
+  Object.assign(s, { status: 'canceled', ended_at: Math.floor(Date.now() / 1000) - 1 })
+  assert.equal(await st.mudou(s), 200)
+  assert.equal((await plano(c)).plano, 'gratis')
+  s.status = 'active'
+  await st.mudou(s)
+  assert.equal((await plano(c)).plano, 'gratis')
 })
 
-test('aviso perdido: a volta do pagamento confere na hora', async () => {
+test('renovação recusada: avisa, mantém por uns dias, e cancelar encerra na hora', async () => {
+  const c = await criar('atraso@exemplo.com')
+  const s = await assina(c)
+  const t = Math.floor(Date.now() / 1000)
+  s.status = 'past_due'
+  s.items.data[0] = { current_period_start: t, current_period_end: t + 30 * 86_400 }
+  st.st.fora = true
+  assert.equal(await st.mudou(s), 502, 'Stripe fora: responde erro para eles mandarem de novo')
+  st.st.fora = false
+  assert.equal(await st.mudou(s), 200)
+  const p = await plano(c)
+  assert.deepEqual([p.plano, p.atraso, p.renova], ['aluno', true, true])
+  assert.ok(Math.abs(p.ate - Date.now() - 7 * 864e5) < 60_000)
+  assert.equal((await c.pedir('cancelar', {})).status, 200)
+  assert.equal(s.status, 'canceled')
+  assert.equal((await plano(c)).plano, 'gratis')
+})
+
+test('aviso perdido: a volta do pagamento confere na hora, e teste não vale como real', async () => {
   const c = await criar('perdido@exemplo.com')
-  const bill = (await c.pedir('assinar', { oferta: 'pro-anual' })).d.url.split('/pay/')[1]
-  ab.st.avisar = false
-  await ab.pagar(bill)
-  ab.st.avisar = true
-  assert.equal((await c.pedir('conta')).d.assinatura.plano, 'gratis')
+  st.st.avisar = false
+  const s = await assina(c, 'pro-anual')
+  st.st.avisar = true
+  assert.equal((await plano(c)).plano, 'gratis')
   assert.equal((await c.pedir('conta?pagamento=1')).d.assinatura.plano, 'pro')
-  // assinatura de teste não vale quando o pagamento real for ligado
-  assert.equal((await cliente({ ...env, ABACATE_CHAVE: undefined }, pool).pedir('conta')).d.pagamento, null)
-  const ped = (await pool.query('select id from pedido where checkout_id = $1', [bill])).rows[0].id
-  await conferir({ ...env, ABACATE_CHAVE: 'abc_prod_x', PAGAMENTO_REAL: 'sim' }, pool, ped)
-  assert.equal((await pool.query('select teste from assinatura where pedido_id = $1', [ped])).rows[0].teste, true)
+  assert.equal((await cliente({ ...env, STRIPE_CHAVE: undefined }, pool).pedir('conta')).d.pagamento, null)
+  // aviso de produção num servidor de teste não mexe em nada
+  s.status = 'canceled'
+  assert.equal(await st.mandar('customer.subscription.updated', s, { livemode: true }), 200)
+  assert.equal((await plano(c)).plano, 'pro')
+})
+
+test('o que veio do Abacate Pay fica guardado, mas não vale nem atrapalha', async () => {
+  const c = await criar('antigo@exemplo.com')
+  await pool.query(`insert into pedido (id, user_id, teste, oferta, checkout_id, url) values ('ped_velho', $1, true, 'pro-mensal', 'bill_1', 'https://app.abacatepay.com/pay/bill_1')`, [c.id])
+  await pool.query(`insert into assinatura (id, pedido_id, user_id, teste, plano, status, ate, renova) values ('subs_1', 'ped_velho', $1, true, 'pro', 'ACTIVE', now() + interval '9 days', true)`, [c.id])
+  assert.equal((await plano(c)).plano, 'gratis')
+  assert.doesNotMatch((await c.pedir('assinar', { oferta: 'pro-mensal' })).d.url, /abacate/)
+  assert.equal((await c.pedir('auth/delete-user', { password: SENHA })).status, 200)
 })
 
 test('apagar a conta cancela a cobrança antes e leva tudo; se não der para cancelar, não apaga', async () => {
   const c = await criar('apaga@exemplo.com')
   await c.pedir('progresso', { base: 0, itens: { xp: 5 } })
-  const bill = (await c.pedir('assinar', { oferta: 'aluno-anual' })).d.url.split('/pay/')[1]
-  await ab.pagar(bill)
-  ab.st.fora = true
+  const s = await assina(c, 'aluno-anual')
+  st.st.fora = true
   const nao = await c.pedir('auth/delete-user', { password: SENHA })
   assert.equal(nao.status, 409)
   assert.equal(nao.d.code, 'ASSINATURA_ATIVA')
   await assert.rejects(encerrar(env, pool, c.id))
-  ab.st.fora = false
+  st.st.fora = false
   assert.equal((await c.pedir('auth/delete-user', { password: 'senha errada aqui' })).status, 400)
   assert.equal((await c.pedir('auth/delete-user', { password: SENHA })).status, 200)
-  assert.equal(ab.subs.get(ab.checkouts.get(bill)!.sub!)!.status, 'CANCELLED')
-  for (const t of ['progresso', 'progresso_rev', 'pedido', 'assinatura', 'cliente']) assert.equal((await pool.query(`select 1 from ${t} where user_id = $1`, [c.id])).rows.length, 0, t)
+  assert.equal(s.status, 'canceled')
+  for (const t of ['progresso', 'progresso_rev', 'pedido', 'assinatura', 'cliente_stripe']) assert.equal((await pool.query(`select 1 from ${t} where user_id = $1`, [c.id])).rows.length, 0, t)
   assert.equal((await pool.query('select 1 from "user" where id = $1', [c.id])).rows.length, 0)
 })
 
 test('pagou e excluiu antes de o aviso chegar: a assinatura é cancelada mesmo assim', async () => {
   const c = await criar('corrida@exemplo.com')
-  const bill = (await c.pedir('assinar', { oferta: 'aluno-mensal' })).d.url.split('/pay/')[1]
-  ab.st.avisar = false
-  await ab.pagar(bill)
-  ab.st.avisar = true
+  st.st.avisar = false
+  const s = await assina(c)
+  st.st.avisar = true
   assert.equal((await c.pedir('auth/delete-user', { password: SENHA })).status, 200)
-  assert.equal(ab.subs.get(ab.checkouts.get(bill)!.sub!)!.status, 'CANCELLED')
+  assert.equal(s.status, 'canceled')
 })
 
 test('com e-mail: só entra depois de confirmar, e a troca de senha derruba as sessões', async () => {

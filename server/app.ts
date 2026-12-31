@@ -1,7 +1,7 @@
 /** Tudo o que o site pede a /api. Usa só o padrão Request/Response: roda na Cloudflare e em qualquer Node. */
 import type { Pool } from 'pg'
 import { criarAuth, ROTAS } from './auth.ts'
-import { assinar, cancelar, conferirRecentes, encerrar, modo, ofertas, portal, receberAviso, situacao } from './abacate.ts'
+import { assinar, cancelar, conferirRecentes, encerrar, modo, ofertas, portal, receberAviso, retomar, situacao } from './stripe.ts'
 import { preparar } from './banco.ts'
 import { Aviso, cadastro, contasAtivas, temEmail, type Env } from './env.ts'
 import { gravar, ler } from './progresso.ts'
@@ -47,7 +47,7 @@ export async function responder(req: Request, cru: Env, abrir: () => Contexto): 
     const get = req.method === 'GET'
     const post = req.method === 'POST'
 
-    if (rota === 'abacate/aviso' && post) {
+    if (rota === 'stripe/aviso' && post) {
       const corpo = await corpoDe(req, 500_000)
       await preparar(pool)
       const st = await receberAviso(env, pool, req, corpo)
@@ -80,7 +80,7 @@ export async function responder(req: Request, cru: Env, abrir: () => Contexto): 
       return json({ ...base, user: { id: user.id, nome: user.name, email: user.email }, assinatura: await situacao(env, pool, user.id) })
     }
     if (rota === 'ofertas' && get) return json({ teste: modo(env) === 'teste', ofertas: (await ofertas(env)).map(({ id, plano, ciclo, centavos }) => ({ id, plano, ciclo, centavos })) })
-    if (!['progresso', 'assinar', 'cancelar', 'portal'].includes(rota)) return json({ erro: 'Não encontrado.' }, 404)
+    if (!['progresso', 'assinar', 'cancelar', 'retomar', 'portal'].includes(rota)) return json({ erro: 'Não encontrado.' }, 404)
     if (!user) return json({ erro: 'Entre na sua conta de novo.' }, 401)
     if (rota === 'progresso' && get) {
       const d = Number(url.searchParams.get('desde') ?? 0)
@@ -90,7 +90,8 @@ export async function responder(req: Request, cru: Env, abrir: () => Contexto): 
     if (rota === 'progresso' && post) return json(await gravar(pool, user.id, await lerJson(req)))
     if (rota === 'assinar' && post) return json(await assinar(env, pool, user, (await lerJson(req)).oferta, site))
     if (rota === 'cancelar' && post) return json(await cancelar(env, pool, user.id))
-    if (rota === 'portal' && post) return json(await portal(env, pool, user.id))
+    if (rota === 'retomar' && post) return json(await retomar(env, pool, user.id))
+    if (rota === 'portal' && post) return json(await portal(env, pool, user.id, site))
     return json({ erro: 'Não encontrado.' }, 404)
   } catch (e) {
     if (e instanceof Aviso) return json({ erro: e.message }, e.status)

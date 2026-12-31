@@ -1,16 +1,16 @@
-/** Site com o servidor de contas de verdade, banco em memória e um Abacate Pay de mentira. */
+/** Site com o servidor de contas de verdade, banco em memória e uma Stripe de mentira. */
 import { createServer } from 'node:http'
 import { responder } from '../../server/app.ts'
 import type { Env } from '../../server/env.ts'
-import { abacateFalso } from '../abacate-falso.ts'
+import { stripeFalsa } from '../stripe-falsa.ts'
 import { bancoFalso } from '../servidor-contas.ts'
 // @ts-expect-error arquivo .mjs sem tipos
 import { arquivo } from './servidor.mjs'
 
-const SEGREDO = 's'.repeat(40)
-const env: Env = { DATABASE_URL: 'x', BETTER_AUTH_SECRET: 'k3J9x2Lq8Vb5Nw7Rt4Yp6Zs1Dc0Fg2Hm', CONVITE: 'convite-teste', ABACATE_CHAVE: 'abc_dev_falsa', ABACATE_AVISO: SEGREDO, ABACATE_API: 'http://127.0.0.1:4193' }
+const SEGREDO = 'whsec_' + 's'.repeat(32)
+const env: Env = { DATABASE_URL: 'x', BETTER_AUTH_SECRET: 'k3J9x2Lq8Vb5Nw7Rt4Yp6Zs1Dc0Fg2Hm', CONVITE: 'convite-teste', STRIPE_CHAVE: 'sk_test_falsa', STRIPE_AVISO: SEGREDO, STRIPE_API: 'http://127.0.0.1:4193' }
 const pool = await bancoFalso()
-await abacateFalso(4193, { url: 'http://127.0.0.1:4188/api/abacate/aviso', segredo: SEGREDO })
+await stripeFalsa(4193, { url: 'http://127.0.0.1:4188/api/stripe/aviso', segredo: SEGREDO })
 let ip = 0
 createServer((q, r) => {
   if (!q.url!.startsWith('/api/')) return arquivo(q, r)
