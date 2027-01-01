@@ -18,10 +18,12 @@ const CICLO: Record<Ciclo, { nome: string; por: string; todo: string; meses: num
 const PAGOS: Pago[] = ['aluno', 'pro']
 const n = (v: number) => v.toLocaleString('pt-BR')
 const A = PLANS.aluno.limits, P = PLANS.pro.limits, G = PLANS.gratis.limits
-const INCLUI: Record<Pago, string[]> = {
-  aluno: [`${n(A.deep)} partidas analisadas lance a lance por mês`, `${n(A.puzzles)} puzzles novos por dia`, `${n(A.finals)} rodadas de finais por dia`, `Raio-X das últimas ${n(A.xray)} partidas`, `Preparação contra ${n(A.opponents)} adversários por mês`],
-  pro: [`${n(P.deep)} partidas analisadas lance a lance por mês`, 'Puzzles novos sem limite', 'Rodadas de finais sem limite', `Raio-X das últimas ${n(P.xray)} partidas, com escolha do ritmo`, `Preparação contra ${n(P.opponents)} adversários por mês`],
+const INCLUI: Record<PlanId, string[]> = {
+  gratis: ['Tabuleiro de análise, estudos e revisões', `Raio-X das últimas ${n(G.xray)} partidas`, `${n(G.deep)} partidas analisadas por mês`, `${n(G.puzzles)} puzzles novos por dia`, `${n(G.finals)} rodadas de finais por dia`],
+  aluno: [`Raio-X das últimas ${n(A.xray)} partidas`, `${n(A.deep)} partidas analisadas por mês`, `${n(A.puzzles)} puzzles novos por dia`, `${n(A.finals)} rodadas de finais por dia`, `Preparação contra ${n(A.opponents)} adversários por mês`],
+  pro: ['Puzzles novos sem limite', 'Rodadas de finais sem limite', `Raio-X das últimas ${n(P.xray)} partidas, com escolha do ritmo`, `${n(P.deep)} partidas analisadas por mês`, `Preparação contra ${n(P.opponents)} adversários por mês`],
 }
+const HERDA: Record<PlanId, string> = { gratis: 'Você tem acesso a:', aluno: 'Tudo do Grátis, com mais:', pro: 'Tudo do Aluno, com mais:' }
 const dia = (mais: number) => new Date(Date.now() + mais * 864e5).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })
 
 /** Quanto se deixa de pagar em relação ao mensal. */
@@ -109,6 +111,17 @@ export default function Ofertas({ oferta, nivel: H = 'h2', resumo }: { /** só o
         </fieldset>
       )}
       <div className="ofertas">
+        <article className="oferta">
+          <header><H>{PLANS.gratis.name}</H></header>
+          <p className="quem">{PLANS.gratis.who}</p>
+          {os.length > 0 && <div className="preco">
+            <p className="valor"><span className="grande"><small>R$</small>0</span></p>
+            <p className="total">Sem cobrança</p>
+          </div>}
+          <a className="btn big" href="#/hoje" aria-label="Começar no plano Grátis">Começar grátis</a>
+          {os.length > 0 && <p className="depois">Sem cartão.</p>}
+          <Inclui p="gratis" />
+        </article>
         {PAGOS.map((p) => {
           const o = daVez.find((x) => x.plano === p)
           const x = o && desconto(os, o)
@@ -123,12 +136,11 @@ export default function Ofertas({ oferta, nivel: H = 'h2', resumo }: { /** só o
               </div>}
               {acao(p)}
               {o && <p className="depois">{gratis ? `Hoje R$ 0. ${reais(o.centavos)} só em ${dia(gratis)}.` : 'Cancele quando quiser, em Conta.'}</p>}
-              <ul>{INCLUI[p].map((t) => <li key={t}><Icon n="check" size={16} />{t}</li>)}</ul>
+              <Inclui p={p} />
             </article>
           )
         })}
       </div>
-      <p className="de-graca"><span><b>Plano Grátis:</b> {n(G.deep)} partidas analisadas por mês, {n(G.puzzles)} puzzles novos e {n(G.finals)} rodadas de finais por dia. Sem cartão.</span><a className="btn" href="#/hoje">Usar o grátis</a></p>
       {!resumo && !!anual?.meses && ciclo !== 'ANNUALLY' && (
         <div className="cupom">
           <p className="canto"><b>{anual.meses}</b>{anual.meses === 1 ? 'mês' : 'meses'} a menos</p>
@@ -150,3 +162,4 @@ export default function Ofertas({ oferta, nivel: H = 'h2', resumo }: { /** só o
     </section>
   )
 }
+const Inclui = ({ p }: { p: PlanId }) => <div className="inclui"><p>{HERDA[p]}</p><ul>{INCLUI[p].map((t) => <li key={t}><Icon n="check" size={16} />{t}</li>)}</ul></div>

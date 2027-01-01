@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { chesscom } from './chesscom'
 
 const SITE = 'http://127.0.0.1:4188'
 const SENHA = 'uma senha comprida'
@@ -190,4 +191,41 @@ test('gestão: liga os dias grátis, cria cupom e convite; o convidado ativa um 
   await g.getByRole('button', { name: 'Confirmar' }).click()
   await expect(g.getByText(/Encerrado/)).toBeVisible()
   expect(csp).toEqual([])
+})
+
+test('visitante: as áreas de treino pedem conta, e a apresentação e os planos ficam abertos', async ({ browser }) => {
+  const p = await semear(browser, aluno(10))
+  for (const r of ['hoje', 'trilha', 'taticas', 'finais', 'aberturas', 'partidas', 'explorar', 'analise', 'perfil', 'estudos', 'progresso', 'laboratorio', 'treinador', 'estrategia']) {
+    await p.goto('/#/' + r)
+    await expect(p.getByRole('heading', { level: 1 }), r).toHaveText(/^Crie sua conta/)
+    await expect(p.getByRole('navigation', { name: 'Menu' }), r).toHaveCount(0)
+  }
+  await p.goto('/#/inicio')
+  await expect(p.getByRole('heading', { level: 1 })).toContainText('Descubra onde você perde pontos')
+  await p.goto('/#/planos')
+  await expect(p.getByRole('article').getByRole('heading')).toHaveText(['Grátis', 'Aluno', 'Pro'])
+})
+
+test('visitante vê só o começo da análise; com a conta, ela abre inteira sem ler de novo', async ({ browser }) => {
+  const p = await semear(browser, null)
+  await chesscom(p)
+  await p.goto('/')
+  await p.getByLabel('Seu usuário no Chess.com').fill('visitante')
+  await p.getByRole('button', { name: 'Descobrir' }).click()
+  await expect(p.getByRole('heading', { name: 'Você perde pontos aqui' })).toBeVisible({ timeout: 10_000 })
+  await expect(p.locator('.perdas li').first()).toContainText('0% dos pontos em 10 partidas')
+  // o que está fechado não vai escondido no texto da página
+  await expect(p.getByText('10 de 10 derrotas em até 25 lances')).toHaveCount(0)
+  await p.getByRole('link', { name: 'Ver análise completa' }).click()
+  await expect(p.getByRole('heading', { name: 'Sua análise está pronta' })).toBeVisible()
+  const e = email('raiox')
+  await criar(p, e, true)
+  await expect(p.getByRole('heading', { name: 'Raio-X do perfil' })).toBeVisible({ timeout: 15_000 })
+  await expect(p.getByText('10 partidas analisadas.')).toBeVisible()
+  // ao sair, a porta fecha de novo
+  await p.goto('/#/conta'); await guardado(p)
+  await p.getByRole('button', { name: 'Sair', exact: true }).click()
+  await p.getByRole('button', { name: 'Sair e manter aqui' }).click()
+  await p.goto('/#/taticas')
+  await expect(p.getByRole('heading', { level: 1 })).toHaveText('Crie sua conta para abrir as táticas')
 })

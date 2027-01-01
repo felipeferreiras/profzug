@@ -19,7 +19,7 @@ test('visitante vê a apresentação e os planos; quem já treinou cai em Hoje n
   await page.getByRole('link', { name: 'Continuar', exact: true }).click()
   await expect(page).toHaveURL(new RegExp('taticas/p/' + id))
   await page.goto('/#/conhecer')
-  await expect(page.getByRole('link', { name: 'Voltar ao treino' }).first()).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Meu treino' }).first()).toBeVisible()
 })
 
 test('menu com quatro seções, também embaixo no celular', async ({ page, isMobile }) => {

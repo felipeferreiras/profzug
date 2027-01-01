@@ -8,9 +8,9 @@ import { useDemo } from '../lib/store'
 
 const dia = (t: number) => new Date(t).toLocaleDateString('pt-BR')
 
-function Entrada({ convite, compra }: { convite?: string; compra?: boolean }) {
+export function Entrada({ convite, compra, criarJa }: { convite?: string; compra?: boolean; /** abre direto no cadastro */ criarJa?: boolean }) {
   const { d, aviso } = useConta()
-  const [modo, setModo] = useState<'entrar' | 'criar' | 'esqueci' | 'confirmar'>(convite || compra ? 'criar' : 'entrar')
+  const [modo, setModo] = useState<'entrar' | 'criar' | 'esqueci' | 'confirmar'>(convite || compra || criarJa ? 'criar' : 'entrar')
   if (modo === 'confirmar') return <div className="card col"><h2>Confirme seu e-mail</h2><p style={{ margin: 0 }}>Mandamos um link. Abra-o neste aparelho para entrar direto. Se não chegar em alguns minutos, olhe o lixo eletrônico.{convite && ' Depois, abra o link do convite de novo para ativar o plano.'}</p><div><button className="btn" onClick={() => setModo('entrar')}>Já confirmei</button></div></div>
   if (modo === 'esqueci') return (
     <div className="card col">
@@ -38,7 +38,7 @@ function Entrada({ convite, compra }: { convite?: string; compra?: boolean }) {
     <div className="card col">
       <h2>Entrar</h2>
       {aviso && <div className="notice">{aviso}</div>}
-      <p className="small muted" style={{ margin: 0 }}>Com uma conta, o progresso fica guardado e aparece em qualquer aparelho. Sem ela, tudo continua funcionando só neste navegador.</p>
+      <p className="small muted" style={{ margin: 0 }}>Com uma conta, o progresso fica guardado e aparece em qualquer aparelho.</p>
       <Form botao="Entrar" onSend={(f) => entrar(v(f, 'email'), v(f, 'senha'))} extra={<>{(convite || d!.cadastro !== 'fechado') && <button type="button" className="btn" onClick={() => setModo('criar')}>Criar conta</button>}{d!.email && <button type="button" className="btn ghost" onClick={() => setModo('esqueci')}>Esqueci a senha</button>}</>}>
         <Campo n="email" t="E-mail" type="email" autoComplete="email" />
         <Campo n="senha" t="Senha" type="password" autoComplete="current-password" />
@@ -126,7 +126,7 @@ export default function ContaPainel({ args }: { args: string[] }) {
   const demo = useDemo()
   useEffect(() => { void carregar(args[0] === 'pagamento') }, [args[0]]) // oxlint-disable-line react-hooks/exhaustive-deps
   if (demo) return <p className="small muted mt">Você está na demonstração. Saia dela para usar a sua conta.</p>
-  if (falhou && !d) return <div className="notice mt row"><span className="grow">Não consegui falar com o servidor das contas. O treino continua normal neste navegador.</span><button className="btn sm" onClick={() => void carregar()}>Tentar de novo</button></div>
+  if (falhou && !d) return <div className="notice mt row"><span className="grow">Não consegui falar com o servidor das contas. O seu progresso continua neste navegador.</span><button className="btn sm" onClick={() => void carregar()}>Tentar de novo</button></div>
   if (!d) return null
   if (!d.ativo) return <p className="small muted mt">Ainda não há login: tudo fica guardado só neste navegador. Para levar o progresso a outro aparelho, use o backup em Configurações.</p>
   if (args[0] === 'senha' && args[1]) return (

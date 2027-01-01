@@ -1,7 +1,7 @@
 /** Conta do aluno no servidor. Onde o servidor não existe, `/api/conta` responde "inativo" e o site funciona só neste navegador. */
 import { useSyncExternalStore } from 'react'
 import type { PlanId } from '../config/plans'
-import { esquecerDono, SemLogin, sincronizar, vigiar, donoAqui, type Escolha } from './nuvem'
+import { esquecerDono, SemLogin, sincronizar, vigiar, type Escolha } from './nuvem'
 import { logoutLichess } from './lichessAuth'
 import { isDemo, resetAll } from './store'
 
@@ -86,8 +86,8 @@ export async function carregar(pagamento = false): Promise<Dados | null> {
     return null
   }
 }
-/** Ao abrir o site: só quem já usou a conta neste navegador consulta o servidor. */
-export const iniciar = () => { if (donoAqui() && !est.d) void carregar() }
+/** Ao abrir o site: as áreas de treino pedem conta, então é preciso saber quem está aqui. */
+export const iniciar = () => { if (!est.d) void carregar() }
 
 export async function entrar(email: string, password: string) { await pedir('auth/sign-in/email', { email, password }); await carregar() }
 /** Devolve true quando falta confirmar o e-mail. */

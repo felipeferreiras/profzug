@@ -8,7 +8,9 @@ import { useStore, useDemo, setDemo, liveStreak } from './lib/store'
 import { refreshReport, stopAnalysis } from './lib/scan'
 import { Logo } from './components/Logo'
 import { BRAND } from './config/brand'
-import { iniciar } from './lib/conta'
+import { iniciar, useConta } from './lib/conta'
+import { livre, useAcesso } from './lib/acesso'
+import Porta from './pages/Porta'
 import { captureChannel } from './lib/channel'
 import { embedUrl } from './lib/share'
 import { Icon, PieceBadge } from './components/Icon'
@@ -54,6 +56,8 @@ export default function App() {
   const route = useRoute()
   const streak = useStore(liveStreak0)
   const demo = useDemo()
+  const acesso = useAcesso()
+  const user = useConta().d?.user
   const name = useStore((x) => x.name)
   const bandeiras = useStore((s) => s.bandeiras), selos = useStore((s) => s.selos), patente = useStore((s) => s.patente)
   const lvl = patenteDe({ bandeiras, selos, patente })
@@ -109,15 +113,18 @@ export default function App() {
       case 'partidas': return <Partidas />
       case 'treinos': case 'explorar': return <Explorar />
       case 'progresso': return <Progresso />
-      case 'inicio': case 'hoje': return route[1] === 'prova' ? <Prova /> : <Hoje />
+      case 'inicio': case 'hoje': case 'entrar': return route[1] === 'prova' ? <Prova /> : <Hoje />
       default: return <Lost />
     }
   })()
   const extras = <><Buscar /><Toasts /></>
   // quem está conhecendo vê a apresentação; quem já treina cai direto em Hoje
-  const visitor = !known && !demo
+  const fora = acesso === 'fora'
+  const visitor = fora || (!known && !demo && !user)
   if (route[0] === 'conhecer' || (visitor && route[0] === 'inicio')) return <><Vitrine key="v" back={!visitor} />{extras}</>
   if (visitor && route[0] === 'planos') return <><PublicShell><Plans oferta={route[1]} /></PublicShell>{extras}</>
+  if (acesso !== 'dentro' && !livre(route[0])) return <><PublicShell entrada>{acesso === 'vendo' ? <div className="porta" aria-busy="true" /> : <Porta key={path} route={route} falhou={acesso === 'falhou'} />}</PublicShell><Toasts /></>
+  if (fora) return <><PublicShell>{page}</PublicShell><Toasts /></>
   const { section } = whereAmI(route)
   const here = SECTIONS.find((x) => x.id === section)
 

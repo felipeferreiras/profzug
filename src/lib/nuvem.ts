@@ -84,7 +84,8 @@ async function baixar(desde: number) {
 }
 
 /** Tem algo que valha a pena guardar neste navegador? */
-export const temProgresso = (s: State) => s.xp > 0 || s.puzzle.attempts > 0 || s.studies.length > 0 || !!Object.keys(s.srs).length || !!s.ciclos.cur || !!s.profile.report
+const temTreino = (s: State) => s.xp > 0 || s.puzzle.attempts > 0 || s.studies.length > 0 || !!Object.keys(s.srs).length || !!s.ciclos.cur
+export const temProgresso = (s: State) => temTreino(s) || !!s.profile.report
 
 /** Primeira vez neste aparelho e os dois lados têm progresso: o aluno escolhe. */
 export type Escolha = 'juntar' | 'conta'
@@ -104,10 +105,11 @@ export const sincronizar = (user: string, escolha?: Escolha): Promise<Resultado>
     const meu = paraNuvem(antes)
     const contaVazia = !base && !Object.keys(itens).length
     const outroDono = !!donoAqui() && donoAqui() !== user
-    if (!base && !escolha && temProgresso(antes) && (outroDono || !contaVazia)) return { ok: false, escolher: { outroDono } }
+    // um Raio-X feito antes de entrar não é treino: numa conta com progresso, vale o que está nela
+    if (!base && !escolha && (outroDono ? temProgresso(antes) : temTreino(antes) && !contaVazia)) return { ok: false, escolher: { outroDono } }
 
     // 1. junta
-    const trocar = !base && (escolha === 'conta' || (!temProgresso(antes) && !contaVazia))
+    const trocar = !base && (escolha === 'conta' || (!(outroDono ? temProgresso(antes) : temTreino(antes)) && !contaVazia))
     const novo = trocar ? paraNuvem(sanitizeState({ ...dele, version: 1 })) : contaVazia ? meu : (juntar(base?.secoes ?? {}, meu, dele, '', !base) as Secoes)
     const limpo = paraNuvem(deNuvem(novo, antes))
 

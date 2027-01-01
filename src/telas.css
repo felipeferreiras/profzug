@@ -125,11 +125,6 @@ h2.sec, .pagina h2.sec { font-family: var(--font); font-size: 18px; font-weight:
 .pub-head, .pub-foot { max-width: 1328px; } .pub-head .btn.ghost { color: var(--txt); }
 .vc .cena { min-height: 300px; } .vc > :first-child { min-height: 640px; }
 .faixa-estudo { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; } .pub-main .faixa-estudo h2 { font-size: 26px; margin: 0 0 4px; } .faixa-estudo p { margin: 0; }
-.sumula { width: 100%; border-collapse: collapse; text-align: left; }
-.sumula th, .sumula td { vertical-align: top; padding: 24px 32px 24px 0; border-top: 1px solid var(--line2); font-size: 20px; line-height: 1.4; font-weight: 400; }
-.sumula thead th { font-size: 14px; font-weight: 600; color: var(--sec); padding: 0 0 12px; border: 0; }
-.sumula tbody th { width: 72px; font-family: var(--mono); color: var(--ouro2); }
-.sumula td { width: 46%; } .sumula td:last-child { color: var(--creme); font-family: var(--title); font-size: 22px; padding-right: 0; }
 .planos-t { width: 100%; border-collapse: collapse; text-align: left; }
 .planos-t th, .planos-t td { padding: 16px 16px 16px 0; border-top: 1px solid var(--line); vertical-align: top; }
 .planos-t thead th, .planos-t thead td { border: 0; padding-bottom: 20px; width: 23%; }
@@ -145,16 +140,16 @@ h2.sec, .pagina h2.sec { font-family: var(--font); font-size: 18px; font-weight:
 .opcoes label { position: relative; } .opcoes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } .opcoes span { display: flex; align-items: center; min-height: 48px; padding: 0 18px; border: 1px solid var(--line2); border-radius: 12px; background: var(--card); font-weight: 500; transition: background-color .18s var(--ease), color .18s var(--ease); }
 .opcoes label:hover span { background: var(--raised); } .opcoes input:checked + span { background: var(--creme); border-color: var(--creme); color: #1d1a14; } .opcoes input:focus-visible + span { outline: 2px solid var(--ouro2); outline-offset: 2px; } .primeira .outra { margin: 0; color: var(--sec); }
 /* venda: período, dois cartões e a oferta anual como um cupom de destacar */
-.planos { max-width: 1040px; } .planos .page-head h1 { font-size: 44px; text-wrap: balance; } .planos .page-head p { font-size: 17px; }
+.planos { max-width: 1200px; } .planos .page-head h1 { font-size: 44px; text-wrap: balance; } .planos .page-head p { font-size: 17px; }
 .pub .planos, .pub .venda { margin-inline: auto; } .pub .planos .page-head { text-align: center; justify-content: center; }
-.venda { display: grid; gap: 20px; max-width: 1040px; } .venda p { margin: 0; }
+.venda { display: grid; gap: 20px; max-width: 1200px; } .venda p { margin: 0; }
 .periodo { justify-self: center; display: flex; gap: 4px; margin: 8px 0 4px; padding: 4px; border: 1px solid var(--line2); border-radius: 14px; background: var(--card); min-width: 0; }
 .periodo label { position: relative; cursor: pointer; } .periodo input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .periodo span { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 124px; min-height: 52px; padding: 6px 16px; border-radius: 10px; font-weight: 600; color: var(--sec); transition: background-color .18s var(--ease), color .18s var(--ease); }
 .periodo small { font-size: 12px; font-weight: 500; color: var(--ok); } .periodo label:hover span { color: var(--txt); }
 .periodo input:checked + span { background: var(--creme); color: #1d1a14; } .periodo input:checked + span small { color: #1f5a3c; } .periodo input:focus-visible + span { outline: 2px solid var(--ouro2); outline-offset: 2px; }
-.ofertas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-.oferta { display: flex; flex-direction: column; gap: 16px; padding: 28px; border: 1px solid var(--line2); border-radius: 20px; background: var(--card); }
+.ofertas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.oferta { display: flex; flex-direction: column; gap: 16px; padding: 28px 24px; border: 1px solid var(--line2); border-radius: 20px; background: var(--card); }
 .oferta.nossa { background: var(--verde); border-color: rgba(212, 179, 122, .55); }
 .oferta header { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .oferta header h2, .oferta header h3 { margin: 0; font: 600 28px/1.1 var(--title); }
 .oferta .selo { padding: 4px 10px; border-radius: 8px; background: var(--ouro2); color: #1d1a14; font-size: 13px; font-weight: 600; } .oferta .quem { margin-top: -8px; color: #c3c9c3; }
@@ -162,8 +157,8 @@ h2.sec, .pagina h2.sec { font-family: var(--font); font-size: 18px; font-weight:
 .oferta .grande { display: inline-flex; align-items: baseline; font-size: 56px; font-weight: 600; line-height: 1; letter-spacing: -.03em; } .oferta .grande small { font-size: 22px; letter-spacing: 0; } .oferta .grande > small { margin-right: 6px; } .oferta .mes { color: #c3c9c3; }
 .oferta .total { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 16px; min-height: 24px; } .oferta .total b { color: #8fdcab; font-weight: 600; }
 .oferta .btn { width: 100%; } .oferta .depois { margin-top: -6px; text-align: center; font-size: 14px; color: #c3c9c3; }
-.oferta ul { list-style: none; margin: 4px 0 0; padding: 20px 0 0; border-top: 1px solid var(--line2); display: grid; gap: 10px; } .oferta li { display: flex; gap: 10px; align-items: flex-start; } .oferta li .ico { margin-top: 3px; color: var(--ouro2); opacity: 1; }
-.de-graca { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 4px 8px; color: #c3c9c3; } .de-graca b { color: var(--txt); } .de-graca .btn { flex: none; }
+.inclui { margin-top: 4px; padding-top: 20px; border-top: 1px solid var(--line2); } .inclui > p { margin: 0 0 12px; font-weight: 600; }
+.oferta ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; } .oferta li { display: flex; gap: 10px; align-items: flex-start; } .oferta li .ico { margin-top: 3px; color: var(--ouro2); opacity: 1; }
 .cupom { --corte: 148px; display: grid; grid-template-columns: var(--corte) minmax(0, 1fr) auto; align-items: center; padding: 24px 28px 24px 0; border-radius: 16px; background: var(--creme); color: #1d1a14; -webkit-mask: radial-gradient(circle 10px at var(--corte) 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 10px at var(--corte) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat; mask: radial-gradient(circle 10px at var(--corte) 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 10px at var(--corte) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat; }
 .cupom .canto { text-align: center; font-weight: 600; font-size: 14px; line-height: 1.2; } .cupom .canto b { display: block; font: 600 48px/1.05 var(--font); }
 .cupom > div { padding-inline: 28px; border-left: 2px dashed rgba(29, 26, 20, .35); } .cupom h2, .cupom h3 { margin: 0 0 4px; font: 600 22px/1.2 var(--title); color: inherit; } .cupom .btn { background: #1d1a14; border-color: #1d1a14; color: var(--creme); } .cupom .btn:hover { background: #35301f; }
@@ -311,10 +306,9 @@ h2.sec, .pagina h2.sec { font-family: var(--font); font-size: 18px; font-weight:
   .chips[role='group'] { margin-inline: -16px; padding-inline: 16px 48px; }
   .toasts { bottom: calc(76px + env(safe-area-inset-bottom)); }
   .pub-main { padding: 48px 16px; gap: 80px; } .pub-over .pub-main { padding-top: 48px; } .pub-main > section > h2 { font-size: 32px; } .pub-head { padding: 12px 16px; }
-  .sumula thead { display: none; } .sumula tr { display: grid; grid-template-columns: 40px minmax(0, 1fr); padding: 18px 0; border-top: 1px solid var(--line2); } .sumula tbody th { grid-row: 1 / span 2; width: auto; } .sumula th, .sumula td { width: auto; padding: 0; border: 0; font-size: 17px; } .sumula td:last-child { font-size: 19px; margin-top: 8px; }
   .primeira { padding-top: 0; gap: 24px; } .primeira .lead { margin-top: -14px; font-size: 16px; } .opcoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .opcoes span { justify-content: center; text-align: center; min-height: 44px; padding: 0 4px; font-size: 14px; line-height: 1.15; } .primeira h1 { font-size: 34px; } .primeira .btn { width: 100%; } .pub-head .brand b { white-space: nowrap; }
   .planos .page-head h1 { font-size: 34px; } .ofertas { grid-template-columns: minmax(0, 1fr); } .oferta { padding: 24px 20px; } .periodo { justify-self: stretch; } .periodo label { flex: 1 1 0; } .periodo span { min-width: 0; padding-inline: 4px; text-align: center; }
-  .de-graca { flex-direction: column; align-items: stretch; } .cupom { --corte: 96px; padding-right: 16px; } .cupom .canto { grid-row: 1 / span 2; padding-inline: 8px; } .cupom > div { padding-inline: 18px 0; } .cupom .btn { grid-column: 2; margin: 12px 0 0 18px; }
+  .cupom { --corte: 96px; padding-right: 16px; } .cupom .canto { grid-row: 1 / span 2; padding-inline: 8px; } .cupom > div { padding-inline: 18px 0; } .cupom .btn { grid-column: 2; margin: 12px 0 0 18px; }
   .teste ol { grid-template-columns: minmax(0, 1fr); } .teste li { padding: 0 0 24px 32px; } .teste li::before { top: 4px; } .teste li:not(:last-child)::after { left: 6px; right: auto; top: 24px; bottom: 2px; width: 2px; height: auto; }
   .planos-t th, .planos-t td { padding-right: 8px; } .planos-t thead td { display: none; } .planos-t thead span { display: none; } .planos-t tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); padding: 10px 0; } .planos-t th, .planos-t td, .planos-t thead th { border: 0; padding-block: 2px; width: auto; } .planos-t tbody th { grid-column: 1 / -1; font-size: 14px; } .planos-t thead b { font-size: 20px; } .planos-t tbody td { font-size: 16px; } .planos-t.cheia tbody td { font-size: 14px; } .planos-t .btn { padding: 0 12px; }
 }
@@ -369,3 +363,29 @@ h2.sec, .pagina h2.sec { font-family: var(--font); font-size: 18px; font-weight:
   .trilha-c { padding-left: 0; } .trilha-l > li::before { display: none; } .trilha-h .tag { display: none; } .trilha-oi, .trilha-c > .trilha-p { flex-wrap: wrap; gap: 8px 16px; } .trilha-l h2 b { font-size: 20px; }
 }
 .trilha-h small, .trilha-h .tag, .trilha-h > i { font-family: var(--font); letter-spacing: 0; } .linhas + .sec, section + section > .sec { margin-top: 40px; }
+
+/* ───── abertura: descobrir onde se perde pontos ───── */
+.descobrir { width: min(480px, 100%); display: grid; gap: 12px; } .descobrir fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 8px; }
+.descobrir label { position: relative; cursor: pointer; } .descobrir label input { position: absolute; inset: 0; opacity: 0; } .descobrir label span { display: flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,.22); background: rgba(10,13,12,.55); color: #d3d6cd; font-weight: 500; }
+.descobrir label input:checked + span { background: var(--creme); border-color: var(--creme); color: #1d1a14; } .descobrir label input:focus-visible + span { outline: 2px solid var(--ouro2); outline-offset: 2px; }
+.descobrir-l { display: flex; gap: 8px; padding: 6px; border-radius: 16px; background: rgba(10,13,12,.82); border: 1px solid rgba(255,255,255,.22); } .descobrir-l:focus-within { border-color: var(--ouro2); }
+.descobrir-l .input { flex: 1; min-width: 0; height: auto; border: 0; background: none; font-size: 18px; padding: 0 12px; outline: none; box-shadow: none; } .descobrir p { margin: 0; color: #c3c9c3; font-size: 14px; } .descobrir .descobrir-e { color: #ffb4a6; font-size: 15px; }
+.sem-conta { color: #d3d6cd; text-decoration: underline; text-underline-offset: 4px; min-height: 32px; display: inline-flex; align-items: center; }
+.achou > p { margin: 8px 0 0; font-size: 14px; color: #c3c9c3; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.palco-jogo.perdas { width: min(400px, 32vw); } .perdas p { min-height: 0; color: #c3c9c3; } .perdas ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(255,255,255,.18); } .perdas li { border-bottom: 1px solid rgba(255,255,255,.18); }
+.perdas li a { display: flex; align-items: center; gap: 12px; padding: 12px 0; color: var(--txt); text-decoration: none; } .perdas li a > span { flex: 1; min-width: 0; display: grid; gap: 2px; } .perdas li b { font-size: 18px; } .perdas li a:hover b { color: var(--ouro2); } .perdas li span span { font-size: 14px; color: #c3c9c3; } .perdas > .btn { justify-self: start; padding-inline: 0; }
+/* uma posição para jogar na própria página */
+.pub-main > .jogue { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 64px; align-items: center; } .jogue-txt { display: grid; gap: 16px; justify-items: start; } .jogue h2 { font-size: 44px; line-height: 1.1; margin: 0; text-wrap: balance; } .jogue p { margin: 0; font-size: 18px; color: var(--sec); } .jogue .meta { font-size: 15px; color: var(--creme); }
+@media (max-width: 1100px) { .ofertas { grid-template-columns: minmax(0, 1fr); max-width: 560px; margin-inline: auto; width: 100%; } }
+@media (max-width: 860px) { .pub-main > .jogue { grid-template-columns: minmax(0, 1fr); gap: 24px; } .jogue h2 { font-size: 32px; } }
+@media (max-aspect-ratio: 1/1) {
+  .palco-capa .descobrir { margin-top: auto; } .palco-capa .descobrir .btn { flex: none; } .palco-jogo.perdas { width: auto; gap: 8px; } .perdas li a { padding: 7px 0; } .perdas li b { font-size: 16px; } .perdas .palco-acoes { display: flex; } .perdas .palco-acoes .btn { flex: 1; } .perdas > .btn { min-height: 32px; height: 32px; }
+}
+.perdas li.fechado, .perdas li:not(:has(a)) { display: flex; align-items: center; gap: 12px; padding: 12px 0; } .perdas li:not(:has(a)) > span:not(.sr-only) { flex: 1; display: grid; gap: 2px; } .perdas li.fechado > span:not(.sr-only) { gap: 8px; padding: 5px 0; } .perdas .fechado i { height: 12px; width: 46%; border-radius: 4px; background: rgba(255,255,255,.2); } .perdas .fechado i + i { width: 74%; height: 9px; background: rgba(255,255,255,.11); } .perdas .fechado .ico { color: var(--ouro2); }
+/* entrar ou criar a conta */
+.porta { width: min(460px, 100%); margin: 24px auto 0; display: grid; gap: 16px; min-height: 50vh; align-content: start; } .porta h1 { font-size: 40px; line-height: 1.1; margin: 0; text-wrap: balance; } .porta > p { margin: 0 0 8px; font-size: 17px; color: var(--sec); } .porta .card h2 { font-size: 20px; }
+/* em pé, o resultado vem um embaixo do outro e a abertura cresce o que for preciso */
+.palco.em-pe { height: auto; min-height: max(100svh, 620px); max-height: none; padding: 72px 20px 24px; display: grid; gap: 20px; align-content: start; }
+.em-pe .palco-tab { position: relative; width: min(100%, 44svh); min-width: 220px; justify-self: center; } .em-pe .palco-jogo { position: relative; inset: auto; padding: 0; }
+.pub-main > section > .venda { max-width: none; }
+@media (max-width: 400px) { .pub-head nav > .btn:nth-child(3) { display: none; } }
