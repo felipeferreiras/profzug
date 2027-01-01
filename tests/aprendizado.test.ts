@@ -32,9 +32,9 @@ test('sequência: guarda origem e destino de cada lance e para no ilegal', () =>
   assert.match(b[2].san, /^1… /)
 })
 test('menu: todo endereço cai numa seção só', () => {
-  const t: [string, string][] = [['inicio', 'hoje'], ['treinador', 'hoje'], ['taticas/ciclos/treino', 'treinos'], ['taticas/temas', 'treinos'], ['treinador/treinar/x', 'treinos'], ['treinador/erros', 'analise'], ['treinador/perguntar', 'analise'], ['perfil', 'analise'], ['analise/fen/x', 'analise'], ['estudo/abc', 'estudos'], ['treinador/passaporte', 'progresso'], ['planos', 'conta'], ['config', 'conta']]
+  const t: [string, string][] = [['inicio', 'hoje'], ['treinador', 'hoje'], ['taticas/ciclos/treino', 'trilha'], ['trilha/prova/2', 'trilha'], ['taticas/erros', 'partidas'], ['treinador/treinar/x', 'partidas'], ['treinador/perguntar', 'partidas'], ['perfil', 'partidas'], ['analise/fen/x', 'partidas'], ['estudo/abc', 'explorar'], ['laboratorio/real', 'explorar'], ['treinos', 'explorar'], ['treinador/passaporte', 'partidas'], ['progresso', 'conta'], ['planos', 'conta'], ['config', 'conta']]
   for (const [r, s] of t) assert.equal(whereAmI(r.split('/')).section, s, r)
-  assert.deepEqual(SECTIONS.map((s) => s.t), ['Hoje', 'Treinos', 'Análise', 'Estudos', 'Progresso'])
+  assert.deepEqual(SECTIONS.map((s) => s.t), ['Hoje', 'Trilha', 'Minhas partidas', 'Explorar'])
 })
 test('backup: última posição quebrada some, e contagem torta vira número', () => {
   const fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'

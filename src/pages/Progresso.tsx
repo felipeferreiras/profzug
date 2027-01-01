@@ -10,7 +10,8 @@ import { Icon } from '../components/Icon'
 import { AREAS, learned, totalOf } from '../lib/aprendizado'
 import Patente from '../components/Patente'
 import { liveStreak, today, useStore } from '../lib/store'
-import { lastWeeks } from './Hoje'
+import { totalBandeiras } from '../lib/missao'
+import { lastWeeks, Semana } from './Hoje'
 
 const SPAN: [number, string][] = [[7, '7 dias'], [30, '30 dias'], [366, 'Um ano']]
 /** Abaixo disso uma porcentagem engana. */
@@ -47,6 +48,7 @@ export default function Progresso() {
       <Calibragem />
       <Patente />
       <section className="placar" aria-label="Seu ritmo">
+        <div><p className="placar-n"><b><Num v={totalBandeiras(s)} /></b><span>{totalBandeiras(s) === 1 ? 'bandeira' : 'bandeiras'}<small>Uma por missão cumprida</small></span></p><Semana activity={s.activity} bandeiras={s.bandeiras} /></div>
         <div><p className="placar-n"><b><Num v={s.puzzle.rating} /></b><span>rating de puzzles<small>{s.puzzle.solved} de {s.puzzle.attempts} resolvidos</small></span></p></div>
         <div><p className="placar-n"><b className={streak ? 'fogo' : ''}><Num v={streak} /></b><span>{streak === 1 ? 'dia' : 'dias'} de ofensiva<small>Últimas quatro semanas</small></span></p><div className="heat">{lastWeeks(s.activity).map((v, i) => <i key={i} title={v ? 'Treinou' : 'Sem treino'} style={{ background: v ? `rgba(95,191,127,${Math.min(1, 0.25 + v / 150)})` : undefined }} />)}</div></div>
       </section>

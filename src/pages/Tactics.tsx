@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import PuzzlePlayer, { type PuzzleSpec } from '../components/PuzzlePlayer'
 import Coach from '../components/Coach'
 import Session, { type Ex } from '../components/Session'
-import CourseHead from '../components/CourseHead'
 import Hanging from './Hanging'
 import Cycles from './cycles/Cycles'
 import { useBank, bankSpec, pick, logPuzzle, both, loadOrigins, openingCounts, type BankPuzzle } from '../lib/bank'
@@ -29,27 +28,29 @@ export default function Tactics({ args }: { args: string[] }) {
     ['diario', 'Diário Lichess'],
     ['temas', 'Meus temas'],
   ]
+  const nome = tabs.find(([k]) => k === mode)?.[1] ?? (mode === 'tema' && args[1] && THEMES[args[1]]) ?? 'Trilha'
+  const [aberto, setAberto] = useState(false)
   return (
     <div>
-      <CourseHead slim art="taticas" title="Táticas" sub="Mais de 2.400 puzzles por tema e nível. Os que você erra voltam na hora certa.">
-        <div className="tabs" ref={glide}>
-          {tabs.map(([k, t]) => (
-            <button key={k} className={mode === k || ((mode === 'p' || mode === 'tema' || mode === 'abertura') && k === 'trilha') ? 'on' : ''} onClick={() => (window.location.hash = '#/taticas/' + k)}>{t}</button>
-          ))}
-        </div>
-      </CourseHead>
-      {mode === 'ciclos' ? <Cycles args={args.slice(1)} /> : mode === 'penduradas' ? <Hanging /> : mode === 'corrida' ? <Rush /> : mode === 'revisao' ? <Review /> : mode === 'erros' ? <Own id={args[1] && decodeURIComponent(args[1])} /> : mode === 'diario' ? <Daily /> : mode === 'temas' ? <ThemeStats /> : <Trail key={args[1] ?? 'trail'} initialId={mode === 'p' ? args[1] : undefined} initialTheme={mode === 'tema' ? args[1] : undefined} initialOpening={mode === 'abertura' && args[1] ? decodeURIComponent(args[1]) : undefined} />}
+      <div className="page-head tat-topo"><div className="grow"><h1>{nome === 'Trilha' ? 'Táticas' : nome}</h1></div>
+        <button className="btn sm" aria-expanded={aberto} aria-controls="mudar-treino" onClick={() => setAberto(!aberto)}>Mudar treino</button></div>
+      {aberto && <div id="mudar-treino" className="tabs mb" ref={glide}>
+        {tabs.map(([k, t]) => (
+          <button key={k} className={mode === k || ((mode === 'p' || mode === 'tema' || mode === 'abertura') && k === 'trilha') ? 'on' : ''} onClick={() => { window.location.hash = '#/taticas/' + k; if (k !== 'trilha') setAberto(false) }}>{t}</button>
+        ))}
+      </div>}
+      {mode === 'ciclos' ? <Cycles args={args.slice(1)} /> : mode === 'penduradas' ? <Hanging /> : mode === 'corrida' ? <Rush /> : mode === 'revisao' ? <Review /> : mode === 'erros' ? <Own id={args[1] && decodeURIComponent(args[1])} /> : mode === 'diario' ? <Daily /> : mode === 'temas' ? <ThemeStats /> : <Trail key={args[1] ?? 'trail'} filtros={aberto || mode === 'abertura'} initialId={mode === 'p' ? args[1] : undefined} initialTheme={mode === 'tema' ? args[1] : undefined} initialOpening={mode === 'abertura' && args[1] ? decodeURIComponent(args[1]) : undefined} />}
     </div>
   )
 }
 
 /** Temas mais úteis primeiro; o resto fica em "mais temas". */
 const MAIN = ['garfo', 'cravada', 'espeto', 'pecaSolta', 'ataqueDescoberto', 'mateEm1', 'mateEm2', 'mateEm3', 'sacrificio', 'desvio', 'eliminacaoDefensor', 'defesa', 'promocao']
-function Trail({ initialId, initialTheme, initialOpening }: { initialId?: string; initialTheme?: string; initialOpening?: string }) {
+function Trail({ filtros, initialId, initialTheme, initialOpening }: { filtros: boolean; initialId?: string; initialTheme?: string; initialOpening?: string }) {
   const bank = useBank()
-  return bank ? <TrailIn bank={bank} initialId={initialId} initialTheme={initialTheme && THEMES[initialTheme] ? initialTheme : undefined} initialOpening={initialOpening} /> : <Loading />
+  return bank ? <TrailIn filtros={filtros} bank={bank} initialId={initialId} initialTheme={initialTheme && THEMES[initialTheme] ? initialTheme : undefined} initialOpening={initialOpening} /> : <Loading />
 }
-function TrailIn({ bank, initialId, initialTheme, initialOpening }: { bank: BankPuzzle[]; initialId?: string; initialTheme?: string; initialOpening?: string }) {
+function TrailIn({ filtros, bank, initialId, initialTheme, initialOpening }: { filtros: boolean; bank: BankPuzzle[]; initialId?: string; initialTheme?: string; initialOpening?: string }) {
   const [opening, setOpening] = useState<string | null>(initialOpening ?? null)
   const [from, setFrom] = useState<Map<string, string> | null>(null)
   useEffect(() => { let live = true; void loadOrigins().then((m) => live && setFrom(m), () => {}); return () => { live = false } }, [])
@@ -74,12 +75,12 @@ function TrailIn({ bank, initialId, initialTheme, initialOpening }: { bank: Bank
   }
   return (
     <div className="col">
-      <div className="row chips" role="group" aria-label="Filtrar por tema">
+      {filtros && <div className="row chips" role="group" aria-label="Filtrar por tema">
         <button className={'theme-chip' + (!theme ? ' on' : '')} aria-pressed={!theme} onClick={() => setTheme(null)}>Todos</button>
         {(more ? themes : themes.slice(0, MAIN.length)).map((t) => <button key={t} className={'theme-chip' + (theme === t ? ' on' : '')} aria-pressed={theme === t} onClick={() => setTheme(t)}>{THEMES[t]}</button>)}
         <button className="theme-chip" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Menos temas' : 'Mais temas'}</button>
-      </div>
-      {counts.length > 0 && <label className="row small" style={{ gap: 10 }}>Abertura da partida
+      </div>}
+      {filtros && counts.length > 0 && <label className="row small" style={{ gap: 10 }}>Abertura da partida
         <select className="input" style={{ width: 'auto', maxWidth: '100%' }} value={opening ?? ''} onChange={(e) => setOpening(e.target.value || null)}>
           <option value="">Qualquer uma</option>
           {opening && !counts.some(([o]) => o === opening) && <option value={opening}>{opening} (0)</option>}

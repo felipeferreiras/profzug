@@ -12,6 +12,7 @@ export default function Conta({ args = [] }: { args?: string[] }) {
   const lvl = patenteDe(s)
   if (args[0] === 'gestao') return <Gestao />
   const list: [string, IconName, string, string][] = [
+    ['#/progresso', 'temas', 'Progresso', 'O que você já resolve sozinho, as bandeiras e a patente.'],
     ['#/planos', 'planos', 'Planos', `O que cada plano inclui. Você está no nível ${PLANS[planOf(s)].name}.`],
     ['#/config', 'config', 'Configurações', 'Nome, tabuleiro, sons, movimento, login do Lichess e backup.'],
     ['#/conhecer', 'fortaleza', 'Conhecer a plataforma', 'A apresentação, com os cursos e como tudo funciona.'],

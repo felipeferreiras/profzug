@@ -101,7 +101,7 @@ test('W2: ciclo fechado na segunda às 22h: terça de descanso, ciclo 2 na quart
   await page.clock.setFixedTime(new Date('2026-12-09T00:00:05-03:00'))
   await page.reload()
   await expect(page.getByRole('button', { name: 'Começar o ciclo 2' })).toBeVisible()
-  await page.goto('/#/inicio')
+  await page.goto('/#/progresso')
   await expect(page.getByText(/^6$/).filter({ visible: true }).first()).toBeVisible()
 })
 

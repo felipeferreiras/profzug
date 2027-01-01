@@ -185,6 +185,7 @@ const STATE = obj<State>({
   streak: obj<State['streak']>({ days: num(0, 0), last: str() }),
   activity: numMap,
   missao: obj<Missao>({ day: str(10), nome: str(120), por: str(400), passos, extras: passos, cur: str(400) }),
+  trilha: obj<State['trilha']>({ etapa: int(0, 0, 5), provas: map(str(10), (v) => typeof v === 'string'), primeiro: bool(false) }),
   bandeiras: map(str(120), (v) => typeof v === 'string'),
   semana: obj<Semana>({ ini: str(10), tema: str(60), provas: list(obj<Prova>({ day: str(10), ids: strs, r: list(int(0, 0, 1), (x) => typeof x === 'number') })) }),
   selos: map(str(60), (v) => typeof v === 'string' && !!v),

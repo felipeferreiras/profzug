@@ -1,35 +1,35 @@
 /** Menu pela intenção do aluno. Cada endereço do site pertence a uma seção, e só a uma. */
 import type { IconName } from '../components/Icon'
 
-export type SectionId = 'hoje' | 'treinos' | 'analise' | 'estudos' | 'progresso' | 'conta'
-export interface Sub { href: string; t: string; /** começos de endereço que acendem o item */ on: string[] }
-export interface Section { id: SectionId; t: string; ic: IconName; href: string; subs: Sub[] }
+export type SectionId = 'hoje' | 'trilha' | 'partidas' | 'explorar' | 'conta'
+export interface Sub { href: string; t: string; /** começos de endereço que pertencem à seção */ on: string[] }
+export interface Section { id: SectionId; t: string; /** nome curto, para a barra do celular */ c?: string; ic: IconName; href: string; subs: Sub[] }
 
+/** Quatro portas. O que há dentro de cada uma aparece na página dela e na busca, não no menu. */
 export const SECTIONS: Section[] = [
   { id: 'hoje', t: 'Hoje', ic: 'plano', href: '#/hoje', subs: [] },
-  { id: 'treinos', t: 'Treinos', ic: 'treinos', href: '#/treinos', subs: [
+  { id: 'trilha', t: 'Trilha', ic: 'treinos', href: '#/trilha', subs: [
     { href: '#/taticas', t: 'Táticas', on: ['taticas'] },
     { href: '#/finais', t: 'Finais', on: ['finais'] },
     { href: '#/aberturas', t: 'Repertório', on: ['aberturas'] },
-    { href: '#/estrategia', t: 'Estratégia', on: ['estrategia'] },
-    { href: '#/laboratorio', t: 'Laboratório', on: ['laboratorio'] },
-    { href: '#/treinador/repertorio', t: 'Preparação', on: ['treinador/repertorio', 'treinador/adversario', 'treinador/calculo', 'treinador/diario', 'treinador/espelho', 'treinador/treinar'] },
   ] },
-  { id: 'analise', t: 'Análise', ic: 'analise', href: '#/analise', subs: [
+  { id: 'partidas', t: 'Minhas partidas', c: 'Partidas', ic: 'analise', href: '#/partidas', subs: [
     { href: '#/analise', t: 'Tabuleiro', on: ['analise'] },
     { href: '#/perfil', t: 'Raio-X do perfil', on: ['perfil'] },
-    { href: '#/treinador/erros', t: 'Diagnóstico', on: ['treinador'] },
-  ] },
-  { id: 'estudos', t: 'Estudos', ic: 'livro', href: '#/estudos', subs: [] },
-  { id: 'progresso', t: 'Progresso', ic: 'temas', href: '#/progresso', subs: [
-    { href: '#/progresso', t: 'O que aprendi', on: ['progresso'] },
+    { href: '#/treinador/erros', t: 'Diagnóstico', on: ['treinador', 'taticas/erros'] },
+    { href: '#/treinador/repertorio', t: 'Preparação', on: ['treinador/repertorio'] },
     { href: '#/treinador/passaporte', t: 'Passaporte', on: ['treinador/passaporte'] },
     { href: '#/treinador/relatorio', t: 'Semana', on: ['treinador/relatorio'] },
-    { href: '#/treinador/comparar', t: 'Comparação', on: ['treinador/comparar', 'treinador/conferir'] },
+    { href: '#/treinador/comparar', t: 'Comparação', on: ['treinador/comparar'] },
+  ] },
+  { id: 'explorar', t: 'Explorar', ic: 'buscar', href: '#/explorar', subs: [
+    { href: '#/estrategia', t: 'Estratégia', on: ['estrategia'] },
+    { href: '#/laboratorio', t: 'Laboratório', on: ['laboratorio'] },
+    { href: '#/estudos', t: 'Estudos', on: ['estudos', 'estudo'] },
   ] },
 ]
 /** Endereços sem item próprio no menu. */
-const ALIAS: Record<string, SectionId> = { inicio: 'hoje', hoje: 'hoje', treinos: 'treinos', estudos: 'estudos', estudo: 'estudos', conta: 'conta', planos: 'conta', config: 'conta' }
+const ALIAS: Record<string, SectionId> = { inicio: 'hoje', hoje: 'hoje', trilha: 'trilha', partidas: 'partidas', explorar: 'explorar', treinos: 'explorar', progresso: 'conta', conta: 'conta', planos: 'conta', config: 'conta' }
 
 export function whereAmI(route: string[]): { section?: SectionId; sub?: Sub } {
   const path = route.join('/')

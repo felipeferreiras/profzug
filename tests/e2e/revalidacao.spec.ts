@@ -57,11 +57,14 @@ test('foco do dia: o cartão só diz que está no treino quando está', async ({
   await page.getByRole('button', { name: /demonstração/i }).first().click()
   await expect(page.getByText(/Raio-X pronto/).first()).toBeVisible({ timeout: 20_000 })
   await page.goto('/#/hoje')
-  const card = page.locator('section').filter({ has: page.getByRole('heading', { name: /Focos da semana/ }) }).last()
   for (const min of [15, 20, 40]) {
-    await page.getByRole('group', { name: 'Tempo disponível' }).getByRole('button', { name: `${min} min` }).click()
+    await page.goto('/#/partidas')
+    const card = page.locator('section').filter({ has: page.getByRole('heading', { name: /Focos da semana/ }) }).last()
     const href = await card.locator('a').first().getAttribute('href')
+    await page.goto('/#/hoje')
+    await page.getByRole('group', { name: 'Tempo disponível' }).getByRole('button', { name: `${min} min` }).click()
     const [na, extra] = [await page.locator(`.dia > .sumula-dia a[href="${href}"]`).count(), await page.locator(`.abre .sumula-dia a[href="${href}"]`).count()]
+    await page.goto('/#/partidas')
     await expect(card.getByText(na ? 'Está na missão de hoje' : extra ? 'Está nos treinos extras de hoje' : `Adiado: os ${min} minutos de hoje`)).toBeVisible()
   }
 })

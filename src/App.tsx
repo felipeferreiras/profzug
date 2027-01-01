@@ -17,7 +17,9 @@ import Hoje from './pages/Hoje'
 import Prova from './pages/Prova'
 import { patenteDe } from './lib/patentes'
 import Vitrine, { PublicShell } from './pages/Vitrine'
-import Treinos from './pages/Treinos'
+import Explorar from './pages/Explorar'
+import Partidas from './pages/Partidas'
+import Trilha from './pages/Trilha'
 import Progresso from './pages/Progresso'
 import Conta from './pages/Conta'
 import { SECTIONS, whereAmI } from './lib/nav'
@@ -103,7 +105,9 @@ export default function App() {
       case 'planos': return <Plans oferta={route[1]} />
       case 'config': return <Settings />
       case 'conta': return <Conta args={route.slice(1)} />
-      case 'treinos': return <Treinos />
+      case 'trilha': return <Trilha key={route.join('/')} args={route.slice(1)} />
+      case 'partidas': return <Partidas />
+      case 'treinos': case 'explorar': return <Explorar />
       case 'progresso': return <Progresso />
       case 'inicio': case 'hoje': return route[1] === 'prova' ? <Prova /> : <Hoje />
       default: return <Lost />
@@ -114,7 +118,7 @@ export default function App() {
   const visitor = !known && !demo
   if (route[0] === 'conhecer' || (visitor && route[0] === 'inicio')) return <><Vitrine key="v" back={!visitor} />{extras}</>
   if (visitor && route[0] === 'planos') return <><PublicShell><Plans oferta={route[1]} /></PublicShell>{extras}</>
-  const { section, sub } = whereAmI(route)
+  const { section } = whereAmI(route)
   const here = SECTIONS.find((x) => x.id === section)
 
   return (
@@ -130,30 +134,28 @@ export default function App() {
         <nav aria-label="Menu" className="side-nav" ref={glide}>
           {SECTIONS.map((n) => (
             <div key={n.id}>
-              <a href={n.href} className={'nav' + (section === n.id ? ' on' : '')} aria-current={section === n.id && !sub ? 'page' : undefined}><Icon n={n.ic} size={18} />{n.t}</a>
-              {section === n.id && n.subs.length > 0 && <div className="subnav">{n.subs.map((x) => <a key={x.href} href={x.href} className={sub === x ? 'on' : ''} aria-current={sub === x ? 'page' : undefined}>{x.t}</a>)}</div>}
+              <a href={n.href} className={'nav' + (section === n.id ? ' on' : '')} aria-current={section === n.id ? 'page' : undefined}><Icon n={n.ic} size={18} />{n.t}</a>
             </div>
           ))}
         </nav>
         <div className="lvl">
-          <a className={'lvl-name' + (section === 'conta' ? ' on' : '')} href="#/conta"><PieceBadge code={lvl.icon} size={28} /><span><b>{name || lvl.nome}</b><small>Conta e planos</small></span><Icon n="prox" size={16} /></a>
+          <a className={'lvl-name' + (section === 'conta' ? ' on' : '')} href="#/conta"><PieceBadge code={lvl.icon} size={28} /><span><b>{name || lvl.nome}</b><small>Progresso e conta</small></span><Icon n="prox" size={16} /></a>
           <div className="bar"><i style={{ width: `${lvl.progress * 100}%` }} /></div>
           <div className="lvl-streak"><span><Icon n="bandeira" size={14} /><Num v={lvl.bandeiras} /> {lvl.bandeiras === 1 ? 'bandeira' : 'bandeiras'}</span><span className={streak ? 'fogo' : ''}><Icon n="ofensiva" size={14} /><Num v={streak} /> {streak === 1 ? 'dia' : 'dias'}</span></div>
         </div>
       </aside>
       <main className="main">
         <div className="topbar">
-          {section === 'treinos' && route[0] !== 'treinos' ? <a className="topbar-back" href="#/treinos"><Icon n="ant" size={18} />Treinos</a> : <a className="brand" href="#/hoje"><Logo size={30} /><b>{BRAND.short}</b></a>}
+          {here && here.id !== 'hoje' && route[0] !== here.id ? <a className="topbar-back" href={here.href}><Icon n="ant" size={18} />{here.c ?? here.t}</a> : <a className="brand" href="#/hoje"><Logo size={30} /><b>{BRAND.short}</b></a>}
           <button className="topbar-me topbar-q" onClick={openSearch} aria-label="Buscar"><Icon n="buscar" size={20} /></button>
           <button className="topbar-me topbar-f" onClick={() => setFocus(true)} aria-label="Modo foco"><Icon n="foco" size={20} /></button>
           <a className={'topbar-me' + (section === 'conta' ? ' on' : '')} href="#/conta"><PieceBadge code={lvl.icon} size={22} />Conta</a>
         </div>
         {demo && <div className="demo-bar" role="status"><span><b>Demonstração · dados fictícios.</b> O que você fizer aqui não entra no seu progresso.</span><button className="btn sm" onClick={leaveDemo}>Sair da demonstração</button></div>}
-        {here && here.id !== 'treinos' && here.subs.length > 0 && <nav className="chips row only-mobile mb" aria-label={here.t} style={{ gap: 8 }}>{here.subs.map((x) => <a key={x.href} href={x.href} className={'theme-chip tab-link' + (sub === x ? ' on' : '')} aria-current={sub === x ? 'page' : undefined}>{x.t}</a>)}</nav>}
         <div ref={pageEl} className="pagina">{page}</div>
       </main>
       <nav className="mobile-nav" aria-label="Menu">
-        {SECTIONS.map((n) => <a key={n.id} href={n.href} className={section === n.id ? 'on' : ''} aria-current={section === n.id ? 'page' : undefined}><Icon n={n.ic} size={20} />{n.t}</a>)}
+        {SECTIONS.map((n) => <a key={n.id} href={n.href} className={section === n.id ? 'on' : ''} aria-current={section === n.id ? 'page' : undefined}><Icon n={n.ic} size={20} />{n.c ?? n.t}</a>)}
       </nav>
       {extras}
     </div>

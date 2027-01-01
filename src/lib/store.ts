@@ -1,6 +1,7 @@
 /**
  * Estado do aluno (MVP: localStorage). Em produção: Postgres via API (ver docs/ARQUITETURA.md).
  */
+import type { Trilha } from './trilha'
 import type { Check } from './checks'
 import type { Finals, FinalsCourse } from './finais'
 import { addDays, dayOf, restDays, type Ciclos } from './ciclos'
@@ -146,6 +147,8 @@ export interface State {
   learn: Record<string, Record<string, number[]>>
   /** Última posição aberta num treino, para continuar de onde parou. */
   last?: Last
+  /** Etapa da trilha e provas vencidas. */
+  trilha: Trilha
   /** De qual perfil de divulgação o aluno veio (?canal=). */
   origin: { first?: { id: string; at: string }; last?: { id: string; at: string }; visits: Record<string, number> }
   settings: { sound: boolean; coords: boolean; boardTheme: Tabuleiro; lichessToken?: string; pieceAnim: boolean; proxy?: string; /** aceitou baixar o modelo de jogadores (Maia-2) */ humano?: boolean; /** simula os limites de um plano neste aparelho */ plan?: PlanId }
@@ -174,6 +177,7 @@ const DEFAULT: State = {
   bandeiras: {},
   semana: { ini: '', tema: '', provas: [] },
   selos: {},
+  trilha: { etapa: 0, provas: {}, primeiro: false },
   patente: { piso: 0, vista: 0 },
   puzzle: { rating: 1200, attempts: 0, solved: 0, byTheme: {}, seen: {}, best: { rush: 0 } },
   hang: { level: 1, ok: 0, total: 0, best: 0, seen: {} },

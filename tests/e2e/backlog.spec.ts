@@ -86,16 +86,22 @@ test('finais novos: o 2 contra 1 vira Philidor, e 4 contra 3 avisa que o resulta
   await expect(page.getByText(/Com mais de 7 peças não existe tabela pública/)).toBeVisible({ timeout: 25_000 })
 })
 
-test('hoje: aluno novo responde duas perguntas, e os três cursos ficam em Treinos', async ({ page }) => {
+test('hoje: aluno novo escolhe o que quer, vê a trilha, e os três cursos ficam em Explorar', async ({ page }) => {
   await page.goto('/#/hoje')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Vamos montar o seu treino')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('O que você quer melhorar primeiro?')
   await expect(page.locator('.dia')).toHaveCount(0)
-  await page.getByRole('radio', { name: '1400 a 1600' }).check()
-  await page.getByRole('radio', { name: '40 minutos' }).check()
-  await page.getByRole('link', { name: 'Começar meu primeiro treino' }).click()
+  await page.getByRole('radio', { name: '1400 a 1800' }).check()
+  await page.getByRole('radio', { name: /Enxergar táticas/ }).check()
+  await page.getByRole('link', { name: 'Começar', exact: true }).click()
   await expect(page.locator('.board').first()).toBeVisible()
   await page.goto('/#/hoje')
-  await expect(page.getByRole('button', { name: '40 min' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.dia')).toBeVisible()
+  await page.goto('/#/trilha')
+  await expect(page.getByText('Este é o seu caminho.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Etapa 4: Jogar com plano' }).getByRole('link', { name: /Raio-X/ })).toBeVisible()
+  await page.getByRole('region', { name: 'Etapa 4: Jogar com plano' }).getByRole('link', { name: 'Fazer a prova da etapa' }).click()
+  await page.getByRole('button', { name: 'Começar a prova' }).click()
+  await expect(page.getByText('Prova da etapa 4 · posição 1 de 8')).toBeVisible()
   await page.goto('/#/treinos')
   await page.getByRole('region', { name: 'Academia de Finais' }).getByRole('link').click()
   await expect(page).toHaveURL(/#\/finais\/etapa\/mates/)
@@ -132,7 +138,7 @@ test('backup: mostra o que muda, avisa quando tem menos e dá para desfazer', as
 
 for (const width of [320, 390]) test(`telas novas cabem em ${width} px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 800 })
-  for (const r of ['inicio', 'conhecer', 'hoje', 'treinos', 'progresso', 'conta', 'planos', 'taticas', 'aberturas', 'finais/tema/lucena', 'finais/tema/vancura', 'finais/tema/fortalezas', 'finais/tema/torres-tres-dois', 'finais/tema/bispo-cavalo', 'treinador/passaporte', 'taticas/ciclos', 'taticas/ciclos/entrada', 'config']) {
+  for (const r of ['inicio', 'conhecer', 'hoje', 'trilha', 'partidas', 'treinos', 'progresso', 'conta', 'planos', 'taticas', 'aberturas', 'finais/tema/lucena', 'finais/tema/vancura', 'finais/tema/fortalezas', 'finais/tema/torres-tres-dois', 'finais/tema/bispo-cavalo', 'treinador/passaporte', 'taticas/ciclos', 'taticas/ciclos/entrada', 'config']) {
     await page.goto('/#/' + r)
     await page.waitForTimeout(500)
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)

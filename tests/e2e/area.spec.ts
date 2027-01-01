@@ -22,13 +22,13 @@ test('visitante vê a apresentação e os planos; quem já treinou cai em Hoje n
   await expect(page.getByRole('link', { name: 'Voltar ao treino' }).first()).toBeVisible()
 })
 
-test('menu com cinco seções, também embaixo no celular', async ({ page, isMobile }) => {
+test('menu com quatro seções, também embaixo no celular', async ({ page, isMobile }) => {
   await page.goto('/#/hoje')
   const menu = page.getByRole('navigation', { name: 'Menu' }).filter({ visible: true })
-  for (const t of ['Hoje', 'Treinos', 'Análise', 'Estudos', 'Progresso']) await expect(menu.getByRole('link', { name: t, exact: true })).toBeVisible()
-  await menu.getByRole('link', { name: 'Treinos', exact: true }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Treinos')
-  await page.getByRole('link', { name: isMobile ? 'Conta' : /Conta e planos/ }).filter({ visible: true }).click()
+  for (const t of ['Hoje', /partidas$/i, 'Explorar', 'Trilha']) await expect(menu.getByRole('link', { name: t, exact: true })).toBeVisible()
+  await menu.getByRole('link', { name: 'Trilha', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trilha')
+  await page.getByRole('link', { name: isMobile ? 'Conta' : /Progresso e conta/ }).filter({ visible: true }).click()
   await page.getByRole('link', { name: /^Planos/ }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Escolha o seu plano')
 })
