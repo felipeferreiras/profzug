@@ -1,6 +1,7 @@
 /** Assinaturas pela Stripe. O cartão é digitado na página deles; aqui só guardamos o que vale e até quando. */
 import type { Pool } from 'pg'
-import { OFERTAS, type Oferta } from './ofertas.ts'
+import { CICLO, OFERTAS, type Oferta } from './ofertas.ts'
+import { BRAND } from '../src/config/brand.ts'
 import { transacao } from './banco.ts'
 import { Aviso, igual, type Env } from './env.ts'
 
@@ -17,7 +18,7 @@ export function modo(env: Env): 'teste' | 'real' | null {
   if (/^[sr]k_test_/.test(k)) return 'teste'
   return /^[sr]k_live_/.test(k) && env.PAGAMENTO_REAL === 'sim' ? 'real' : null
 }
-const ehTeste = (env: Env) => modo(env) === 'teste'
+export const ehTeste = (env: Env) => modo(env) === 'teste'
 
 /* ───────────── API ───────────── */
 type Valor = string | number | boolean | undefined | Valor[] | { [k: string]: Valor }
@@ -37,7 +38,7 @@ class Recusa extends Aviso {
   campo: string
   constructor(msg: string, codigo: string, campo: string) { super(502, msg); this.codigo = codigo; this.campo = campo }
 }
-async function api<T>(env: Env, metodo: 'GET' | 'POST' | 'DELETE', rota: string, dados: Record<string, Valor> = {}, chave?: string): Promise<T> {
+export async function api<T>(env: Env, metodo: 'GET' | 'POST' | 'DELETE', rota: string, dados: Record<string, Valor> = {}, chave?: string): Promise<T> {
   const f = formulario(dados)
   const q = metodo === 'GET' && f.size ? `?${f}` : ''
   const r = await fetch(`${env.STRIPE_API ?? API}${rota}${q}`, {
@@ -50,7 +51,7 @@ async function api<T>(env: Env, metodo: 'GET' | 'POST' | 'DELETE', rota: string,
   if (r.ok && j) return j
   const e = j?.error ?? {}
   // no registro do servidor, sem dados do aluno
-  const onde = rota.replace(/\/(sub|cs|cus|price|bpc|we)_\w+/g, '/…')
+  const onde = rota.replace(/\/(sub|cs|cus|price|bpc|we|promo)_\w+/g, '/…')
   console.error('stripe', metodo, onde, r.status, e.code ?? '')
   // no Modo Teste, diz a quem está configurando o que foi recusado. Sem chave e sem e-mail.
   const limpo = (e.message ?? '').replace(/\S+@\S+/g, '(e-mail)').replace(/\b(?:[sr]k|whsec)_\S+/g, '(chave)').slice(0, 220)
@@ -61,29 +62,29 @@ const paginaDeles = (env: Env, url: string) => { try { const u = new URL(url); r
 
 /* ───────────── ofertas ───────────── */
 interface Preco { id: string; lookup_key: string | null; unit_amount: number | null; currency: string; livemode: boolean; recurring: { interval: string; interval_count: number } | null }
-export interface OfertaPronta extends Omit<Oferta, 'ficticio'> { centavos: number; preco: string }
+export interface OfertaPronta extends Omit<Oferta, 'valor'> { centavos: number; preco: string }
 let guardadas: { chave: string; em: number; l: OfertaPronta[] } | null = null
 export const esquecerOfertas = () => { guardadas = null }
 const busca = (o: { id: string }) => `fortaleza-${o.id}`
-const intervalo = (c: Oferta['ciclo']) => (c === 'MONTHLY' ? 'month' : 'year')
 
-/** Preços que existem no painel. No Modo Teste, os que faltam são criados com valor de mentira. */
+/** Preços que existem no painel. Os que faltam são criados. No Modo Teste, mudar o valor aqui troca o preço lá; no real, nunca. */
 export async function ofertas(env: Env): Promise<OfertaPronta[]> {
   if (!modo(env)) return []
   if (guardadas && guardadas.chave === env.STRIPE_CHAVE && Date.now() - guardadas.em < 5 * 60_000) return guardadas.l
   const ler = async () => (await api<{ data: Preco[] }>(env, 'GET', '/prices', { active: true, lookup_keys: OFERTAS.map(busca), limit: 100 })).data
   let l = await ler()
-  const faltam = OFERTAS.filter((o) => !l.some((p) => p.lookup_key === busca(o)))
-  if (ehTeste(env) && faltam.length) {
-    const r = await Promise.allSettled(faltam.map((o) => api<Preco>(env, 'POST', '/prices', { lookup_key: busca(o), currency: 'brl', unit_amount: o.ficticio, recurring: { interval: intervalo(o.ciclo) }, product_data: { name: `TESTE ${o.nome}` } })))
+  const serve = (o: Oferta) => l.some((p) => p.lookup_key === busca(o) && (!ehTeste(env) || p.unit_amount === o.valor))
+  const faltam = OFERTAS.filter((o) => !serve(o))
+  if (faltam.length) {
+    const r = await Promise.allSettled(faltam.map((o) => api<Preco>(env, 'POST', '/prices', { lookup_key: busca(o), currency: 'brl', unit_amount: o.valor, recurring: { ...CICLO[o.ciclo] }, transfer_lookup_key: l.some((p) => p.lookup_key === busca(o)) || undefined, product_data: { name: `${ehTeste(env) ? 'TESTE ' : ''}${BRAND.name}: ${o.nome}` } })))
     // duas visitas ao mesmo tempo: a outra pode ter criado antes
     l = await ler()
     const ruim = r.find((x) => x.status === 'rejected')
-    if (ruim && OFERTAS.some((o) => !l.some((p) => p.lookup_key === busca(o)))) throw ruim.reason
+    if (ruim && OFERTAS.some((o) => !serve(o))) throw ruim.reason
   }
-  const prontas = OFERTAS.flatMap(({ ficticio: _, ...o }): OfertaPronta[] => {
+  const prontas = OFERTAS.flatMap(({ valor: _, ...o }): OfertaPronta[] => {
     const p = l.find((x) => x.lookup_key === busca(o))
-    return p?.unit_amount && p.currency === 'brl' && p.recurring?.interval === intervalo(o.ciclo) && p.recurring.interval_count === 1 && p.livemode !== ehTeste(env) ? [{ ...o, centavos: p.unit_amount, preco: p.id }] : []
+    return p?.unit_amount && p.currency === 'brl' && p.recurring?.interval === CICLO[o.ciclo].interval && p.recurring.interval_count === CICLO[o.ciclo].interval_count && p.livemode !== ehTeste(env) ? [{ ...o, centavos: p.unit_amount, preco: p.id }] : []
   })
   guardadas = { chave: env.STRIPE_CHAVE!, em: Date.now(), l: prontas }
   return prontas
@@ -92,7 +93,7 @@ export async function ofertas(env: Env): Promise<OfertaPronta[]> {
 /* ───────────── o que vale ───────────── */
 export interface Remota {
   id: string; status: string; livemode: boolean; metadata: Record<string, string>
-  cancel_at: number | null; cancel_at_period_end: boolean; ended_at: number | null
+  cancel_at: number | null; cancel_at_period_end: boolean; ended_at: number | null; trial_end?: number | null
   items: { data: { current_period_start: number; current_period_end: number }[] }
 }
 /** Traduz a assinatura deles: até quando o plano vale e se vai renovar. */
@@ -101,6 +102,8 @@ export function vale(r: Remota, agora = Date.now()): { ate: number; renova: bool
   if (!p || !['active', 'trialing', 'past_due'].includes(r.status)) return { ate: r.ended_at ? r.ended_at * 1000 : agora, renova: false }
   const acaba = r.cancel_at ?? (r.cancel_at_period_end ? p.current_period_end : null)
   // renovação recusada: o ciclo novo já começou, mas não foi pago
+  // e, se foi a primeira cobrança depois do teste grátis, nunca houve pagamento: sem folga
+  if (r.status === 'past_due' && r.trial_end && p.current_period_start <= r.trial_end) return { ate: p.current_period_start * 1000, renova: true }
   if (r.status === 'past_due') return { ate: p.current_period_start * 1000 + FOLGA, renova: true }
   return acaba ? { ate: Math.min(acaba, p.current_period_end) * 1000, renova: false } : { ate: p.current_period_end * 1000 + FOLGA, renova: true }
 }
@@ -122,7 +125,7 @@ async function gravar(env: Env, pool: Pool, r: Remota): Promise<void> {
 }
 const buscar = (env: Env, id: string) => api<Remota>(env, 'GET', `/subscriptions/${encodeURIComponent(id)}`)
 
-export interface Situacao { plano: 'gratis' | 'aluno' | 'pro'; ate?: number; renova?: boolean; /** a renovação foi recusada; vale até `ate` */ atraso?: boolean; oferta?: string }
+export interface Situacao { plano: 'gratis' | 'aluno' | 'pro'; ate?: number; renova?: boolean; /** a renovação foi recusada; vale até `ate` */ atraso?: boolean; oferta?: string; /** está nos dias grátis: a primeira cobrança é em `ate` */ gratuito?: boolean; /** plano dado por convite, sem cobrança */ convidado?: boolean }
 export async function situacao(env: Env, pool: Pool, user: string): Promise<Situacao> {
   if (!modo(env)) return { plano: 'gratis' }
   // perto do prazo e sem notícia: o aviso pode ter se perdido
@@ -135,7 +138,7 @@ export async function situacao(env: Env, pool: Pool, user: string): Promise<Situ
     `select a.plano, a.ate, a.renova, a.status, p.oferta from assinatura a join pedido p on p.id = a.pedido_id where a.user_id = $1 and a.teste = $2 and a.casa = 'stripe' and a.ate > now() order by a.plano = 'pro' desc, a.renova desc, a.ate desc limit 1`, [user, ehTeste(env)])).rows[0]
   if (!a) return { plano: 'gratis' }
   const atraso = a.status === 'past_due'
-  return { plano: a.plano, ate: +a.ate - (a.renova && !atraso ? FOLGA : 0), renova: a.renova, atraso, oferta: a.oferta }
+  return { plano: a.plano, ate: +a.ate - (a.renova && !atraso ? FOLGA : 0), renova: a.renova, atraso, oferta: a.oferta, ...(a.status === 'trialing' && { gratuito: true }) }
 }
 
 /** Voltou da página de pagamento: confere na hora, sem esperar o aviso. */
@@ -150,6 +153,8 @@ export async function conferirRecentes(env: Env, pool: Pool, user: string) {
 }
 
 /* ───────────── assinar ───────────── */
+/** Os dias grátis valem uma vez por conta, antes da primeira assinatura. */
+export const nuncaAssinou = async (env: Env, pool: Pool, user: string) => !(await pool.query(`select 1 from assinatura where user_id = $1 and teste = $2 and casa = 'stripe' limit 1`, [user, ehTeste(env)])).rows.length
 async function clienteDe(env: Env, pool: Pool, user: { id: string; email: string; name: string }): Promise<string> {
   const ja = (await pool.query<{ cliente_id: string }>('select cliente_id from cliente_stripe where user_id = $1 and teste = $2', [user.id, ehTeste(env)])).rows[0]?.cliente_id
   if (ja) return ja
@@ -158,7 +163,7 @@ async function clienteDe(env: Env, pool: Pool, user: { id: string; email: string
   return (await pool.query<{ cliente_id: string }>('insert into cliente_stripe (user_id, teste, cliente_id) values ($1, $2, $3) on conflict (user_id, teste) do update set cliente_id = cliente_stripe.cliente_id returning cliente_id', [user.id, ehTeste(env), id])).rows[0].cliente_id
 }
 
-export async function assinar(env: Env, pool: Pool, user: { id: string; email: string; name: string }, ofertaId: unknown, site: string): Promise<{ url: string }> {
+export async function assinar(env: Env, pool: Pool, user: { id: string; email: string; name: string }, ofertaId: unknown, site: string, diasGratis = 0): Promise<{ url: string }> {
   const o = (await ofertas(env)).find((x) => x.id === ofertaId)
   if (!o) throw new Aviso(400, 'Esse plano não está disponível.')
   const teste = ehTeste(env)
@@ -167,15 +172,22 @@ export async function assinar(env: Env, pool: Pool, user: { id: string; email: s
   const s = await situacao(env, pool, user.id)
   if (s.renova) throw new Aviso(409, 'Você já tem uma assinatura ativa. Para trocar de plano, cancele a atual primeiro.')
   if (s.oferta === o.id) throw new Aviso(409, 'Esse plano ainda está valendo. Para continuar com ele, clique em Retomar assinatura, em Conta.')
+  // cobrança recusada que passou do prazo: a Stripe ainda tentaria o cartão, e seriam duas assinaturas
+  for (const { id } of (await pool.query<{ id: string }>(`select id from assinatura where user_id = $1 and teste = $2 and casa = 'stripe' and status = 'past_due' and ate <= now()`, [user.id, teste])).rows) {
+    const r = await buscar(env, id)
+    await gravar(env, pool, r.status === 'canceled' ? r : await api<Remota>(env, 'DELETE', caminho(id)))
+  }
+  const dias = diasGratis && (await nuncaAssinou(env, pool, user.id)) ? diasGratis : 0
   const rec = (await pool.query<{ n: string; url: string | null }>(
-    `select count(*) as n, (select url from pedido p2 left join assinatura a on a.pedido_id = p2.id where p2.user_id = $1 and p2.teste = $2 and p2.casa = 'stripe' and p2.oferta = $3 and p2.url is not null and a.id is null and p2.criado > now() - interval '1 hour' order by p2.criado desc limit 1) as url from pedido where user_id = $1 and criado > now() - interval '1 hour'`, [user.id, teste, o.id])).rows[0]
+    `select count(*) as n, (select url from pedido p2 left join assinatura a on a.pedido_id = p2.id where p2.user_id = $1 and p2.teste = $2 and p2.casa = 'stripe' and p2.oferta = $3 and p2.dias = $4 and p2.url is not null and a.id is null and p2.criado > now() - interval '1 hour' order by p2.criado desc limit 1) as url from pedido where user_id = $1 and criado > now() - interval '1 hour'`, [user.id, teste, o.id, dias])).rows[0]
   if (rec.url) return { url: rec.url }
   if (Number(rec.n) >= 8) throw new Aviso(429, 'Muitas tentativas seguidas. Espere uma hora e tente de novo.')
   const id = crypto.randomUUID()
-  await pool.query(`insert into pedido (id, user_id, teste, oferta, casa) values ($1, $2, $3, $4, 'stripe')`, [id, user.id, teste, o.id])
+  await pool.query(`insert into pedido (id, user_id, teste, oferta, casa, dias) values ($1, $2, $3, $4, 'stripe', $5)`, [id, user.id, teste, o.id, dias])
   const abrir = async () => api<{ id: string; url: string }>(env, 'POST', '/checkout/sessions', {
     mode: 'subscription', customer: await clienteDe(env, pool, user), client_reference_id: id, line_items: [{ price: o.preco, quantity: 1 }],
-    allowed_payment_method_types: ['card'], locale: 'pt-BR', subscription_data: { metadata: { pedido: id } },
+    allowed_payment_method_types: ['card'], locale: 'pt-BR', allow_promotion_codes: true,
+    subscription_data: { metadata: { pedido: id }, ...(dias && { trial_period_days: dias }) },
     success_url: `${site}/#/conta/pagamento`, cancel_url: `${site}/#/planos`,
   })
   const c = await abrir().catch(async (e: unknown) => {

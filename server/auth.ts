@@ -11,7 +11,7 @@ export const ROTAS = new Set(['sign-up/email', 'sign-in/email', 'sign-out', 'cha
 /** Cabeçalho não aceita acento: o código vem codificado. */
 const decodificar = (s: string) => { try { return decodeURIComponent(s).trim() } catch { return '' } }
 
-export function criarAuth(env: Env, pool: Pool, site: string, depois: (p: Promise<unknown>) => void, aoExcluir: (userId: string) => Promise<void>) {
+export function criarAuth(env: Env, pool: Pool, site: string, depois: (p: Promise<unknown>) => void, aoExcluir: (userId: string) => Promise<void>, conviteLivre: (codigo: string) => Promise<boolean>) {
   const email = temEmail(env)
   const enviar = (to: string, subject: string, text: string) => depois(env.EMAIL!.send({ to, from: env.EMAIL_DE!, subject, text }).catch((e: { code?: string }) => console.error('e-mail não saiu', e?.code)))
   return betterAuth({
@@ -61,8 +61,11 @@ export function criarAuth(env: Env, pool: Pool, site: string, depois: (p: Promis
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path !== '/sign-up/email') return
         const modo = cadastro(env)
+        const codigo = decodificar(ctx.headers?.get('x-convite') ?? '')
+        // quem ganhou um plano também pode criar a conta com o convite
+        if (modo !== 'aberto' && (await conviteLivre(codigo))) return
         if (modo === 'fechado') throw new APIError('FORBIDDEN', { code: 'CADASTRO_FECHADO' })
-        if (modo === 'convite' && !(await igual(decodificar(ctx.headers?.get('x-convite') ?? ''), env.CONVITE!))) throw new APIError('FORBIDDEN', { code: 'CONVITE_ERRADO' })
+        if (modo === 'convite' && !(await igual(codigo, env.CONVITE!))) throw new APIError('FORBIDDEN', { code: 'CONVITE_ERRADO' })
       }),
     },
   })

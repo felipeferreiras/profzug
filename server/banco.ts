@@ -32,6 +32,13 @@ create table cliente_stripe (user_id text not null references "user" ("id") on d
 `,
   // segredo do aviso que o próprio servidor cadastrou na Stripe; `chave` é a impressão da chave usada, não a chave
   `create table aviso_stripe (url text not null, chave text not null, segredo text not null, em timestamptz not null default now(), primary key (url, chave))`,
+  // gestão: dias grátis, convites com um ano de plano e quem administra
+  `
+alter table pedido add column dias integer not null default 0;
+create table ajuste (chave text primary key, valor text not null);
+create table cortesia (id text primary key, codigo text not null unique, para text not null, plano text not null, criado timestamptz not null default now(), user_id text references "user" ("id") on delete cascade, ate timestamptz, cancelada boolean not null default false);
+create index cortesia_user_idx on cortesia (user_id);
+`,
 ]
 
 export async function transacao<T>(pool: Pool, fn: (c: PoolClient) => Promise<T>): Promise<T> {

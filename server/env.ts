@@ -11,6 +11,8 @@ export interface Env {
   CONVITE?: string
   /** 'aberto' libera o cadastro a todos; exige envio de e-mail funcionando */
   CADASTRO?: string
+  /** e-mail da conta que administra: cupons, dias grátis e convites */
+  ADMIN_EMAIL?: string
   /** envio de e-mail da Cloudflare */
   EMAIL?: { send(m: { to: string; from: string; subject: string; text: string }): Promise<unknown> }
   EMAIL_DE?: string

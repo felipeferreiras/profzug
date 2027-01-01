@@ -8,7 +8,7 @@ import { bancoFalso } from '../servidor-contas.ts'
 import { arquivo } from './servidor.mjs'
 
 const SEGREDO = 'whsec_' + 's'.repeat(32)
-const env: Env = { DATABASE_URL: 'x', BETTER_AUTH_SECRET: 'k3J9x2Lq8Vb5Nw7Rt4Yp6Zs1Dc0Fg2Hm', CONVITE: 'convite-teste', STRIPE_CHAVE: 'sk_test_falsa', STRIPE_AVISO: SEGREDO, STRIPE_API: 'http://127.0.0.1:4193' }
+const env: Env = { DATABASE_URL: 'x', BETTER_AUTH_SECRET: 'k3J9x2Lq8Vb5Nw7Rt4Yp6Zs1Dc0Fg2Hm', CONVITE: 'convite-teste', STRIPE_CHAVE: 'sk_test_falsa', STRIPE_AVISO: SEGREDO, ADMIN_EMAIL: 'gestao@exemplo.com', STRIPE_API: 'http://127.0.0.1:4193' }
 const pool = await bancoFalso()
 await stripeFalsa(4193, { url: 'http://127.0.0.1:4188/api/stripe/aviso', segredo: SEGREDO })
 let ip = 0

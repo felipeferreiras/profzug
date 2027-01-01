@@ -1,6 +1,7 @@
 /** O que não é treino: planos, preferências e dados. */
 import { Icon, PieceBadge, type IconName } from '../components/Icon'
 import ContaPainel from '../components/ContaPainel'
+import Gestao from '../components/Gestao'
 import { PLANS } from '../config/plans'
 import { planOf } from '../lib/usage'
 import { patenteDe } from '../lib/patentes'
@@ -9,6 +10,7 @@ import { useStore } from '../lib/store'
 export default function Conta({ args = [] }: { args?: string[] }) {
   const s = useStore((x) => x)
   const lvl = patenteDe(s)
+  if (args[0] === 'gestao') return <Gestao />
   const list: [string, IconName, string, string][] = [
     ['#/planos', 'planos', 'Planos', `O que cada plano inclui. Você está no nível ${PLANS[planOf(s)].name}.`],
     ['#/config', 'config', 'Configurações', 'Nome, tabuleiro, sons, movimento, login do Lichess e backup.'],

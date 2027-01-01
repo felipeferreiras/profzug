@@ -25,12 +25,13 @@ Nenhuma chave entra no repositório nem em conversa: só no painel da Cloudflare
    O aviso de pagamento (*webhook*) é cadastrado sozinho, no endereço em que a primeira assinatura for feita, e o segredo fica no banco. Chave restrita (`rk_`) precisa de permissão de escrita em *Webhook Endpoints*.
 5. Só se quiser cadastrar o aviso à mão: em *Developers → Webhooks*, crie um destino para `https://ENDERECO/api/stripe/aviso` com os eventos `checkout.session.completed`, `customer.subscription.updated` e `customer.subscription.deleted`. Salve o segredo que ela mostra (`whsec_…`) como `STRIPE_AVISO`.
 
-Os preços de teste são criados sozinhos, com nome "TESTE" e valor fictício. Pague com o cartão de teste `4242 4242 4242 4242`.
+Os preços são criados sozinhos, com os valores de `server/ofertas.ts` e o nome "TESTE". Pague com o cartão de teste `4242 4242 4242 4242`.
 
 ## Outras opções
 
 | Nome | Efeito |
 |---|---|
+| `ADMIN_EMAIL` | e-mail da conta que abre a gestão (*Conta → Abrir a gestão*). Crie a conta antes: a primeira com esse e-mail fica registrada, e nenhuma outra toma o lugar |
 | `SITE_URL` | endereço público, se não for o da visita (use com domínio próprio) |
 | `EMAIL` (binding *send_email*) e `EMAIL_DE` | envio de e-mail; exige domínio próprio. Liga a confirmação do e-mail e a troca de senha esquecida |
 | `CADASTRO=aberto` | cadastro sem convite; só vale com e-mail funcionando |
@@ -46,9 +47,15 @@ Os preços de teste são criados sozinhos, com nome "TESTE" e valor fictício. P
 
 - Política de privacidade e termos publicados.
 - Conta verificada na Stripe. O CPF ou CNPJ não pode ser trocado depois: mudar de um para o outro exige conta nova.
-- Preços de produção em reais, com *lookup key* `fortaleza-aluno-mensal`, `fortaleza-aluno-anual`, `fortaleza-pro-mensal` e `fortaleza-pro-anual`: o preço vem de lá.
+- Preços de produção: os que faltam são criados com os valores de `server/ofertas.ts` na primeira visita. Depois disso, quem manda é o painel da Stripe.
 - `ENFORCE` em `src/config/plans.ts` ligado ao plano da conta. Hoje todos usam o nível Pro e a assinatura não muda o acesso.
 - Limites conferidos no servidor, não só no navegador.
+
+## Gestão
+
+- **Dias grátis**: 3 dias em qualquer plano, uma vez por conta. O cartão é pedido na hora e a cobrança vem no fim. Primeira cobrança recusada não tem folga.
+- **Cupons**: porcentagem, prazo para usar e limite de usos. Na Stripe duram um mês, o que cobre a primeira cobrança de qualquer ciclo, mesmo depois dos dias grátis.
+- **Convites**: link de uso único com um ano de plano, sem cartão nem cobrança. O ano conta da ativação. O banco guarda só a impressão do código. Serve também para criar a conta.
 
 ## Regras que o código segue
 

@@ -1,7 +1,8 @@
 /** Tudo o que o site pede a /api. Usa só o padrão Request/Response: roda na Cloudflare e em qualquer Node. */
 import type { Pool } from 'pg'
 import { criarAuth, ROTAS } from './auth.ts'
-import { assinar, cadastrarAviso, cancelar, conferirRecentes, encerrar, modo, ofertas, portal, receberAviso, retomar, situacao } from './stripe.ts'
+import { assinar, cadastrarAviso, cancelar, conferirRecentes, encerrar, modo, ofertas, portal, receberAviso, retomar } from './stripe.ts'
+import { barrarConvidado, conviteLivre, diasGratis, ehAdmin, gerir, painel, planoDe, usarConvite } from './gestao.ts'
 import { preparar } from './banco.ts'
 import { Aviso, cadastro, contasAtivas, temEmail, type Env } from './env.ts'
 import { gravar, ler } from './progresso.ts'
@@ -56,7 +57,7 @@ export async function responder(req: Request, cru: Env, abrir: () => Contexto): 
     // pedido que muda algo só vale se saiu do nosso próprio site
     if (!get && req.headers.get('origin') !== new URL(site).origin) return json({ erro: 'Origem não aceita.' }, 403)
 
-    const auth = criarAuth(env, pool, site, depois, (id) => encerrar(env, pool, id))
+    const auth = criarAuth(env, pool, site, depois, (id) => encerrar(env, pool, id), (c) => conviteLivre(pool, c))
     if (rota.startsWith('auth/')) {
       const r = rota.slice(5)
       if (!ROTAS.has(r) || get !== (r === 'verify-email')) return json({ erro: 'Não encontrado.' }, 404)
@@ -77,10 +78,13 @@ export async function responder(req: Request, cru: Env, abrir: () => Contexto): 
       const base = { ativo: true, cadastro: cadastro(env), email: temEmail(env), pagamento: modo(env) }
       if (!user) return json({ ...base, user: null })
       if (url.searchParams.has('pagamento') && modo(env)) await conferirRecentes(env, pool, user.id).catch(() => {})
-      return json({ ...base, user: { id: user.id, nome: user.name, email: user.email }, assinatura: await situacao(env, pool, user.id) })
+      return json({ ...base, user: { id: user.id, nome: user.name, email: user.email }, assinatura: await planoDe(env, pool, user.id), admin: await ehAdmin(env, pool, user) })
     }
-    if (rota === 'ofertas' && get) return json({ teste: modo(env) === 'teste', ofertas: (await ofertas(env)).map(({ id, plano, ciclo, centavos }) => ({ id, plano, ciclo, centavos })) })
-    if (!['progresso', 'assinar', 'cancelar', 'retomar', 'portal'].includes(rota)) return json({ erro: 'Não encontrado.' }, 404)
+    if (rota === 'ofertas' && get) {
+      if (!logado) await preparar(pool)
+      return json({ gratis: await diasGratis(env, pool, user?.id), teste: modo(env) === 'teste', ofertas: (await ofertas(env)).map(({ id, plano, ciclo, centavos }) => ({ id, plano, ciclo, centavos })) })
+    }
+    if (!['progresso', 'assinar', 'cancelar', 'retomar', 'portal', 'convite', 'gestao'].includes(rota)) return json({ erro: 'Não encontrado.' }, 404)
     if (!user) return json({ erro: 'Entre na sua conta de novo.' }, 401)
     if (rota === 'progresso' && get) {
       const d = Number(url.searchParams.get('desde') ?? 0)
@@ -88,8 +92,15 @@ export async function responder(req: Request, cru: Env, abrir: () => Contexto): 
       return json(await ler(pool, user.id, d))
     }
     if (rota === 'progresso' && post) return json(await gravar(pool, user.id, await lerJson(req)))
+    if (rota === 'gestao') {
+      if (!(await ehAdmin(env, pool, user))) return json({ erro: 'Não encontrado.' }, 404)
+      return json(get ? await painel(env, pool) : await gerir(env, pool, await lerJson(req), site))
+    }
+    if (rota === 'convite' && post) return json(await usarConvite(env, pool, user.id, (await lerJson(req)).codigo))
     if (rota === 'assinar' && post) {
-      const pagina = await assinar(env, pool, user, (await lerJson(req)).oferta, site)
+      const { oferta } = await lerJson(req)
+      await barrarConvidado(pool, user.id, oferta)
+      const pagina = await assinar(env, pool, user, oferta, site, await diasGratis(env, pool, user.id))
       // sem o aviso o pagamento ainda vale: a volta do aluno ao site confere na hora
       await cadastrarAviso(env, pool, site).catch((e) => console.error('aviso da stripe não cadastrado', e instanceof Aviso ? e.status : 'erro'))
       return json(pagina)

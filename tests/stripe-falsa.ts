@@ -19,7 +19,7 @@ const ler = (t: string) => {
 }
 
 export async function stripeFalsa(porta: number, aviso: { url: string; segredo: string }, chave = 'sk_test_falsa') {
-  const precos: O[] = []; const clientes = new Map<string, O>(); const sessoes = new Map<string, O>(); const subs = new Map<string, O>(); const configs: O[] = []; const avisos: O[] = []
+  const precos: O[] = []; const clientes = new Map<string, O>(); const sessoes = new Map<string, O>(); const subs = new Map<string, O>(); const configs: O[] = []; const avisos: O[] = []; const cupons: O[] = []; const promos: O[] = []
   const st = { fora: false, avisar: true, recusa: null as null | { rota: string; status: number; error: O } }
   let n = 0
   const base = `http://127.0.0.1:${porta}`
@@ -33,7 +33,8 @@ export async function stripeFalsa(porta: number, aviso: { url: string; segredo: 
   const mudou = async (s: O, type = 'customer.subscription.updated') => (st.avisar ? mandar(type, s) : 0)
   const pagar = async (id: string) => {
     const c = sessoes.get(id)!
-    const s: O = { id: `sub_${++n}`, object: 'subscription', status: 'active', livemode: false, customer: c.customer, metadata: c.subscription_data.metadata, cancel_at: null, cancel_at_period_end: false, ended_at: null, items: { data: [{ current_period_start: agora(), current_period_end: agora() + 30 * DIA }] } }
+    const dias = Number(c.subscription_data.trial_period_days ?? 0)
+    const s: O = { id: `sub_${++n}`, object: 'subscription', status: dias ? 'trialing' : 'active', trial_end: dias ? agora() + dias * DIA : null, livemode: false, customer: c.customer, metadata: c.subscription_data.metadata, cancel_at: null, cancel_at_period_end: false, ended_at: null, items: { data: [{ current_period_start: agora(), current_period_end: agora() + (dias || 30) * DIA }] } }
     subs.set(s.id, s)
     c.subscription = s.id
     return st.avisar ? mandar('checkout.session.completed', c) : 0
@@ -60,13 +61,15 @@ export async function stripeFalsa(porta: number, aviso: { url: string; segredo: 
       if (process.env.GRAVAR_PEDIDOS) appendFileSync(process.env.GRAVAR_PEDIDOS, JSON.stringify([q.method, rota, q.method === 'GET' ? u.search.slice(1) : t]) + '\n')
       if (st.recusa?.rota === rota) return nao(st.recusa.status, st.recusa.error)
       const b = ler(q.method === 'GET' ? u.search : t)
-      const [, parte, id] = /^\/(.+?)(?:\/((?:sub|cs|we)_\w+))?$/.exec(rota)!
+      const [, parte, id] = /^\/(.+?)(?:\/((?:sub|cs|we|promo)_\w+))?$/.exec(rota)!
       const dono = () => (clientes.has(b.customer) ? null : { code: 'resource_missing', param: 'customer', message: `No such customer: '${b.customer}'` })
       switch (`${q.method} ${parte}`) {
         case 'GET prices': return ok({ data: precos.filter((p) => Object.values(b.lookup_keys).includes(p.lookup_key)) })
         case 'POST prices': {
-          if (precos.some((p) => p.lookup_key === b.lookup_key)) return nao(400, { message: 'A price already uses that lookup key.' })
-          const p = { id: `price_${++n}`, lookup_key: b.lookup_key, unit_amount: Number(b.unit_amount), currency: b.currency, livemode: false, recurring: { interval: b.recurring.interval, interval_count: 1 } }
+          const antes = precos.find((p) => p.lookup_key === b.lookup_key)
+          if (antes && b.transfer_lookup_key !== 'true') return nao(400, { message: 'A price already uses that lookup key.' })
+          if (antes) antes.lookup_key = null
+          const p = { id: `price_${++n}`, lookup_key: b.lookup_key, unit_amount: Number(b.unit_amount), currency: b.currency, livemode: false, recurring: { interval: b.recurring.interval, interval_count: Number(b.recurring.interval_count) } }
           precos.push(p)
           return ok(p)
         }
@@ -78,6 +81,14 @@ export async function stripeFalsa(porta: number, aviso: { url: string; segredo: 
           return ok(sessoes.get(cs))
         }
         case 'GET checkout/sessions': { const c = sessoes.get(id); return c ? ok({ ...c, subscription: c.subscription && subs.get(c.subscription) }) : nao(404, { code: 'resource_missing', message: 'No such session' }) }
+        case 'POST coupons': { const c = { ...b, id: `cup_${++n}` }; cupons.push(c); return ok(c) }
+        case 'GET promotion_codes': return ok({ data: promos.filter((p) => (!b.code || p.code === b.code) && (!b.active || p.active)) })
+        case 'POST promotion_codes': {
+          const ja = promos.find((p) => p.id === id)
+          if (ja) { ja.active = b.active !== 'false'; return ok(ja) }
+          const p = { id: `promo_${++n}`, code: b.code, active: true, created: agora(), expires_at: Number(b.expires_at), max_redemptions: b.max_redemptions ? Number(b.max_redemptions) : null, times_redeemed: 0, metadata: b.metadata, promotion: b.promotion }
+          promos.push(p); return ok(p)
+        }
         case 'GET webhook_endpoints': return ok({ data: avisos.map(({ secret: _, ...a }) => a) })
         case 'POST webhook_endpoints': { const a = { id: `we_${++n}`, url: b.url, enabled_events: Object.values(b.enabled_events), metadata: b.metadata, secret: 'whsec_' + String(n).padStart(32, 'c') }; avisos.push(a); return ok(a) }
         case 'DELETE webhook_endpoints': avisos.splice(avisos.findIndex((a) => a.id === id), 1); return ok({ id, deleted: true })
@@ -98,5 +109,5 @@ export async function stripeFalsa(porta: number, aviso: { url: string; segredo: 
     })().catch((e) => r.writeHead(500).end(String(e)))
   })
   await new Promise<void>((ok) => srv.listen(porta, '127.0.0.1', ok))
-  return { url: base, precos, clientes, sessoes, subs, configs, avisos, st, mandar, mudou, pagar, fechar: () => new Promise((ok) => { srv.closeAllConnections(); srv.close(ok) }) }
+  return { url: base, precos, clientes, sessoes, subs, configs, avisos, cupons, promos, st, mandar, mudou, pagar, fechar: () => new Promise((ok) => { srv.closeAllConnections(); srv.close(ok) }) }
 }

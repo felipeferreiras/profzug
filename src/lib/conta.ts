@@ -12,9 +12,17 @@ export interface Dados {
   email?: boolean
   pagamento?: 'teste' | 'real' | null
   user?: { id: string; nome: string; email: string } | null
-  assinatura?: { plano: PlanId; ate?: number; renova?: boolean; atraso?: boolean; oferta?: string }
+  assinatura?: { plano: PlanId; ate?: number; renova?: boolean; atraso?: boolean; oferta?: string; /** nos dias grátis: a primeira cobrança é em `ate` */ gratuito?: boolean; /** plano dado por convite */ convidado?: boolean }
+  /** esta conta administra cupons, dias grátis e convites */
+  admin?: boolean
 }
-export interface Oferta { id: string; plano: PlanId; ciclo: 'MONTHLY' | 'ANNUALLY'; centavos: number }
+export interface Oferta { id: string; plano: PlanId; ciclo: 'MONTHLY' | 'QUARTERLY' | 'ANNUALLY'; centavos: number }
+export interface Vitrine { teste: boolean; /** dias grátis para quem está vendo */ gratis: number; ofertas: Oferta[] }
+export interface Painel {
+  pagamento: 'teste' | 'real' | null; gratis: boolean; dias: number
+  cupons: { id: string; codigo: string; desconto: number; ativo: boolean; ate: number; usos: number; limite: number | null }[]
+  convites: { id: string; para: string; plano: PlanId; criado: number; ate: number | null; cancelada: boolean; email: string | null }[]
+}
 interface Est { d: Dados | null; falhou: boolean; nuvem: 'parada' | 'indo' | 'ok' | 'erro' | 'escolher'; em?: number; aviso?: string; outroDono?: boolean }
 
 let est: Est = { d: null, falhou: false, nuvem: 'parada' }
@@ -105,8 +113,12 @@ export async function excluir(password: string) {
   desligar()
   esquecerDono()
 }
-export const buscarOfertas = () => pedir<{ teste: boolean; ofertas: Oferta[] }>('ofertas')
+export const buscarOfertas = () => pedir<Vitrine>('ofertas')
 export const assinar = async (oferta: string) => { location.href = (await pedir<{ url: string }>('assinar', { oferta })).url }
 export const cancelar = async () => { await pedir('cancelar', { cancelar: true }); await carregar() }
 export const retomar = async () => { await pedir('retomar', { retomar: true }); await carregar() }
 export const abrirPortal = async () => { location.href = (await pedir<{ url: string }>('portal', { abrir: true })).url }
+/** Ativa um ano de plano com o código do convite. */
+export const usarConvite = async (codigo: string) => { const r = await pedir<{ plano: PlanId; ate: number }>('convite', { codigo }); await carregar(); return r }
+export const lerPainel = () => pedir<Painel>('gestao')
+export const gerir = (p: { acao: string } & Record<string, unknown>) => pedir<{ link?: string }>('gestao', p)

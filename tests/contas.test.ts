@@ -113,8 +113,8 @@ test('chave colada com espaço ou quebra de linha funciona igual; preços de tes
   assert.equal(d.pagamento, 'teste')
   assert.equal(d.cadastro, 'convite')
   const l = await Promise.all([c.pedir('ofertas'), c.pedir('ofertas')])
-  for (const x of l) assert.equal(x.d.ofertas.length, 4)
-  assert.equal(st.precos.length, 4)
+  for (const x of l) assert.equal(x.d.ofertas.length, 6)
+  assert.equal(st.precos.length, 6)
 })
 
 test('o formulário e o prazo seguem o formato da Stripe', () => {
@@ -125,6 +125,7 @@ test('o formulário e o prazo seguem o formato da Stripe', () => {
   assert.deepEqual(vale(s({ cancel_at_period_end: true })), { ate: 2_000_000, renova: false })
   assert.deepEqual(vale(s({ cancel_at: 1500 })), { ate: 1_500_000, renova: false })
   assert.deepEqual(vale(s({ status: 'past_due' })), { ate: 1_000_000 + 7 * DIA, renova: true }, 'recusado: conta da virada, não do ciclo que não foi pago')
+  assert.deepEqual(vale(s({ status: 'past_due', trial_end: 1000 })), { ate: 1_000_000, renova: true }, 'nunca pagou: sem dias de folga')
   assert.deepEqual(vale(s({ status: 'canceled', ended_at: 1200 })), { ate: 1_200_000, renova: false })
   assert.deepEqual(vale(s({ status: 'unpaid' }), 5), { ate: 5, renova: false })
 })
@@ -337,4 +338,131 @@ test('a Stripe recusou o aviso: a página de pagamento abre do mesmo jeito', asy
   const r = await c.pedir('assinar', { oferta: 'aluno-mensal' })
   st.st.recusa = null
   assert.match(r.d.url, /\/pay\//)
+})
+
+/* ───── gestão ───── */
+const gestor = async (email: string) => { const e: Env = { ...env, ADMIN_EMAIL: email.toUpperCase() }; return { e, c: await criar(email, e) } }
+
+test('preços: três ciclos por plano, e mudar o valor no Modo Teste troca o preço lá', async () => {
+  esquecerOfertas()
+  const velho = st.precos.find((p) => p.lookup_key === 'fortaleza-aluno-mensal')!
+  velho.unit_amount = 100
+  const l = (await cliente(env, pool).pedir('ofertas')).d.ofertas as { id: string; centavos: number; ciclo: string }[]
+  assert.deepEqual(l.map((o) => [o.id, o.centavos]), [['aluno-mensal', 1990], ['aluno-trimestral', 4990], ['aluno-anual', 17900], ['pro-mensal', 3990], ['pro-trimestral', 9990], ['pro-anual', 35900]])
+  assert.equal(velho.lookup_key, null)
+  const tri = st.precos.find((p) => p.lookup_key === 'fortaleza-pro-trimestral')!
+  assert.deepEqual(tri.recurring, { interval: 'month', interval_count: 3 })
+  const c = await criar('tri@exemplo.com')
+  await assina(c, 'pro-trimestral')
+  assert.equal((await plano(c)).plano, 'pro')
+})
+
+test('a gestão só responde à conta certa, e a conta excluída não passa o lugar adiante', async () => {
+  const { e, c } = await gestor('chefe@exemplo.com')
+  const outro = await criar('curioso@exemplo.com', e)
+  assert.equal((await outro.pedir('gestao')).status, 404)
+  assert.equal((await outro.pedir('gestao', { acao: 'gratis', ligado: true })).status, 404)
+  assert.equal((await outro.pedir('conta')).d.admin, false)
+  assert.equal((await cliente(e, pool).pedir('gestao')).status, 401)
+  assert.equal((await c.pedir('conta')).d.admin, true)
+  assert.equal((await c.pedir('gestao')).status, 200)
+  assert.equal((await c.pedir('gestao', { acao: 'inventada' })).status, 400)
+  assert.equal((await c.pedir('gestao', { acao: 'gratis', ligado: true }, { origin: 'https://outro.com' })).status, 403)
+  assert.equal((await c.pedir('auth/delete-user', { password: SENHA })).status, 200)
+  const novo = await criar('chefe@exemplo.com', e)
+  assert.equal((await novo.pedir('gestao')).status, 404)
+})
+
+test('dias grátis: desligados por padrão, uma vez por conta, e a cobrança recusada não deixa folga', async () => {
+  const { c: g } = await gestor('gratis@exemplo.com')
+  const a = await criar('prova@exemplo.com')
+  assert.equal((await a.pedir('ofertas')).d.gratis, 0)
+  const antes = (await a.pedir('assinar', { oferta: 'pro-anual' })).d.url
+  assert.equal(st.sessoes.get(antes.split('/pay/')[1])!.subscription_data.trial_period_days, undefined)
+  await g.pedir('gestao', { acao: 'gratis', ligado: true })
+  try {
+    assert.equal((await cliente(env, pool).pedir('ofertas')).d.gratis, 3)
+    const { url } = (await a.pedir('assinar', { oferta: 'pro-anual' })).d
+    assert.notEqual(url, antes, 'a página aberta antes, sem os dias, não é reaproveitada')
+    const cs = st.sessoes.get(url.split('/pay/')[1])!
+    assert.equal(cs.subscription_data.trial_period_days, '3')
+    assert.equal(cs.allow_promotion_codes, 'true')
+    await st.pagar(cs.id)
+    let p = await plano(a)
+    assert.deepEqual([p.plano, p.gratuito, p.renova], ['pro', true, true])
+    assert.ok(Math.abs(p.ate - Date.now() - 3 * 864e5) < 60_000)
+    // cancelou nos dias grátis: fica até o fim deles e não paga
+    await a.pedir('cancelar', {})
+    p = await plano(a)
+    assert.deepEqual([p.plano, p.renova], ['pro', false])
+    await a.pedir('retomar', {})
+    // a primeira cobrança foi recusada
+    const s = st.subs.get(cs.subscription)!
+    const t = Math.floor(Date.now() / 1000)
+    Object.assign(s, { status: 'past_due', trial_end: t, items: { data: [{ current_period_start: t, current_period_end: t + 365 * 86_400 }] } })
+    await st.mudou(s)
+    assert.equal((await plano(a)).plano, 'gratis')
+    // tenta de novo: a antiga é encerrada antes, e não há dias grátis outra vez
+    assert.equal((await a.pedir('ofertas')).d.gratis, 0)
+    const de2 = (await a.pedir('assinar', { oferta: 'aluno-mensal' })).d.url
+    assert.equal(s.status, 'canceled')
+    assert.equal(st.sessoes.get(de2.split('/pay/')[1])!.subscription_data.trial_period_days, undefined)
+  } finally { await g.pedir('gestao', { acao: 'gratis', ligado: false }) }
+  assert.equal((await cliente(env, pool).pedir('ofertas')).d.gratis, 0)
+})
+
+test('cupom: nasce com prazo, vale na primeira cobrança mesmo com dias grátis, e dá para encerrar', async () => {
+  const { c } = await gestor('cupom@exemplo.com')
+  for (const ruim of [{ codigo: 'com espaço', desconto: 10, dias: 30 }, { codigo: 'VALE10', desconto: 0, dias: 30 }, { codigo: 'VALE10', desconto: 101, dias: 30 }, { codigo: 'VALE10', desconto: 10, dias: 0 }, { codigo: 'VALE10', desconto: '10', dias: 30 }]) assert.equal((await c.pedir('gestao', { acao: 'cupom', ...ruim })).status, 400)
+  assert.equal((await c.pedir('gestao', { acao: 'cupom', codigo: 'vale30', desconto: 30, dias: 30, limite: 5 })).status, 200)
+  assert.equal((await c.pedir('gestao', { acao: 'cupom', codigo: 'VALE30', desconto: 50, dias: 30 })).status, 409)
+  const k = st.cupons.at(-1)!
+  assert.deepEqual([k.percent_off, k.duration, k.duration_in_months], ['30', 'repeating', '1'])
+  const l = (await c.pedir('gestao')).d.cupons
+  assert.equal(l.length, 1)
+  assert.deepEqual([l[0].codigo, l[0].desconto, l[0].limite, l[0].ativo], ['VALE30', 30, 5, true])
+  assert.ok(Math.abs(l[0].ate - Date.now() - 30 * 864e5) < 60_000)
+  assert.equal((await c.pedir('gestao', { acao: 'cupom-fim', id: 'promo_outro' })).status, 404)
+  assert.equal((await c.pedir('gestao', { acao: 'cupom-fim', id: l[0].id })).status, 200)
+  assert.equal((await c.pedir('gestao')).d.cupons[0].ativo, false)
+})
+
+test('convite: um ano de plano, uma pessoa por link, sem cobrança, e dá para encerrar', async () => {
+  const { c } = await gestor('convida@exemplo.com')
+  const novo = async (plano_: string) => ((await c.pedir('gestao', { acao: 'convite', para: 'Aluno X', plano: plano_ })).d.link as string).split('/convite/')[1]
+  const codigo = await novo('pro')
+  assert.ok(!JSON.stringify((await pool.query('select * from cortesia')).rows).includes(codigo), 'o banco não guarda o código')
+  // cria a conta com o próprio convite, mesmo com o cadastro fechado
+  const f = cliente({ ...env, CONVITE: undefined }, pool, undefined, '10.5.0.1')
+  const dados = { email: 'ganhou@exemplo.com', password: SENHA, name: 'G' }
+  assert.equal((await f.pedir('auth/sign-up/email', dados, { 'x-convite': 'x'.repeat(32) })).status, 403)
+  assert.equal((await f.pedir('auth/sign-up/email', dados, { 'x-convite': codigo })).status, 200)
+  assert.equal((await f.pedir('conta')).d.assinatura.plano, 'gratis', 'criar a conta não ativa sozinho')
+  assert.equal((await f.pedir('convite', { codigo })).status, 200)
+  const p = (await f.pedir('conta')).d.assinatura
+  assert.deepEqual([p.plano, p.convidado, p.renova], ['pro', true, false])
+  assert.ok(Math.abs(p.ate - Date.now() - 365 * 864e5) < 2 * 864e5)
+  assert.equal((await f.pedir('conta')).d.pagamento, 'teste')
+  assert.equal((await f.pedir('assinar', { oferta: 'aluno-mensal' })).status, 409)
+  // o mesmo link não serve a mais ninguém
+  const b = await criar('segundo@exemplo.com')
+  assert.equal((await b.pedir('convite', { codigo })).status, 404)
+  assert.equal((await cliente(env, pool, undefined, '10.5.0.2').pedir('auth/sign-up/email', { ...dados, email: 'z@exemplo.com' }, { 'x-convite': codigo })).status, 403)
+  // dois ao mesmo tempo: só um leva
+  const disputa = await novo('aluno')
+  const d = await criar('terceiro@exemplo.com')
+  const r = await Promise.all([b.pedir('convite', { codigo: disputa }), d.pedir('convite', { codigo: disputa })])
+  assert.deepEqual(r.map((x) => x.status).sort(), [200, 404])
+  // quem ganhou Aluno ainda pode assinar o Pro
+  const dono = r[0].status === 200 ? b : d
+  assert.equal((await dono.pedir('assinar', { oferta: 'aluno-anual' })).status, 409)
+  assert.equal((await dono.pedir('assinar', { oferta: 'pro-mensal' })).status, 200)
+  // quem paga precisa cancelar antes, para não pagar à toa
+  const paga = await criar('pagante@exemplo.com')
+  await assina(paga)
+  assert.equal((await paga.pedir('convite', { codigo: await novo('pro') })).status, 409)
+  // encerrar corta na hora
+  const lista = (await c.pedir('gestao')).d.convites as { id: string; email: string | null }[]
+  assert.equal((await c.pedir('gestao', { acao: 'convite-fim', id: lista.find((x) => x.email === 'ganhou@exemplo.com')!.id })).status, 200)
+  assert.equal((await f.pedir('conta')).d.assinatura.plano, 'gratis')
 })
