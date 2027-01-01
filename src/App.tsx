@@ -78,6 +78,9 @@ export default function App() {
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
   }, [focus])
+  // outra posição no endereço abre outro tabuleiro; o endereço sem posição mantém o que já está aberto
+  const posicao = useRef('')
+  if (route[0] === 'analise' && route[1]) posicao.current = route.slice(1).join('/')
   const leaveDemo = () => { stopAnalysis(); setDemo(false); void refreshReport(); go('/perfil') }
 
   // endereço antigo dos estudos incorporados
@@ -90,7 +93,7 @@ export default function App() {
     switch (route[0]) {
       case 'perfil': return route[1] === 'abertura' && route[3] ? <OpeningFocus key={route.join('/')} color={route[2] === 'b' ? 'b' : 'w'} family={decodeURIComponent(route[3])} /> : <Profile section={route[1]} />
       case 'treinador': return <Trainer args={route.slice(1)} />
-      case 'analise': return <Analysis args={route.slice(1)} />
+      case 'analise': return <Analysis key={posicao.current} args={route.slice(1)} />
       case 'laboratorio': return <Lab args={route.slice(1)} />
       case 'taticas': return <Tactics args={route.slice(1)} />
       case 'finais': return <Endgames args={route.slice(1)} />

@@ -96,6 +96,11 @@ test('motor: em mate e afogamento diz o resultado; voltar um lance volta a calcu
     await expect(page.getByText(t)).toBeVisible()
     await expect(page.getByText('pensando…')).toHaveCount(0)
   }
+  // direto de uma posição para outra, sem passar por outra página
+  await page.goto('/#/analise/fen/' + encodeURIComponent('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1'))
+  await expect(page.getByText('Afogamento: empate.')).toBeVisible()
+  await page.goto('/#/analise')
+  await expect(page.getByText('Afogamento: empate.')).toBeVisible()
 })
 
 test('XP: revisar de novo a mesma partida, mesmo com outro cabeçalho, não paga; outra paga', async ({ page }) => {
