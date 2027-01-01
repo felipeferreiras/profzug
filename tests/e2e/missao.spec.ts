@@ -13,6 +13,7 @@ async function umPasso(page: Page) {
   await page.evaluate(([k, h]) => {
     const s = JSON.parse(localStorage.getItem(k)!)
     s.missao.passos = [{ ...s.missao.passos[0], id: 'teste', title: 'Um exercício', href: h, alvo: 1, feitos: 0, secs: 15 }]
+    s.xp = 1 // já treinou alguma vez: a primeira visita tem tela própria
     localStorage.setItem(k, JSON.stringify(s))
   }, [KEY, hash])
   await page.reload()

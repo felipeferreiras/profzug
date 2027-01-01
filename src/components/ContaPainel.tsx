@@ -8,9 +8,9 @@ import { useDemo } from '../lib/store'
 
 const dia = (t: number) => new Date(t).toLocaleDateString('pt-BR')
 
-function Entrada({ convite }: { convite?: string }) {
+function Entrada({ convite, compra }: { convite?: string; compra?: boolean }) {
   const { d, aviso } = useConta()
-  const [modo, setModo] = useState<'entrar' | 'criar' | 'esqueci' | 'confirmar'>(convite ? 'criar' : 'entrar')
+  const [modo, setModo] = useState<'entrar' | 'criar' | 'esqueci' | 'confirmar'>(convite || compra ? 'criar' : 'entrar')
   if (modo === 'confirmar') return <div className="card col"><h2>Confirme seu e-mail</h2><p style={{ margin: 0 }}>Mandamos um link. Abra-o neste aparelho para entrar direto. Se não chegar em alguns minutos, olhe o lixo eletrônico.{convite && ' Depois, abra o link do convite de novo para ativar o plano.'}</p><div><button className="btn" onClick={() => setModo('entrar')}>Já confirmei</button></div></div>
   if (modo === 'esqueci') return (
     <div className="card col">
@@ -59,6 +59,14 @@ function Convite({ codigo }: { codigo: string }) {
       </Form>
     </div>
   )
+}
+
+/** Criou a conta no meio da compra: volta para o plano escolhido assim que o progresso estiver guardado. */
+function Seguir({ oferta }: { oferta: string }) {
+  const { d, nuvem } = useConta()
+  const pronto = !!d?.user && (nuvem === 'ok' || nuvem === 'erro')
+  useEffect(() => { if (pronto) go(`/planos/${oferta}`) }, [pronto, oferta])
+  return d?.user ? null : <div className="notice"><b>Falta um passo.</b> Crie a sua conta, ou entre na que já tem, e você volta ao plano escolhido.</div>
 }
 
 function Dentro({ pagamento }: { pagamento: boolean }) {
@@ -127,5 +135,6 @@ export default function ContaPainel({ args }: { args: string[] }) {
     </div>
   )
   const convite = args[0] === 'convite' && args[1] ? args[1] : undefined
-  return <div className="col mt" style={{ gap: 16 }}>{convite && <Convite codigo={convite} />}{d.user ? <Dentro pagamento={args[0] === 'pagamento'} /> : <Entrada key={convite} convite={convite} />}</div>
+  const compra = args[0] === 'assinar' && /^[a-z-]{1,40}$/.test(args[1] ?? '') ? args[1] : undefined
+  return <div className="col mt" style={{ gap: 16 }}>{convite && <Convite codigo={convite} />}{compra && <Seguir oferta={compra} />}{d.user ? <Dentro pagamento={args[0] === 'pagamento'} /> : <Entrada key={convite ?? compra} convite={convite} compra={!!compra} />}</div>
 }

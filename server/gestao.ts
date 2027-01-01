@@ -19,6 +19,8 @@ export async function ehAdmin(env: Env, pool: Pool, user: { id: string; email: s
 
 /* ───────────── dias grátis ───────────── */
 const gratisLigado = async (pool: Pool) => (await pool.query<{ valor: string }>(`select valor from ajuste where chave = 'dias-gratis'`)).rows[0]?.valor === 'sim'
+/** Os dias grátis que um aluno novo recebe. */
+export const diasDaPromo = async (env: Env, pool: Pool) => (modo(env) && (await gratisLigado(pool)) ? DIAS_GRATIS : 0)
 /** Quantos dias grátis esta pessoa tem agora. Sem conta, mostra o que vale para quem é novo. */
 export const diasGratis = async (env: Env, pool: Pool, user?: string) => (modo(env) && (await gratisLigado(pool)) && (!user || (await nuncaAssinou(env, pool, user))) ? DIAS_GRATIS : 0)
 

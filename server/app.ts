@@ -2,7 +2,7 @@
 import type { Pool } from 'pg'
 import { criarAuth, ROTAS } from './auth.ts'
 import { assinar, cadastrarAviso, cancelar, conferirRecentes, encerrar, modo, ofertas, portal, receberAviso, retomar } from './stripe.ts'
-import { barrarConvidado, conviteLivre, diasGratis, ehAdmin, gerir, painel, planoDe, usarConvite } from './gestao.ts'
+import { barrarConvidado, conviteLivre, diasDaPromo, diasGratis, ehAdmin, gerir, painel, planoDe, usarConvite } from './gestao.ts'
 import { preparar } from './banco.ts'
 import { Aviso, cadastro, contasAtivas, temEmail, type Env } from './env.ts'
 import { gravar, ler } from './progresso.ts'
@@ -82,7 +82,7 @@ export async function responder(req: Request, cru: Env, abrir: () => Contexto): 
     }
     if (rota === 'ofertas' && get) {
       if (!logado) await preparar(pool)
-      return json({ gratis: await diasGratis(env, pool, user?.id), teste: modo(env) === 'teste', ofertas: (await ofertas(env)).map(({ id, plano, ciclo, centavos }) => ({ id, plano, ciclo, centavos })) })
+      return json({ gratis: await diasGratis(env, pool, user?.id), promo: await diasDaPromo(env, pool), teste: modo(env) === 'teste', ofertas: (await ofertas(env)).map(({ id, plano, ciclo, centavos }) => ({ id, plano, ciclo, centavos })) })
     }
     if (!['progresso', 'assinar', 'cancelar', 'retomar', 'portal', 'convite', 'gestao'].includes(rota)) return json({ erro: 'Não encontrado.' }, 404)
     if (!user) return json({ erro: 'Entre na sua conta de novo.' }, 401)

@@ -97,7 +97,7 @@ export default function App() {
       case 'estrategia': return <Strategy args={route.slice(1)} />
       case 'estudos': case 'estudo': return <Studies args={route.slice(1)} />
       case 'aberturas': return <Repertoire args={route.slice(1)} />
-      case 'planos': return <Plans />
+      case 'planos': return <Plans oferta={route[1]} />
       case 'config': return <Settings />
       case 'conta': return <Conta args={route.slice(1)} />
       case 'treinos': return <Treinos />
@@ -110,7 +110,7 @@ export default function App() {
   // quem está conhecendo vê a apresentação; quem já treina cai direto em Hoje
   const visitor = !known && !demo
   if (route[0] === 'conhecer' || (visitor && route[0] === 'inicio')) return <><Vitrine key="v" back={!visitor} />{extras}</>
-  if (visitor && route[0] === 'planos') return <><PublicShell><Plans /></PublicShell>{extras}</>
+  if (visitor && route[0] === 'planos') return <><PublicShell><Plans oferta={route[1]} /></PublicShell>{extras}</>
   const { section, sub } = whereAmI(route)
   const here = SECTIONS.find((x) => x.id === section)
 
@@ -133,11 +133,9 @@ export default function App() {
           ))}
         </nav>
         <div className="lvl">
-          <a className="lvl-name" href="#/conta"><PieceBadge code={lvl.icon} />{name || lvl.nome}</a>
+          <a className={'lvl-name' + (section === 'conta' ? ' on' : '')} href="#/conta"><PieceBadge code={lvl.icon} size={28} /><span><b>{name || lvl.nome}</b><small>Conta e planos</small></span><Icon n="prox" size={16} /></a>
           <div className="bar"><i style={{ width: `${lvl.progress * 100}%` }} /></div>
           <div className="lvl-streak"><span><Icon n="bandeira" size={14} /><Num v={lvl.bandeiras} /> {lvl.bandeiras === 1 ? 'bandeira' : 'bandeiras'}</span><span className={streak ? 'fogo' : ''}><Icon n="ofensiva" size={14} /><Num v={streak} /> {streak === 1 ? 'dia' : 'dias'}</span></div>
-          <div className="lvl-links"><a href="#/planos" className={route[0] === 'planos' ? 'on' : ''}>Planos</a><a href="#/config" className={route[0] === 'config' ? 'on' : ''}>Configurações</a></div>
-          <a className="side-foot" href="#/config">Stockfish 18 (GPLv3) e outros créditos</a>
         </div>
       </aside>
       <main className="main">

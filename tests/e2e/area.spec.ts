@@ -28,11 +28,9 @@ test('menu com cinco seções, também embaixo no celular', async ({ page, isMob
   for (const t of ['Hoje', 'Treinos', 'Análise', 'Estudos', 'Progresso']) await expect(menu.getByRole('link', { name: t, exact: true })).toBeVisible()
   await menu.getByRole('link', { name: 'Treinos', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Treinos')
-  if (isMobile) {
-    await page.getByRole('link', { name: 'Conta' }).filter({ visible: true }).click()
-    await page.getByRole('link', { name: /^Planos/ }).click()
-  } else await page.getByRole('link', { name: 'Planos' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Planos')
+  await page.getByRole('link', { name: isMobile ? 'Conta' : /Conta e planos/ }).filter({ visible: true }).click()
+  await page.getByRole('link', { name: /^Planos/ }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Escolha o seu plano')
 })
 
 test('solução consultada toca a linha, conta separado e volta na revisão sem mudar os números', async ({ page }) => {

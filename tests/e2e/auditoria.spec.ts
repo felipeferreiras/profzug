@@ -189,7 +189,7 @@ test('endereço trocado enquanto o site abre: a tela acompanha', async ({ page }
     o.observe(document, { childList: true, subtree: true })
   })
   await page.goto('/#/config')
-  await expect(page.locator('h1')).toHaveText('Planos')
+  await expect(page.locator('h1')).toHaveText('Escolha o seu plano')
 })
 
 test('todas as telas abrem com a política de segurança e cabem na largura', async ({ page }) => {

@@ -72,7 +72,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .subnav a { padding: 6px 12px 6px 16px; font-size: 13px; color: var(--muted); text-decoration: none; }
 .subnav a:hover { color: var(--txt); }
 .subnav a.on { color: var(--txt); font-weight: 600; box-shadow: inset 2px 0 0 var(--ouro); }
-.side-foot { padding: 16px 12px 4px; font-size: 12px; color: var(--muted); line-height: 1.5; }
 .lvl { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: auto 0 4px; display: flex; flex-direction: column; gap: 8px; }
 .lvl-name { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
 .lvl-name .piece-badge { background: var(--creme); border-radius: 6px; padding: 1px; width: 22px; height: 22px; }

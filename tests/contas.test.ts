@@ -403,7 +403,8 @@ test('dias grátis: desligados por padrão, uma vez por conta, e a cobrança rec
     await st.mudou(s)
     assert.equal((await plano(a)).plano, 'gratis')
     // tenta de novo: a antiga é encerrada antes, e não há dias grátis outra vez
-    assert.equal((await a.pedir('ofertas')).d.gratis, 0)
+    const v = (await a.pedir('ofertas')).d
+    assert.deepEqual([v.gratis, v.promo], [0, 3], 'quem já assinou não ganha de novo, mas a oferta segue no ar')
     const de2 = (await a.pedir('assinar', { oferta: 'aluno-mensal' })).d.url
     assert.equal(s.status, 'canceled')
     assert.equal(st.sessoes.get(de2.split('/pay/')[1])!.subscription_data.trial_period_days, undefined)

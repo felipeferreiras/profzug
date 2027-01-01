@@ -17,7 +17,7 @@ export interface Dados {
   admin?: boolean
 }
 export interface Oferta { id: string; plano: PlanId; ciclo: 'MONTHLY' | 'QUARTERLY' | 'ANNUALLY'; centavos: number }
-export interface Vitrine { teste: boolean; /** dias grátis para quem está vendo */ gratis: number; ofertas: Oferta[] }
+export interface Vitrine { teste: boolean; /** dias grátis para quem está vendo */ gratis: number; /** dias grátis para quem nunca assinou */ promo: number; ofertas: Oferta[] }
 export interface Painel {
   pagamento: 'teste' | 'real' | null; gratis: boolean; dias: number
   cupons: { id: string; codigo: string; desconto: number; ativo: boolean; ate: number; usos: number; limite: number | null }[]

@@ -1,9 +1,9 @@
 /** Apresentação para quem está conhecendo: a proposta, os cursos, como funciona e os planos. Sem dados do aluno. */
 import { useEffect, type ReactNode } from 'react'
+import Ofertas from '../components/Ofertas'
 import { Logo } from '../components/Logo'
 import Palco from '../components/Palco'
 import { BRAND } from '../config/brand'
-import { ENFORCE, PLANS, PLAN_IDS } from '../config/plans'
 import { STUDIES } from '../data/studies'
 import { carregar, useConta } from '../lib/conta'
 import { lastChannel } from '../lib/channel'
@@ -19,11 +19,11 @@ export function PublicShell({ back, stage, children }: { back?: boolean; /** abe
         <nav className="row" aria-label="Apresentação" style={{ gap: 4 }}>
           <a className="btn ghost" href="#/planos">Planos</a>
           {contas && <a className="btn ghost" href="#/conta">Entrar</a>}
-          <a className="btn" href="#/hoje">{back ? 'Voltar ao treino' : 'Entrar no treino'}</a>
+          <a className="btn" href="#/hoje">{back ? 'Voltar ao treino' : 'Treinar'}</a>
         </nav>
       </header>
       <main>{stage}<div className="pub-main">{children}</div></main>
-      <footer className="pub-foot small">Motor: Stockfish 18 (GPLv3) no seu navegador · Peças: cburnett (GPLv2+) · Puzzles: Lichess (CC0) · Peças em 3D: ASWF e Ed Mackey (CC BY 4.0) · <a href="#/config">Créditos e dados</a></footer>
+      <footer className="pub-foot small"><a href="#/config">Créditos e licenças</a></footer>
     </div>
   )
 }
@@ -39,13 +39,6 @@ const HOW: [string, string][] = [
   ['Escolhe quanto tempo tem hoje, de 15 a 40 minutos.', 'Monta um plano curto com revisões, táticas e finais na dose certa.'],
   ['Joga os lances no tabuleiro, com dica se precisar.', 'Responde, explica e separa o que saiu sozinho do que pediu ajuda.'],
   ['Refaz os que precisaram de ajuda.', 'Traz cada um de volta no dia em que você começaria a esquecer.'],
-]
-const num = (v: number) => (v === Infinity ? 'Sem limite' : v.toLocaleString('pt-BR'))
-const PLAN_ROWS: [string, (l: (typeof PLANS)['pro']['limits']) => string][] = [
-  ['Partidas lidas no Raio-X', (l) => num(l.xray)],
-  ['Partidas analisadas por mês', (l) => num(l.deep)],
-  ['Puzzles novos por dia', (l) => num(l.puzzles)],
-  ['Rodadas de finais por dia', (l) => num(l.finals)],
 ]
 
 export default function Vitrine({ back }: { back?: boolean }) {
@@ -79,12 +72,8 @@ export default function Vitrine({ back }: { back?: boolean }) {
       </section>
       <section aria-labelledby="planos">
         <h2 id="planos">Planos</h2>
-        {!ENFORCE && <p className="sec-intro">A plataforma está em teste: tudo está liberado, de graça, e ainda não há assinatura. Estes são os planos previstos, e os números podem mudar.</p>}
-        <table className="planos-t">
-          <thead><tr><td />{PLAN_IDS.map((id) => <th key={id} scope="col"><b>{PLANS[id].name}</b><span>{PLANS[id].who}</span></th>)}</tr></thead>
-          <tbody>{PLAN_ROWS.map(([t, f]) => <tr key={t}><th scope="row">{t}</th>{PLAN_IDS.map((id) => <td key={id}>{f(PLANS[id].limits)}</td>)}</tr>)}</tbody>
-        </table>
-        <p className="mt"><a href="#/planos">Comparar os planos em detalhe</a></p>
+        <Ofertas nivel="h3" resumo />
+        <p className="mt"><a href="#/planos">Ver todos os detalhes dos planos</a></p>
       </section>
     </PublicShell>
   )

@@ -88,9 +88,13 @@ test('finais novos: o 2 contra 1 vira Philidor, e 4 contra 3 avisa que o resulta
 
 test('hoje: aluno novo responde duas perguntas, e os três cursos ficam em Treinos', async ({ page }) => {
   await page.goto('/#/hoje')
-  await expect(page.getByRole('heading', { name: 'Comece por aqui' })).toBeVisible()
-  await page.getByLabel('Seu rating, mais ou menos').selectOption('1500')
-  await page.getByLabel('Tempo por dia').selectOption('40')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Vamos montar o seu treino')
+  await expect(page.locator('.dia')).toHaveCount(0)
+  await page.getByRole('radio', { name: '1400 a 1600' }).check()
+  await page.getByRole('radio', { name: '40 minutos' }).check()
+  await page.getByRole('link', { name: 'Começar meu primeiro treino' }).click()
+  await expect(page.locator('.board').first()).toBeVisible()
+  await page.goto('/#/hoje')
   await expect(page.getByRole('button', { name: '40 min' })).toHaveAttribute('aria-pressed', 'true')
   await page.goto('/#/treinos')
   await page.getByRole('region', { name: 'Academia de Finais' }).getByRole('link').click()

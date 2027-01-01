@@ -34,16 +34,37 @@ export default function Hoje() {
   const next = missao.passos.find((p) => !feito(p))
   const last = s.last
   const daily = puzzles[new Date().getDate() % puzzles.length]
-  const fresh = !demo && !report && !cic && s.xp === 0
   const dueTac = dueItems(s.srs).length
   const dueRep = dueItems(s.repertoire).length
   const streak = liveStreak(s)
   const bandeiras = totalBandeiras(s)
+  const fresh = !demo && !report && !cic && s.xp === 0 && !bandeiras
   const ch = lastChannel()
   const study = ch?.featuredStudy ? STUDIES.find((x) => x.id === ch.featuredStudy) : undefined
   const week = weekFocus(report?.plan ?? [], today(), cic)
   const goOn = !!last && !last.done
   const side = daily.fen.split(' ')[1] as 'w' | 'b'
+  // primeira visita: uma tela, duas perguntas, um botão. O resto só faz sentido depois do primeiro exercício
+  if (fresh && !last) return (
+    <div className="primeira">
+      <h1>Vamos montar o seu treino</h1>
+      <p className="lead">Duas perguntas e você já está no tabuleiro.</p>
+      <fieldset>
+        <legend>1. Qual é o seu rating, mais ou menos?</legend>
+        <div className="opcoes">{([[0, 'Não sei'], ...LEVELS] as [number, string][]).map(([v, t]) => <label key={v}><input type="radio" name="nivel" checked={(s.finalsCourse.level ? LEVELS[levelIndex(s.finalsCourse.level)][0] : 0) === v} onChange={() => setState((x) => { x.finalsCourse.level = v || undefined })} /><span>{t}</span></label>)}</div>
+      </fieldset>
+      <fieldset>
+        <legend>2. Quanto tempo você tem por dia?</legend>
+        <div className="opcoes">{TIMES.map((t) => <label key={t}><input type="radio" name="tempo" checked={s.plan.minutes === t} onChange={() => setState((x) => { x.plan = { ...x.plan, minutes: t } })} /><span>{t} minutos</span></label>)}</div>
+      </fieldset>
+      <div className="col" style={{ gap: 10, alignItems: 'flex-start' }}>
+        <a className="btn pri big" href={next?.href ?? `#/taticas/p/${daily.id}`} onClick={() => next && open(next)}>Começar meu primeiro treino</a>
+        {next && <p className="small muted" style={{ margin: 0 }}>{next.title}, {next.min} minutos.</p>}
+      </div>
+      <p className="outra">Joga no Chess.com ou no Lichess? <a href="#/perfil">Monte o treino com as suas partidas</a></p>
+      {study && <p className="outra">Veio pelo vídeo? <a href={`#/estudos/${study.id}`}>Abra o estudo {study.title}</a></p>}
+    </div>
+  )
   return (
     <div className="hoje">
       <Subiu />
@@ -77,20 +98,9 @@ export default function Hoje() {
         </div>
       </section>
 
-      {fresh && (
-        <section className="comeco" aria-label="Comece por aqui">
-          <h2>Comece por aqui</h2>
-          <p className="small muted" style={{ margin: 0 }}>Duas respostas bastam para montar a missão de hoje. Dá para mudar quando quiser.</p>
-          <div className="row">
-            <label className="small">Seu rating, mais ou menos <select className="input" value={s.finalsCourse.level ? LEVELS[levelIndex(s.finalsCourse.level)][0] : ''} onChange={(e) => setState((x) => { x.finalsCourse.level = +e.target.value || undefined })}><option value="">Não sei</option>{LEVELS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
-            <label className="small">Tempo por dia <select className="input" value={s.plan.minutes} onChange={(e) => setState((x) => { x.plan = { ...x.plan, minutes: +e.target.value } })}>{TIMES.map((t) => <option key={t} value={t}>{t} min</option>)}</select></label>
-          </div>
-          <p className="small" style={{ margin: 0 }}>Joga no Chess.com ou no Lichess? <a href="#/perfil">Faça o Raio-X</a>: o plano passa a mirar nos seus erros. Sem isso, ele segue o seu nível.</p>
-        </section>
-      )}
       <section className="dia" aria-label="Missão de hoje"><PlanList plan={plan} /></section>
 
-      <section className="placar ritmo" aria-label="Seu ritmo">
+      {(s.xp > 0 || bandeiras > 0) && <section className="placar ritmo" aria-label="Seu ritmo">
         <div>
           <p className="placar-n"><b><Num v={bandeiras} /></b><span>{bandeiras === 1 ? 'bandeira' : 'bandeiras'}<small>{ganhou ? 'A de hoje já é sua' : 'Uma por missão cumprida'}</small></span></p>
           <Semana activity={s.activity} bandeiras={s.bandeiras} />
@@ -101,7 +111,7 @@ export default function Hoje() {
         <a href={dueTac > 0 || dueRep === 0 ? '#/taticas/revisao' : '#/aberturas'}>
           <p className="placar-n"><b><Num v={dueTac + dueRep} /></b><span>{dueTac + dueRep === 1 ? 'revisão' : 'revisões'} para hoje<small>{dueTac + dueRep === 0 ? 'A memória está em dia' : `${dueTac} ${dueTac === 1 ? 'posição' : 'posições'}, ${dueRep} de repertório`}</small></span></p>
         </a>
-      </section>
+      </section>}
 
       <div className="hoje-semana">
         {report?.plan?.length ? (
