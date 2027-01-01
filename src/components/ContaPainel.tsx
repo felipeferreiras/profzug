@@ -25,10 +25,10 @@ function Entrada({ convite, compra }: { convite?: string; compra?: boolean }) {
       <h2>Criar conta</h2>
       {d!.cadastro === 'fechado' && !convite ? <><p style={{ margin: 0 }}>O cadastro ainda não está aberto.</p><div><button className="btn" onClick={() => setModo('entrar')}>Voltar</button></div></> : (
         <Form botao="Criar conta" onSend={async (f) => { if (await criar(v(f, 'nome'), v(f, 'email'), v(f, 'senha'), convite ?? v(f, 'convite'))) setModo('confirmar') }} extra={<button type="button" className="btn ghost" onClick={() => setModo('entrar')}>Já tenho conta</button>}>
-          {d!.cadastro === 'convite' && !convite && <Campo n="convite" t="Código de convite" autoComplete="off" />}
-          <Campo n="nome" t="Nome" autoComplete="name" required={false} maxLength={60} />
+          <Campo n="nome" t="Nome (opcional)" autoComplete="name" required={false} maxLength={60} />
           <Campo n="email" t="E-mail" type="email" autoComplete="email" />
           <Campo n="senha" t="Senha (10 caracteres ou mais)" type="password" autoComplete="new-password" minLength={10} maxLength={128} />
+          {d!.cadastro === 'convite' && !convite && <Campo n="convite" t="Código de convite" autoComplete="off" />}
           {!d!.email && <p className="small muted" style={{ margin: 0 }}>Guarde bem a senha: ainda não há como recuperá-la por e-mail.</p>}
         </Form>
       )}

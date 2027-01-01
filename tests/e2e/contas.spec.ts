@@ -13,7 +13,7 @@ const xp = (p: Page) => p.evaluate(() => JSON.parse(localStorage.getItem('fortal
 const criar = async (p: Page, email: string, aqui = false) => {
   if (!aqui) { await p.goto('/#/conta'); await p.getByRole('button', { name: 'Criar conta' }).click() }
   await p.getByLabel('Código de convite').fill('convite-teste')
-  await p.getByLabel('Nome').fill('Ana')
+  await p.getByLabel('Nome (opcional)').fill('Ana')
   await p.getByLabel('E-mail').fill(email)
   await p.getByLabel(/Senha/).fill(SENHA)
   await p.getByRole('button', { name: 'Criar conta' }).click()
