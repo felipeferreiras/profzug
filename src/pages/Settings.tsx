@@ -136,7 +136,7 @@ export default function Settings() {
         <div className="col mt" style={{ gap: 18 }}>
           <div className="col">
             <h3 style={{ margin: 0 }}>Proxy do Chess.com</h3>
-            <p className="small muted" style={{ margin: 0 }}>Só é útil se o navegador bloquear as consultas (CORS) ou se houver limite de taxa. Use um proxy com cache (ver <code>server/proxy-worker.js</code>). Só as consultas ao Chess.com passam por ele, nunca as do Lichess. No site publicado, o endereço também precisa estar liberado em <code>vercel.json</code>.</p>
+            <p className="small muted" style={{ margin: 0 }}>Só é útil se o navegador bloquear as consultas (CORS) ou se houver limite de taxa. Use um proxy com cache (ver <code>server/proxy-worker.js</code>). Só as consultas ao Chess.com passam por ele, nunca as do Lichess. No site publicado, o endereço também precisa estar liberado em <code>cabecalhos.json</code>.</p>
             <div className="row" style={{ flexWrap: 'nowrap' }}>
               <input className="input" aria-label="Endereço do proxy" placeholder="https://seu-proxy.workers.dev" value={proxy} onChange={(e) => setProxy(e.target.value)} />
               <button className="btn sm" onClick={saveProxy}>Salvar</button>

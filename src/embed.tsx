@@ -1,6 +1,6 @@
 /**
  * Página só dos estudos incorporados (embed.html#/embed/...). É a única que outros sites
- * podem abrir numa moldura: não tem login, configurações nem o resto do app (ver vercel.json).
+ * podem abrir numa moldura: não tem login, configurações nem o resto do app (ver cabecalhos.json).
  */
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

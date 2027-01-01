@@ -1,6 +1,6 @@
 # Contas, progresso na nuvem e pagamento
 
-Tudo fica desligado até as chaves existirem. Sem elas (é o caso da Vercel), `/api/conta` responde `{"ativo":false}` e o site funciona só no navegador, como sempre.
+Tudo fica desligado até as chaves existirem. Sem elas (numa hospedagem só de arquivos), `/api/conta` responde `{"ativo":false}` e o site funciona só no navegador, como sempre.
 
 - **Cloudflare**: entrega o site e roda o servidor (`server/worker.ts`).
 - **Neon**: banco Postgres. As tabelas são criadas sozinhas na primeira visita.
@@ -35,6 +35,12 @@ Os preços de teste são criados sozinhos, com nome "TESTE" e valor fictício. P
 | `EMAIL` (binding *send_email*) e `EMAIL_DE` | envio de e-mail; exige domínio próprio. Liga a confirmação do e-mail e a troca de senha esquecida |
 | `CADASTRO=aberto` | cadastro sem convite; só vale com e-mail funcionando |
 | `PAGAMENTO_REAL=sim` | aceita chave `sk_live_`. Sem isso, chave de produção fica desligada |
+
+## Ligar o e-mail
+
+1. Assine o plano pago do Workers (o gratuito só envia para endereços seus, já confirmados).
+2. Em *Compute → Email Service*, cadastre o domínio (*Onboard Domain*) e espere ficar ativo.
+3. Só então crie a variável `EMAIL_DE` (ex.: `conta@chessmission.com`). A partir daí, entrar exige e-mail confirmado: contas antigas recebem o link ao tentar entrar.
 
 ## Antes de cobrar de verdade
 

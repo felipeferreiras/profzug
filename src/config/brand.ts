@@ -14,6 +14,8 @@ export const BRAND = {
   description: 'Análise do seu perfil no Chess.com e no Lichess, táticas, finais, estratégia e estudos interativos.',
   /** Identificador sem espaços: chave do app no Lichess (OAuth) e nome de arquivos exportados. */
   slug: 'fortaleza-xadrez',
+  /** Endereço público, para buscadores e prévias de link. */
+  site: 'https://chessmission.com',
   /** E-mail de contato (planos para turmas). Vazio esconde o botão. */
   contact: '' as string,
 } as const

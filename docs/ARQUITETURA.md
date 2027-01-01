@@ -74,7 +74,7 @@ Regras que mantêm os números honestos:
 - **Finais**: concluir (prova) e dominar (prova mais alta e execução sem ajuda) são estados diferentes. Os números são escolha do projeto e ficam em `src/lib/finais.ts`. Falha da tabela nunca conta como erro.
 - **Conteúdo** (`tools/validar_conteudo.ts`): roda no build e no CI. Resposta ilegal, par incoerente ou posição de prova vazando para o treino param a publicação. `npm run conteudo -- --tudo` grava o relatório por posição, com origem, licença, versão e pendência de revisão humana.
 - **Soluções extras** (`tools/conferir_unicos.py`): o Stockfish procura outro primeiro lance equivalente em cada puzzle. O resultado fica em `banco-extra.json`.
-- **Testes de navegador** (`tests/e2e`): relógio controlado, sem rede externa, com os cabeçalhos de segurança da Vercel.
+- **Testes de navegador** (`tests/e2e`): relógio controlado, sem rede externa, com os cabeçalhos de segurança da hospedagem (`cabecalhos.json`).
 
 ## 2. Produção recomendada
 

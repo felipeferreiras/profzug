@@ -5,7 +5,8 @@ import extra from '../../src/data/banco-extra.json' with { type: 'json' }
 
 const KEY = 'fortaleza-v1'
 const saved = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}'), KEY)
-const dia = (n: number) => { const d = new Date(Date.now() + n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+// no fuso do navegador dos testes (playwright.config.ts), não no da máquina
+const dia = (n: number) => new Date(Date.now() + n * 864e5).toLocaleDateString('sv-SE', { timeZone: 'America/Fortaleza' })
 const bandeiras = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [dia(-i - 1), 'Missão']))
 async function abre(page: Page, extra: object, hash = '/#/hoje') {
   await page.goto('/#/hoje')
