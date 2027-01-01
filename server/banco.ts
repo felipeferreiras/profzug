@@ -30,6 +30,8 @@ alter table pedido add column casa text not null default 'abacate';
 alter table assinatura add column casa text not null default 'abacate';
 create table cliente_stripe (user_id text not null references "user" ("id") on delete cascade, teste boolean not null, cliente_id text not null, primary key (user_id, teste));
 `,
+  // segredo do aviso que o próprio servidor cadastrou na Stripe; `chave` é a impressão da chave usada, não a chave
+  `create table aviso_stripe (url text not null, chave text not null, segredo text not null, em timestamptz not null default now(), primary key (url, chave))`,
 ]
 
 export async function transacao<T>(pool: Pool, fn: (c: PoolClient) => Promise<T>): Promise<T> {

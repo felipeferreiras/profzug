@@ -1,7 +1,7 @@
 /** Tudo o que o site pede a /api. Usa só o padrão Request/Response: roda na Cloudflare e em qualquer Node. */
 import type { Pool } from 'pg'
 import { criarAuth, ROTAS } from './auth.ts'
-import { assinar, cancelar, conferirRecentes, encerrar, modo, ofertas, portal, receberAviso, retomar, situacao } from './stripe.ts'
+import { assinar, cadastrarAviso, cancelar, conferirRecentes, encerrar, modo, ofertas, portal, receberAviso, retomar, situacao } from './stripe.ts'
 import { preparar } from './banco.ts'
 import { Aviso, cadastro, contasAtivas, temEmail, type Env } from './env.ts'
 import { gravar, ler } from './progresso.ts'
@@ -88,7 +88,12 @@ export async function responder(req: Request, cru: Env, abrir: () => Contexto): 
       return json(await ler(pool, user.id, d))
     }
     if (rota === 'progresso' && post) return json(await gravar(pool, user.id, await lerJson(req)))
-    if (rota === 'assinar' && post) return json(await assinar(env, pool, user, (await lerJson(req)).oferta, site))
+    if (rota === 'assinar' && post) {
+      const pagina = await assinar(env, pool, user, (await lerJson(req)).oferta, site)
+      // sem o aviso o pagamento ainda vale: a volta do aluno ao site confere na hora
+      await cadastrarAviso(env, pool, site).catch((e) => console.error('aviso da stripe não cadastrado', e instanceof Aviso ? e.status : 'erro'))
+      return json(pagina)
+    }
     if (rota === 'cancelar' && post) return json(await cancelar(env, pool, user.id))
     if (rota === 'retomar' && post) return json(await retomar(env, pool, user.id))
     if (rota === 'portal' && post) return json(await portal(env, pool, user.id, site))

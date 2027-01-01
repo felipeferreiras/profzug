@@ -8,5 +8,8 @@
   "compatibility_flags": ["nodejs_compat"],
   "keep_vars": true,
   "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": ["/api/*"], "html_handling": "auto-trailing-slash" },
+  // domínio próprio; o endereço workers.dev continua valendo para teste
+  "routes": [{ "pattern": "chessmission.com", "custom_domain": true }, { "pattern": "www.chessmission.com", "custom_domain": true }],
+  "workers_dev": true,
   "observability": { "enabled": true }
 }

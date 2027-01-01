@@ -22,7 +22,8 @@ Nenhuma chave entra no repositório nem em conversa: só no painel da Cloudflare
 
    Aqui as contas já funcionam.
 4. **Stripe**, na área de teste (*sandbox*): em *Developers → API keys*, copie a **chave secreta** (`sk_test_…`) e salve como `STRIPE_CHAVE`.
-5. Em *Developers → Webhooks*, crie um destino para `https://ENDERECO/api/stripe/aviso` com os eventos `checkout.session.completed`, `customer.subscription.updated` e `customer.subscription.deleted`. Salve o segredo que ela mostra (`whsec_…`) como `STRIPE_AVISO`.
+   O aviso de pagamento (*webhook*) é cadastrado sozinho, no endereço em que a primeira assinatura for feita, e o segredo fica no banco. Chave restrita (`rk_`) precisa de permissão de escrita em *Webhook Endpoints*.
+5. Só se quiser cadastrar o aviso à mão: em *Developers → Webhooks*, crie um destino para `https://ENDERECO/api/stripe/aviso` com os eventos `checkout.session.completed`, `customer.subscription.updated` e `customer.subscription.deleted`. Salve o segredo que ela mostra (`whsec_…`) como `STRIPE_AVISO`.
 
 Os preços de teste são criados sozinhos, com nome "TESTE" e valor fictício. Pague com o cartão de teste `4242 4242 4242 4242`.
 

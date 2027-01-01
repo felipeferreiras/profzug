@@ -306,3 +306,35 @@ test('com e-mail: só entra depois de confirmar, e a troca de senha derruba as s
   assert.equal((await c.pedir('conta')).d.user, null)
   assert.equal((await c.pedir('auth/reset-password', { token, newPassword: 'mais uma comprida' })).status, 400)
 })
+
+test('sem segredo no painel, o servidor cadastra o aviso sozinho, uma vez, e só aceita o que ele assina', async () => {
+  const e: Env = { ...env, STRIPE_AVISO: undefined }
+  const c = await criar('sozinho@exemplo.com', e)
+  await pool.query('delete from aviso_stripe')
+  await Promise.all([c.pedir('assinar', { oferta: 'aluno-mensal' }), c.pedir('assinar', { oferta: 'aluno-mensal' })])
+  await c.pedir('assinar', { oferta: 'aluno-mensal' })
+  assert.equal(st.avisos.length, 1)
+  assert.match(st.avisos[0].url, /\/api\/stripe\/aviso$/)
+  const { createHmac } = await import('node:crypto')
+  const mandar = async (segredo: string) => {
+    const corpo = JSON.stringify({ livemode: false, data: { object: { id: 'outro' } } }), t = Math.floor(Date.now() / 1000)
+    return (await responder(new Request(st.avisos[0].url, { method: 'POST', body: corpo, headers: { 'stripe-signature': `t=${t},v1=${createHmac('sha256', segredo).update(`${t}.${corpo}`).digest('hex')}` } }), e, () => ({ pool, depois: () => {} }))).status
+  }
+  assert.equal(await mandar(st.avisos[0].secret), 200)
+  assert.equal(await mandar('whsec_' + 'b'.repeat(32)), 400)
+  // o banco perdeu o segredo: troca o aviso antigo em vez de mandar em dobro
+  const antigo = st.avisos[0].id
+  await pool.query('delete from aviso_stripe')
+  await c.pedir('assinar', { oferta: 'aluno-mensal' })
+  assert.equal(st.avisos.length, 1)
+  assert.notEqual(st.avisos[0].id, antigo)
+})
+test('a Stripe recusou o aviso: a página de pagamento abre do mesmo jeito', async () => {
+  const e: Env = { ...env, STRIPE_AVISO: undefined }
+  const c = await criar('recusado@exemplo.com', e)
+  await pool.query('delete from aviso_stripe')
+  st.st.recusa = { rota: '/webhook_endpoints', status: 403, error: { message: 'sem permissão' } }
+  const r = await c.pedir('assinar', { oferta: 'aluno-mensal' })
+  st.st.recusa = null
+  assert.match(r.d.url, /\/pay\//)
+})

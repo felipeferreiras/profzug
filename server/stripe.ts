@@ -1,6 +1,7 @@
 /** Assinaturas pela Stripe. O cartão é digitado na página deles; aqui só guardamos o que vale e até quando. */
 import type { Pool } from 'pg'
 import { OFERTAS, type Oferta } from './ofertas.ts'
+import { transacao } from './banco.ts'
 import { Aviso, igual, type Env } from './env.ts'
 
 const API = 'https://api.stripe.com/v1'
@@ -49,7 +50,7 @@ async function api<T>(env: Env, metodo: 'GET' | 'POST' | 'DELETE', rota: string,
   if (r.ok && j) return j
   const e = j?.error ?? {}
   // no registro do servidor, sem dados do aluno
-  const onde = rota.replace(/\/(sub|cs|cus|price|bpc)_\w+/g, '/…')
+  const onde = rota.replace(/\/(sub|cs|cus|price|bpc|we)_\w+/g, '/…')
   console.error('stripe', metodo, onde, r.status, e.code ?? '')
   // no Modo Teste, diz a quem está configurando o que foi recusado. Sem chave e sem e-mail.
   const limpo = (e.message ?? '').replace(/\S+@\S+/g, '(e-mail)').replace(/\b(?:[sr]k|whsec)_\S+/g, '(chave)').slice(0, 220)
@@ -269,11 +270,36 @@ export async function avisoConfere(corpo: ArrayBuffer, cab: string, segredo: str
   for (const [nome, v] of partes.slice(0, 20)) if (nome === 'v1' && (await igual(v ?? '', certo))) return true
   return false
 }
+const SEGREDO = /^whsec_.{16,}/
+const impressao = async (t: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 24)
+async function segredosDoAviso(env: Env, pool: Pool): Promise<string[]> {
+  if (SEGREDO.test(env.STRIPE_AVISO ?? '')) return [env.STRIPE_AVISO!]
+  return (await pool.query<{ segredo: string }>('select segredo from aviso_stripe where chave = $1', [await impressao(env.STRIPE_CHAVE!)])).rows.map((r) => r.segredo)
+}
+/** Sem STRIPE_AVISO no painel, o servidor cadastra o próprio aviso na Stripe antes da primeira assinatura. */
+export async function cadastrarAviso(env: Env, pool: Pool, site: string): Promise<void> {
+  if (!modo(env) || SEGREDO.test(env.STRIPE_AVISO ?? '') || !(site.startsWith('https:') || env.STRIPE_API)) return
+  const url = `${site}/api/stripe/aviso`
+  const chave = await impressao(env.STRIPE_CHAVE!)
+  const tem = async (c: Pick<Pool, 'query'>) => (await c.query('select 1 from aviso_stripe where url = $1 and chave = $2', [url, chave])).rows.length > 0
+  if (await tem(pool)) return
+  await transacao(pool, async (c) => {
+    await c.query('select pg_advisory_xact_lock(718282)')
+    if (await tem(c as unknown as Pool)) return
+    // um aviso nosso sem o segredo guardado não serve mais: sai para não mandar em dobro
+    const l = await api<{ data: { id: string; url: string; metadata: Record<string, string> | null }[] }>(env, 'GET', '/webhook_endpoints', { limit: 100 })
+    for (const v of l.data) if (v.url === url && v.metadata?.site === 'fortaleza') await api(env, 'DELETE', `/webhook_endpoints/${encodeURIComponent(v.id)}`)
+    const n = await api<{ secret?: string }>(env, 'POST', '/webhook_endpoints', { url, enabled_events: ['checkout.session.completed', 'customer.subscription.updated', 'customer.subscription.deleted'], metadata: { site: 'fortaleza' } })
+    if (!SEGREDO.test(n.secret ?? '')) throw new Aviso(502, 'A Stripe não devolveu o segredo do aviso.')
+    await c.query('insert into aviso_stripe (url, chave, segredo) values ($1, $2, $3)', [url, chave, n.secret])
+  })
+}
 /** O aviso só diz qual assinatura mudou; o que mudou, perguntamos. Se a consulta falhar, o erro sobe e eles mandam de novo. */
 export async function receberAviso(env: Env, pool: Pool, req: Request, corpo: ArrayBuffer): Promise<number> {
-  const segredo = env.STRIPE_AVISO ?? ''
-  if (!/^whsec_.{16,}/.test(segredo) || !modo(env)) return 503
-  if (!(await avisoConfere(corpo, req.headers.get('stripe-signature') ?? '', segredo))) return 400
+  const segredos = modo(env) ? await segredosDoAviso(env, pool) : []
+  if (!segredos.length) return 503
+  const cab = req.headers.get('stripe-signature') ?? ''
+  if (!(await Promise.all(segredos.map((s) => avisoConfere(corpo, cab, s)))).some(Boolean)) return 400
   let ev: { livemode?: unknown; data?: { object?: { id?: unknown } }; related_object?: { id?: unknown } }
   try { ev = JSON.parse(new TextDecoder().decode(corpo)) } catch { return 400 }
   if (ev?.livemode === ehTeste(env)) return 200
